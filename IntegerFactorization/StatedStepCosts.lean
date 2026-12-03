@@ -96,7 +96,8 @@ class StatedStepCosts (C : ℕ) : Type where
   /-- `w̃_{y,u}(n)` from the factorization of `n` (`DescCtx.wtC`). PDF p. 18, Lemma 3.5(1):
   "Given the complete prime factorization of `n ∈ [1, N]`, the exact reduced fraction
   `w̃_{y₁,u₀}(n)` is deterministically computable in `(ln N)^{O(1)}` bit operations and
-  `(ln N)^{O(1)}` space". -/
+  `(ln N)^{O(1)}` space (and this holds for all `y₁ ≥ 2^{100}` and `10 ≤ u₀ ≤ u_cap`)"; for
+  `N ≥ N₀` every call is in that range (`DescCtx.wtC_range_node`, `DescCtx.wtC_range_root`). -/
   wTilde : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- The primes `p ≤ B` and the factor bases `F₁(B)`, `F₂(B)` in degree `d` (`PhaseC.enumC`).
   PDF p. 48, proof of Thm 1.1 Step 4: "enumerating `F_ι(B)` uses `O(dB²(ln N)²)`"; p. 47:

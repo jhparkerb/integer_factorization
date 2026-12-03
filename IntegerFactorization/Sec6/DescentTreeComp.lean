@@ -704,9 +704,12 @@ def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).pro
 /-- `w̃_{y,u}(n)` as a reduced fraction `(numerator, denominator)`, computed from the prime
 factorization `fl` of `n` (`n = facVal fl`): "Given the complete prime factorization of
 `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in
-`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 3.5(1), PDF p. 18). The step
-reads only `y`, `u` and the factorization; it is charged `(ln N)^{O(1)}`, the field `wTilde` of
-`StatedStepCosts`. -/
+`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space (and this holds for all `y₁ ≥ 2^{100}`
+and `10 ≤ u₀ ≤ u_cap`)" (Lemma 3.5(1), PDF p. 18). The step reads only `y`, `u` and the
+factorization; it is charged `(ln N)^{O(1)}`, the field `wTilde` of `StatedStepCosts`. For
+`N ≥ N₀` every call gets `y ≥ 2^{100}`, `10 ≤ u ≤ u_cap` (`wtC_range_node`, `wtC_range_root`,
+from Lemma 2.8(4)); below `N₀` that range is not known to hold, and the call is made as the paper
+makes it, with no test (`Sec6/WtCostRange.lean`). -/
 noncomputable def wtC [sc : StatedStepCosts prim.C] (y u : ℕ) (fl : List (ℕ × ℕ)) :
     Comp (ℕ × ℕ) :=
   prim.polyLogC (sc.wTilde X.C.N) ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)

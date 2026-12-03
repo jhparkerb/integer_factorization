@@ -121,6 +121,7 @@ import IntegerFactorization.Sec6.PhaseTrialValC
 import IntegerFactorization.Sec6.AEOutC
 import IntegerFactorization.Sec6.TreeAccC
 import IntegerFactorization.Sec6.TreeInvC
+import IntegerFactorization.Sec6.WtCostRange
 import IntegerFactorization.Sec6.PhaseAccC
 import IntegerFactorization.Sec6.PassCoinsC
 import IntegerFactorization.Sec6.DescentSplitC
