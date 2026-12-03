@@ -216,15 +216,25 @@ theorem chDraw_timeout_le (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨hmain, hx1⟩ := prim.chDraw_none_real P F.ftil F.ftil_monic hdeg hdd hK hd1 hx9 hT
   refine hmain.trans ?_
   rw [← Ich_eq_IchF F hF] at hx1 ⊢
-  -- the outer cap `T_out = ⌈exp(2Λ̂)⌉`
-  have hΛh := abs_le.1 hP.Λ13h_near
-  have hT_lo : exp (2 * Λ - 2) ≤ (Primitives.Tout P : ℝ) :=
-    le_trans (exp_le_exp.2 (by linarith)) (Nat.le_ceil (exp (2 * (P.Λ13h : ℝ))))
-  have hT_hi : (Primitives.Tout P : ℝ) ≤ 2 * exp (2 * Λ + 2) := by
-    have h1 := Nat.ceil_lt_add_one (exp_pos (2 * (P.Λ13h : ℝ))).le
-    have h2 : exp (2 * (P.Λ13h : ℝ)) ≤ exp (2 * Λ + 2) := exp_le_exp.2 (by linarith)
-    have h3 : 1 ≤ exp (2 * Λ + 2) := one_le_exp (by linarith [hL.lam])
-    have : (Primitives.Tout P : ℝ) < exp (2 * (P.Λ13h : ℝ)) + 1 := h1
+  -- the outer cap `T_out`, rounded as Definition 2.7(2) rounds `⌈exp(2Λ̂)⌉` (`Spec.Tout_win`)
+  have hΛe := abs_le.1 hP.Λ13h_err
+  have hη : (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 2 := by norm_num
+  have hw := Params.expWin_bounds hP.Tout_win
+  have he1 := Real.exp_one_gt_d9
+  have hT_lo : exp (2 * Λ - 2) ≤ (P.Tout : ℝ) := by
+    have h1 : exp (2 * Λ - 1) ≤ exp (2 * (P.Λ13h : ℝ)) := exp_le_exp.2 (by linarith)
+    have h2 : exp (2 * Λ - 1) = exp (2 * Λ - 2) * exp 1 := by rw [← exp_add]; ring_nf
+    have h3 : 3 ≤ exp (2 * Λ - 2) := by
+      have := add_one_le_exp (2 * Λ - 2); linarith [hL.lam]
+    have h4 : exp (2 * Λ - 2) * 2.7 ≤ exp (2 * Λ - 2) * exp 1 :=
+      mul_le_mul_of_nonneg_left (by linarith) (by linarith)
+    linarith
+  have hT_hi : (P.Tout : ℝ) ≤ 2 * exp (2 * Λ + 2) := by
+    have h1 : exp (2 * (P.Λ13h : ℝ)) ≤ exp (2 * Λ + 1) := exp_le_exp.2 (by linarith)
+    have h2 : exp (2 * Λ + 2) = exp (2 * Λ + 1) * exp 1 := by rw [← exp_add]; ring_nf
+    have h3 : 1 ≤ exp (2 * Λ + 1) := one_le_exp (by linarith [hL.lam])
+    have h4 : exp (2 * Λ + 1) * 2.7 ≤ exp (2 * Λ + 1) * exp 1 :=
+      mul_le_mul_of_nonneg_left (by linarith) (by linarith)
     linarith
   -- the Cantor–Zassenhaus cap `T_cz = ⌈20 d (L̂₁+1)²⌉`
   have hL1h := abs_le.1 hP.L1h_near
@@ -270,16 +280,16 @@ theorem chDraw_timeout_le (hC : ClassicalInputs) : EvParams fun P =>
     hΛL hp1
   have hA2 := timeout_term2 P.d (Primitives.Tcz P) hT_hi hdL hTcz_lo
     (by linarith) hΛL hp2
-  have hA3 := timeout_term3 (Primitives.Tout P) hx1
+  have hA3 := timeout_term3 (P.Tout) hx1
     (timeout_Tx hT_lo (Nat.cast_nonneg _) hxlo hL1 hΛL hp3)
   unfold L13
   rw [show (-1 : ℝ) * Λ = -Λ by ring]
   have hpos : 0 < exp (-Λ) := exp_pos _
-  have hsplit : (Primitives.Tout P : ℝ) * (2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d *
+  have hsplit : (P.Tout : ℝ) * (2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d *
       (7 / 8 : ℝ) ^ Primitives.Tcz P + Primitives.Tcz P * (1 / 2 : ℝ) ^ P.Tel)) =
-      (Primitives.Tout P : ℝ) * (2 * (1 / 2 : ℝ) ^ P.Tel +
+      (P.Tout : ℝ) * (2 * (1 / 2 : ℝ) ^ P.Tel +
         Primitives.Tcz P * (1 / 2 : ℝ) ^ P.Tel) +
-        (Primitives.Tout P : ℝ) * (2 ^ P.d * (7 / 8 : ℝ) ^ Primitives.Tcz P) := by ring
+        (P.Tout : ℝ) * (2 ^ P.d * (7 / 8 : ℝ) ^ Primitives.Tcz P) := by ring
   rw [hsplit]
   linarith
 

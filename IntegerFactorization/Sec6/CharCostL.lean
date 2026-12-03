@@ -293,10 +293,10 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
           ENNReal.ofReal (L13 P.N 6) ∧
         ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
-      (∑ k ∈ Finset.range (Primitives.Tout P),
+      (∑ k ∈ Finset.range (P.Tout),
           (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (16 * P.d * Real.log P.xch) →
-        ∑ k ∈ Finset.range (Primitives.Tout P),
+        ∑ k ∈ Finset.range (P.Tout),
           (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
           ENNReal.ofReal (L13 P.N 0.6) ∧
         2 * (Comp.iidDraw (prim.chDraw P f) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7)) ∧
@@ -448,9 +448,9 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
     exact mul_le_of_le_one_right (Nat.cast_nonneg _)
       (Real.log_two_lt_d9.le.trans (by norm_num))
   have hlx0 : 0 ≤ log (P.xch : ℝ) := Real.log_natCast_nonneg _
-  have hpr : ∑ k ∈ Finset.range (Primitives.Tout P),
+  have hpr : ∑ k ∈ Finset.range (P.Tout),
       (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
-      ENNReal.ofReal (16 * P.d * Real.log P.xch) → ∑ k ∈ Finset.range (Primitives.Tout P),
+      ENNReal.ofReal (16 * P.d * Real.log P.xch) → ∑ k ∈ Finset.range (P.Tout),
       (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
       ENNReal.ofReal (L13 P.N 0.6) := fun hnum => by
     refine hnum.trans (ENNReal.ofReal_le_ofReal ?_)
@@ -512,7 +512,7 @@ theorem chDraw_cost_le (hC : ClassicalInputs) (prim : Primitives) : EvParams fun
           ENNReal.ofReal (L13 P.N 6) ∧
         ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
-      ∑ k ∈ Finset.range (Primitives.Tout P),
+      ∑ k ∈ Finset.range (P.Tout),
           (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (L13 P.N 0.6) ∧
       2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧

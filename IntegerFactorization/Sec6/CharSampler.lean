@@ -1067,12 +1067,9 @@ noncomputable def chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : Comp (Option
 /-- The Cantor–Zassenhaus cap `⌈20d(L̂₁+1)²⌉` (PDF pp. 41, 45). -/
 noncomputable def Tcz (P : Params) : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊
 
-/-- The outer-proposal cap `⌈exp(2Λ̂_{1/3})⌉` (PDF pp. 41, 45). -/
-noncomputable def Tout (P : Params) : ℕ := ⌈Real.exp (2 * (P.Λ13h : ℝ))⌉₊
-
 /-- **The capped sampler of `I_ch(ι)`** (Lemma 5.1(3), PDF pp. 41–42, 45) for `f̃_ι = f`. -/
 noncomputable def chDraw (P : Params) (f : ℤ[X]) : Comp (Option (ℕ × ℕ)) :=
-  Comp.capLoop (Tout P) (prim.chProp P (Tcz P) (FlPoly.repZ f))
+  Comp.capLoop P.Tout (prim.chProp P (Tcz P) (FlPoly.repZ f))
 
 theorem mh_pure {α : Type} (a : α) : (Comp.pure a).Meas ∧ (Comp.pure a).Returns :=
   ⟨Comp.meas_pure a, fun _ => rfl⟩

@@ -631,12 +631,12 @@ theorem chDraw_some_le (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.na
   have hct : c ≠ ⊤ := ENNReal.mul_ne_top (prim.q_ne_top _ _ hK h1) (prim.q_ne_top _ _ hd h1)
   have hI0 : ((IchF P.N P.xch f).card : ℝ≥0∞) ≠ 0 := by
     exact_mod_cast (Finset.card_pos.2 ⟨x, hx⟩).ne'
-  have hgeo : ∑ k ∈ Finset.range (Tout P), r ^ k ≤ (1 - r)⁻¹ :=
+  have hgeo : ∑ k ∈ Finset.range (P.Tout), r ^ k ≤ (1 - r)⁻¹ :=
     (ENNReal.sum_le_tsum _).trans_eq (ENNReal.tsum_geometric r)
   have h1r : ((IchF P.N P.xch f).card : ℝ≥0∞) * c ≤ 1 - r :=
     ENNReal.le_sub_of_add_le_left (ne_top_of_le_ne_top ENNReal.one_ne_top prob_le_one) hrc
   calc (prim.chProp P (Tcz P) (repZ f)).outProb (· = some (some x)) *
-        ∑ k ∈ Finset.range (Tout P), r ^ k
+        ∑ k ∈ Finset.range (P.Tout), r ^ k
       ≤ c * (((IchF P.N P.xch f).card : ℝ≥0∞) * c)⁻¹ :=
         mul_le_mul' ha (hgeo.trans (ENNReal.inv_le_inv.2 h1r))
     _ = ((IchF P.N P.xch f).card : ℝ≥0∞)⁻¹ := by
@@ -855,8 +855,8 @@ theorem chDraw_none_le (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.na
     (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel)
     (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
     (prim.chDraw P f).outProb (· = none) ≤
-      Tout P * (2 * (2⁻¹ : ℝ≥0∞) ^ P.Tel + czB P.d (Tcz P) P.Tel) +
-        (1 - (IchF P.N P.xch f).card * (prim.chQ P hK h1 * prim.chQk P hd h1)) ^ Tout P := by
+      P.Tout * (2 * (2⁻¹ : ℝ≥0∞) ^ P.Tel + czB P.d (Tcz P) P.Tel) +
+        (1 - (IchF P.N P.xch f).card * (prim.chQ P hK h1 * prim.chQk P hd h1)) ^ P.Tout := by
   unfold chDraw
   refine (Comp.capLoop_none_le _ (prim.meas_chProp _ _ _)).trans ?_
   gcongr
@@ -890,9 +890,9 @@ theorem chDraw_none_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.
     (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d)
     (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
     ((prim.chDraw P f).outProb (· = none)).toReal ≤
-      Tout P * (2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d * (7 / 8 : ℝ) ^ Tcz P +
+      P.Tout * (2 * (1 / 2 : ℝ) ^ P.Tel + (2 ^ P.d * (7 / 8 : ℝ) ^ Tcz P +
         Tcz P * (1 / 2 : ℝ) ^ P.Tel)) +
-        (1 - (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)) ^ Tout P ∧
+        (1 - (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)) ^ P.Tout ∧
       (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d) ≤ 1 := by
   have h1 : 1 ≤ P.Tel := by omega
   have hm := prim.meas_chProp P (Tcz P) (repZ f)
@@ -901,8 +901,8 @@ theorem chDraw_none_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.
   set q := prim.chQ P hK h1
   set q' := prim.chQk P hd h1
   have hF : ((prim.chDraw P f).outProb (· = none)).toReal ≤
-      Tout P * t.toReal + r.toReal ^ Tout P := by
-    have h := Comp.capLoop_none_le (Tout P) hm
+      P.Tout * t.toReal + r.toReal ^ P.Tout := by
+    have h := Comp.capLoop_none_le (P.Tout) hm
     have h' := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top
       (ENNReal.natCast_ne_top _) (Comp.outProb_ne_top _ _),
       ENNReal.pow_ne_top (Comp.outProb_ne_top _ _)⟩) h

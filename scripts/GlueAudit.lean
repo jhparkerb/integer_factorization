@@ -919,7 +919,6 @@ def allowlist : List Entry := [
   .stored ``PhaseC.Th0 rStored,
   .stored ``PolyCtx.d rStored,
   .stored ``Primitives.Tcz rStored,
-  .stored ``Primitives.Tout rStored,
   .allow (op ``PhaseC.instDecidableRelShape) (.only [``PhaseC.relCheckC])
     "RelShape decided by comparisons, counts and equality tests on the stored factor lists: \
     exponents = 1, lengths = r₀, distinct primes, Q₀/2 < q ≤ Q₀ (costs.md §A)",
