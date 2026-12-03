@@ -930,7 +930,8 @@ def allowlist : List Entry := [
   .oracle ``PhaseC.sqrtSideC (op ``Phase.formOf) ``PhaseC.sqrtChargeC_eq_of_matches
     "the form field is a classical choice, but Lemma 5.2's algorithm reads only F.d and F.c, \
     which Matches pins to the setup's coefficients (sqrtChargeC_eq_of_matches); a matching \
-    field exists on every setup the phase accepts (SetupOKAll.sqrt) (PDF p. 43)",
+    field exists almost surely on the setups the phase accepts (SetupOK.sqrt), and where none \
+    exists sqrtSideC returns none at no cost (PDF p. 43)",
   -- known defects: v0 defects whose fixes the owner deferred until the planned v1 work is done
   .knownDefect (opAt ``HAdd.hAdd ``Nat) [``Params.gboxProp, ``DescCtx.boxPropC,
       ``Primitives.chBody] rVB,

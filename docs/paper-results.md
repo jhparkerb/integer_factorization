@@ -19,14 +19,14 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 40 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. 41 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
-3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); and 11 closed in this
+3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
-rerouted. 5 are open: Proposition 2.6(5)(ii), Lemma 3.6(2), 4.2(2), 4.6(1) and 5.2. Each is
-recorded below, with what blocks it ("Open rows"). One defect found on the way is recorded under
-"Queued bug fixes".
+rerouted; and Lemma 5.2, closed by the fix of the defect under "Bug fixes". 4 are open:
+Proposition 2.6(5)(ii), Lemma 3.6(2), 4.2(2) and 4.6(1). Each is recorded below, with what
+blocks it ("Open rows").
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
@@ -93,7 +93,7 @@ proof steps.
 | Lemma 5.1(1) | Step 3 3932-3933 | `lemma_5_1_1` (Sec5/Certification.lean), with `𝔭₀` of degree 1 (`|A/𝔭₀| = p`). | ON | |
 | Lemma 5.1(2) | L5.1(3) proof 3488 | `lemma_5_1_2` (Sec5/Certification.lean): `dim_{𝔽₂} H′` (`dimF2Sq`) `≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, the quadratic extensions' degree and discriminant, and `≤ (ln N)²` from some `N` on under `|c_i| ≤ 2M` (implied by Lemma 4.2(1)). | ON | Lemma 5.1(3)'s proof (Sec5/Lemma513.lean) uses it. |
 | Lemma 5.1(3) | Steps 2-4 | `lemma_5_1_3` (Sec6/CharCert.lean): the characters (homomorphisms, Legendre-symbol formula; with `Q₀ < ℓ`, `c_d < ℓ`, which `ℓ > x_ch/2` gives), the sampling cost from some `N` on for every `Primitives`, the timeout `≤ L_N(1/3, −1)`, and `P[|E₁||E₂| ≤ 4] ≥ 99/100` under the uniform law on `I_ch(1)^{L_ch} × I_ch(2)^{L_ch}` (`|E₁||E₂| ≤ 4` is `dim_{𝔽₂}(E₁ × E₂) ≤ 2`). | ON | Step 2's `98/100` (`chDraw_jointKernel_card_le_four_ge`, as at 3886), Step 2's time (`tb_charsC`) and Step 3's character values (Sec6/Step3.lean) use it. The space bound on every coin sequence uses the per-proposal bounds `chDraw_cost_le_of_props_le`, which hold for every input. |
-| Lemma 5.2 | Step 3 3948; Step 4 4002 | `lemma_5_2_alg` (Sec6/Lemma52Main.lean) | off (Unused keep-list) | Open (see "Open rows" and "Queued bug fixes"). |
+| Lemma 5.2 | Step 3 3948; Step 4 4002 | `lemma_5_2_alg` (Sec6/Lemma52Main.lean): for `F.Hyp`, `M ≥ 1`, `|c_i| ≤ 2M`, `f̃ mod 3` irreducible and primitive pairs in `[1, N]²`, the algorithm `prim.sqrtC` reads no coins, runs in time `≤ K d³ B_bit² + K` and space `≤ K' d² B_bit + K'` on every coin sequence, returns `none` exactly when `Γ̃` is not a square, and otherwise `β̂` with `deg β̂ < d`, `|β̂_j| ≤ 2^{B_bit}`, `β̂(θ)² = Γ̃`. | ON | Step 3 (3948): the finisher's square-root clauses (`paperFinisher_admissible` through `sqrtCVList_spec`, Sec6/Finisher.lean) are its value clauses. Step 4 (4002): `exists_sqrtCostBound` (Sec6/Step45CostC.lean) is its cost and output clauses; the hypothesis `f̃ mod 3` irreducible comes from `h₀ ∈ IrredF3 d` on every coin sequence (`SetupOKAll.h0`, Sec6/SetupCostC.lean). |
 | Lemma 5.3 | Step 3 3952 | `lemma_5_3` (Dixon.lean) restored, in probability form | ON | Step 3's Dixon bound `Phase.Blind.step_dixon` goes through it after the conditioning of 3893-3898 (`Phase.cond_units_prefix`, Sec6/DrawCond.lean). |
 
 ## Open rows
@@ -120,19 +120,13 @@ proof steps.
   (docs/costs.md, Lemma 4.2(2) row). One statement needs a modelling decision. Not done.
 - **Lemma 4.6(1)**. Not stated; the node count and the range of the integers passed to `Factor`
   live in the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). Not done.
-- **Lemma 5.2**. Step 4 reaches setups where `f̃ mod 3` is reducible: the setup's `h₀` comes from
-  the §2.1 primitive `irredF3`, whose specification fixes only its law, so on a null set of coin
-  sequences it may return a reducible polynomial. The time analysis runs on `SetupOK`, which
-  carries `f̃ mod 3` irreducible (`SetupOK.sqrt`); the space analysis runs on every coin
-  sequence (`SetupOKAll`), which does not. Routing Steps 3–4 through `lemma_5_2_alg` waits for
-  the fix queued below.
 
-## Queued bug fixes
+## Bug fixes
 
-Bugs found during this pass, not fixed (owner instruction): each is queued with its location,
-the class it belongs to, and the proposed fix.
+Bugs found during this pass and queued (owner instruction), then fixed: each with its location,
+the class it belongs to, and the fix.
 
-- **`Primitives.irredF3` may return a reducible `h₀` (v0).** Location: the field `irredF3` of
+- **`Primitives.irredF3` may return a reducible `h₀` (v0), fixed.** Location: the field `irredF3` of
   `Primitives` (CostModel.lean), its uses in Steps 1–2 (`h0C`, Sec6/PhaseSetupC.lean) and the
   every-coin-sequence space analysis of Steps 4–5 (`Step45HypAll`, Sec6/Step45CostC.lean). What
   is wrong: the specification fixes only the law of a successful output (uniform on `IrredF3 d`),
@@ -142,11 +136,12 @@ the class it belongs to, and the proposed fix.
   false, but `Factor` reaches inputs the paper's argument excludes. Class: a sampler's
   specification constrains its law and not the support of every output, so an analysis over
   every coin sequence sees outputs outside the support; `uniform` and `bernoulli` have the same
-  form of specification and are to be audited with it. Proposed fix: state in `irredF3`'s
-  specification that every returned `h` lies in `IrredF3 d` (the witness `Witness.irredC`
-  returns only polynomials that pass its irreducibility test); add `h₀ ∈ IrredF3 P.d` to
-  `SetupOKAll`; add `f̃ mod 3` irreducible to `SqrtCostBound` and prove `exists_sqrtCostBound`
-  from `lemma_5_2_alg`.
+  form of specification and are to be audited with it. Fix: `irredF3`'s specification states that
+  every returned `h` lies in `IrredF3 d` on every coin sequence, which the witness proves
+  (`Witness.irredC_support`: it returns only polynomials that pass its irreducibility test);
+  `h₀ ∈ IrredF3 P.d` is a field of `SetupOKAll` (from `PhaseC.allOut_drawH0`); `SideHyp` and
+  `SqrtCostBound` carry `f̃ mod 3` irreducible, and `exists_sqrtCostBound` is proved from
+  `lemma_5_2_alg`.
 - **Stale names after the naming audit (v1), fixed before the owner's instruction.** balC N l
   (in Sec6/ZPolyInt.lean) and esk_side (in Sec4/Lemma441.lean) named declarations that 475b94c
   renamed (now `balListC` and `E0_sl_badg_le`). Found by the extended `scripts/DocRefs.lean` and fixed in the commit that extends it;

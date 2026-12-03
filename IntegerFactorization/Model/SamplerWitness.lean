@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.LapSamplerCost
 import IntegerFactorization.Sec6.CharDrawCost
+import IntegerFactorization.Sec6.TreeLocalCBase
 
 /-!
 # Witnesses for the samplers `uniform` and `bernoulli` of `Primitives`

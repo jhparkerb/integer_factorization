@@ -368,12 +368,49 @@ theorem ebnd_irredRaw (Ci d : ℕ) :
 theorem rawBits_le (d : ℕ) : rawBits d ≤ 2 * d :=
   Nat.clog_le_of_le_pow (by rw [pow_mul]; exact Nat.pow_le_pow_left (by norm_num) d)
 
+open Classical in
+/-- A raw attempt accepts only a monic irreducible of degree `d` (it accepts `decode d u` only
+when its test finds it irreducible), on every coin sequence. -/
+theorem irredRaw_support (Ci d : ℕ) :
+    (irredRaw Ci d).AllOut fun o => ∀ a, o = some (some a) → a ∈ IrredF3 d := by
+  refine allOut_bind_any fun u => ?_
+  have key : ∀ a, (if Irreducible (decode d u) then some (some (decode d u)) else
+      (some none : Option (Option (ZMod 3)[X]))) = some (some a) → a ∈ IrredF3 d := by
+    intro a ha
+    by_cases h2 : Irreducible (decode d u)
+    · rw [if_pos h2] at ha
+      cases ha
+      exact ⟨(decode_monic d u).1, h2, (decode_monic d u).2⟩
+    · rw [if_neg h2] at ha
+      cases ha
+  by_cases h1 : u < 3 ^ d
+  · rw [if_pos h1]
+    intro ω v hv a ha
+    simp only [out, charge, Option.map_some, Option.some.injEq] at hv
+    subst hv
+    exact key a ha
+  · rw [if_neg h1]
+    exact allOut_pure fun a ha => by cases ha
+
+/-- A proposal accepts only a monic irreducible of degree `d`, on every coin sequence. -/
+theorem irredProp_support (Ci d : ℕ) :
+    (irredProp Ci d).AllOut fun o => ∀ a, o = some (some a) → a ∈ IrredF3 d :=
+  allOut_bind (allOut_capLoop (irredRaw_support Ci d) 3) fun o ho =>
+    allOut_pure fun a ha => ho a (Option.some.inj ha)
+
+/-- **The capped sampler returns only monic irreducibles of degree `d`**, on every coin
+sequence (the support clause of the field `Primitives.irredF3`). -/
+theorem irredC_support (Ci d T : ℕ) :
+    ∀ ω h, (irredC Ci d T).out ω = some (some h) → h ∈ IrredF3 d :=
+  fun ω h hh => allOut_capLoop (irredProp_support Ci d) T ω _ hh h rfl
+
 /-- **The capped sampler meets the field `Primitives.irredF3`** for every `C ≥ 6 Ci + 12`. -/
 theorem irredC_spec (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) (d T : ℕ) (hd : 3 ≤ d) :
     SamplerSpec (irredC Ci d T) ((C * d ^ 5 : ℕ) : ℝ≥0∞) (C * d ^ 2) ∧
       failProb (irredC Ci d T) ≤ (1 - (2 * d : ℝ≥0∞)⁻¹) ^ T ∧
-      ∀ h ∈ IrredF3 d, sampleProb (irredC Ci d T) h =
-        (1 - failProb (irredC Ci d T)) / Nat.card (IrredF3 d) := by
+      (∀ h ∈ IrredF3 d, sampleProb (irredC Ci d T) h =
+        (1 - failProb (irredC Ci d T)) / Nat.card (IrredF3 d)) ∧
+      ∀ ω h, (irredC Ci d T).out ω = some (some h) → h ∈ IrredF3 d := by
   unfold irredC
   set r := (irredRaw Ci d).outProb (· = some none)
   set p := 2⁻¹ ^ rawBits d * ∑ k ∈ Finset.range 3, r ^ k
@@ -384,7 +421,7 @@ theorem irredC_spec (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) (d T : ℕ) (hd : 3 �
     have := inv_two_le_three (by omega) (irredRaw_sum Ci d) (inv_four_le_acc (by omega))
     rwa [mul_assoc] at this
   have h2d : ((2 * d : ℕ) : ℝ≥0∞) = 2 * d := by push_cast; rfl
-  refine ⟨?_, ?_, fun h hh => ?_⟩
+  refine ⟨?_, ?_, fun h hh => ?_, irredC_support Ci d T⟩
   · have hS : ∑ k ∈ Finset.range T, (r ^ 3) ^ k ≤ ((2 * d : ℕ) : ℝ≥0∞) := by
       have := geom_le_inv (irredProp_sum Ci d) hA T
       rwa [inv_inv] at this
@@ -440,7 +477,8 @@ noncomputable def irredWitness (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) (d T : ℕ)
     {c : Comp (Option (Polynomial (ZMod 3))) //
       SamplerSpec c ((C * d ^ 5 : ℕ) : ℝ≥0∞) (C * d ^ 2) ∧
       failProb c ≤ (1 - (2 * d : ℝ≥0∞)⁻¹) ^ T ∧
-      ∀ h ∈ IrredF3 d, sampleProb c h = (1 - failProb c) / Nat.card (IrredF3 d)} :=
+      (∀ h ∈ IrredF3 d, sampleProb c h = (1 - failProb c) / Nat.card (IrredF3 d)) ∧
+      ∀ ω h, c.out ω = some (some h) → h ∈ IrredF3 d} :=
   ⟨irredC Ci d T, irredC_spec Ci C hC d T hd⟩
 
 end Witness

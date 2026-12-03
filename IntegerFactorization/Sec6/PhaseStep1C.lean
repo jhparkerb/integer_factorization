@@ -282,7 +282,7 @@ theorem hC_ge [StatedStepCosts prim.C] (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : �
     (1 - (1 - (2 * P.d : ℝ≥0∞)⁻¹) ^ Th0 P) * b ≤ (h0PairC prim P g).outProb (Ev1 prim P fac) := by
   classical
   set c := (prim.irredF3 P.d (Th0 P) hd ((Params.d_odd (P := P))))
-  obtain ⟨⟨hm, -⟩, hfail, hunif⟩ := c.2
+  obtain ⟨⟨hm, -⟩, hfail, hunif, -⟩ := c.2
   have hfin := IrredF3_finite P.d
   set T := hfin.toFinset
   have hcard : (T.card : ℝ≥0∞) = Nat.card (IrredF3 P.d) := by

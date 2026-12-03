@@ -676,11 +676,13 @@ structure Primitives extends DetPrimitives where
   /-- Monic irreducible of odd degree `d ≥ 3` over `𝔽₃`, capped at `T` proposals: each proposal
   succeeds with probability `≥ 1/(2d)`, so it fails with probability `≤ (1 − 1/(2d))ᵀ`; given
   success the law is uniform on the monic irreducibles of degree `d`; expected `O(d⁵)` bit
-  operations and deterministic `O(d²)` space. -/
+  operations and deterministic `O(d²)` space; on every coin sequence a returned `h` is a monic
+  irreducible of degree `d` (the sampler returns only proposals that pass its test, p. 8). -/
   irredF3 : (d T : ℕ) → 3 ≤ d → Odd d → {c : Comp (Option (Polynomial (ZMod 3))) //
       SamplerSpec c ((C * d ^ 5 : ℕ) : ℝ≥0∞) (C * d ^ 2) ∧
       failProb c ≤ (1 - (2 * d : ℝ≥0∞)⁻¹) ^ T ∧
-      ∀ h ∈ IrredF3 d, sampleProb c h = (1 - failProb c) / Nat.card (IrredF3 d)}
+      (∀ h ∈ IrredF3 d, sampleProb c h = (1 - failProb c) / Nat.card (IrredF3 d)) ∧
+      ∀ ω h, c.out ω = some (some h) → h ∈ IrredF3 d}
 
 /-! ### Subtraction
 

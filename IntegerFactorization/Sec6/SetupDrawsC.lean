@@ -80,66 +80,31 @@ namespace PhaseC
 
 variable (prim : Primitives) (P : Params)
 
+/-- **The `h₀` draw returns only monic irreducibles of degree `d`**, on every coin sequence
+(§2.1, PDF p. 8: the sampler returns a proposal only once it passes the irreducibility test; the
+support clause of `Primitives.irredF3`). -/
+theorem allOut_drawH0 :
+    (drawH0 prim P).AllOut (fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d) := by
+  intro ω oh hoh h hh
+  subst hh
+  unfold drawH0 at hoh
+  split at hoh
+  · next h3 => exact (prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))).2.2.2.2 ω h hoh
+  · simp [Comp.out, Comp.pure] at hoh
+
 /-- **The `h₀` draw, time** (Definition 6.1 Step 1, PDF p. 45: "draw a monic irreducible
 `h₀ ∈ 𝔽₃[X]` of odd degree `d` (Section 2.1; capped at `⌈20d(L̂₁+1)²⌉` proposals)"; §2.1, PDF p. 8:
-expected `O(d⁵)` bit operations, and given success the law is uniform on the monic irreducibles of
-degree `d`): expected time `≤ C d⁵`, and an output lies in `IrredF3 d` almost surely. -/
+expected `O(d⁵)` bit operations): expected time `≤ C d⁵`, and an output lies in `IrredF3 d` (on
+every coin sequence, `allOut_drawH0`). -/
 theorem tb_drawH0 (h3 : 3 ≤ P.d) :
     (drawH0 prim P).TB ((prim.C * P.d ^ 5 : ℕ) : ℝ≥0∞)
       (fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d) := by
-  classical
   set c := prim.irredF3 P.d (Th0 P) h3 ((Params.d_odd (P := P)))
-  obtain ⟨⟨hm, he, -⟩, -, hunif⟩ := c.2
+  obtain ⟨⟨hm, he, -⟩, -, -, -⟩ := c.2
   have hD : drawH0 prim P = c.1 := by unfold drawH0; rw [dite_eq_left_of_eq_true (eq_true h3)]
-  rw [hD]
-  refine ⟨hm, he, ?_⟩
-  set Q : Option (Polynomial (ZMod 3)) → Prop := fun oh => ∀ h, oh = some h → h ∈ IrredF3 P.d
-  have hfin := IrredF3_finite P.d
-  set T := hfin.toFinset
-  have hcard : (T.card : ℝ≥0∞) = Nat.card (IrredF3 P.d) := by
-    rw [Nat.card_eq_card_finite_toFinset hfin]
-  have hpos := IrredF3_card_pos (d := P.d) (by omega)
-  set T' : Finset (Option (Polynomial (ZMod 3))) :=
-    insert none (T.map ⟨some, Option.some_injective _⟩)
-  have hmeas : ∀ o, MeasurableSet {ω | c.1.out ω = some o} := fun o => by
-    have := hm.measurableSet_out (· = o); simpa using this
-  -- the outcomes `none` and `some h`, `h ∈ IrredF3 d`, have total probability `1`
-  have hsumT' : ∑ o ∈ T', coinMeasure {ω | c.1.out ω = some o} = 1 := by
-    rw [Finset.sum_insert (by simp), Finset.sum_map]
-    have hs : ∀ h ∈ T, coinMeasure {ω | c.1.out ω = some (some h)} =
-        (1 - failProb c.1) / Nat.card (IrredF3 P.d) := fun h hh =>
-      hunif h ((Set.Finite.mem_toFinset _).1 hh)
-    simp only [Function.Embedding.coeFn_mk]
-    rw [Finset.sum_congr rfl hs, Finset.sum_const, nsmul_eq_mul, hcard,
-      ENNReal.mul_div_cancel (by exact_mod_cast hpos.ne') (ENNReal.natCast_ne_top _)]
-    change failProb c.1 + (1 - failProb c.1) = 1
-    exact add_tsub_cancel_of_le prob_le_one
-  have hA : 1 ≤ c.1.outProb Q := by
-    refine hsumT'.symm.le.trans ?_
-    rw [← measure_biUnion_finset (fun o _ o' _ hne => Set.disjoint_left.2
-      fun ω h1 h2 => hne (Option.some.inj ((Set.mem_ofPred_eq ▸ h1).symm.trans h2)))
-      fun o _ => hmeas o]
-    refine measure_mono fun ω hω => ?_
-    simp only [Set.mem_iUnion, Set.mem_ofPred_eq] at hω
-    obtain ⟨o, ho, hω⟩ := hω
-    refine ⟨o, hω, fun h hh => ?_⟩
-    subst hh
-    simp only [T', Finset.mem_insert, Finset.mem_map, Function.Embedding.coeFn_mk] at ho
-    rcases ho with ho | ⟨h', hh', he⟩
-    · cases ho
-    · cases he; exact (Set.Finite.mem_toFinset _).1 hh'
-  have hU : c.1.outProb Q + c.1.outProb (fun v => ¬ Q v) ≤ 1 := by
-    unfold Comp.outProb
-    rw [← measure_union (Set.disjoint_left.2 fun ω h1 h2 => by
-        obtain ⟨v, hv, hq⟩ := h1
-        obtain ⟨v', hv', hq'⟩ := h2
-        rw [hv] at hv'; cases hv'; exact hq' hq)
-      (hm.measurableSet_out _)]
-    exact prob_le_one
-  have h1 : 1 + c.1.outProb (fun v => ¬ Q v) = 1 :=
-    le_antisymm ((add_le_add_left hA _).trans hU) le_self_add
-  show c.1.outProb (fun v => ¬ Q v) = 0
-  exact (ENNReal.add_right_inj ENNReal.one_ne_top).1 (h1.trans (add_zero 1).symm)
+  have ha := allOut_drawH0 prim P
+  rw [hD] at ha ⊢
+  exact ⟨hm, he, Comp.aeOut_of_allOut ha⟩
 
 end PhaseC
 
@@ -453,10 +418,11 @@ variable (prim : Primitives) (P : Params)
 /-- **The `h₀` draw, space** (Definition 6.1 Step 1, PDF p. 45; §2.1, PDF p. 8: "deterministic
 `O(d²)` space"): on every coin sequence it returns a value in space `≤ C d²` with `none` (timeout)
 or an
-`h₀` of at most `C d²` bits. -/
+`h₀ ∈ IrredF3 d` of at most `C d²` bits. -/
 theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
-    (fun oh => ∀ h, oh = some h → Sized.bits h ≤ prim.C * P.d ^ 2) := by
-  refine Comp.sb_of_space (ok_drawH0 prim P).2 (fun ω => ?_) (fun ω v hv => ?_)
+    (fun oh => ∀ h, oh = some h → Sized.bits h ≤ prim.C * P.d ^ 2 ∧ h ∈ IrredF3 P.d) := by
+  refine Comp.sb_of_space (ok_drawH0 prim P).2 (fun ω => ?_) (fun ω v hv h hh => ⟨?_,
+    allOut_drawH0 prim P ω v hv h hh⟩)
   · unfold drawH0
     split
     · next h3 =>
@@ -464,8 +430,7 @@ theorem sb_drawH0 : (drawH0 prim P).SB ((prim.C * P.d ^ 2 : ℕ) : ℕ∞)
       obtain ⟨v, -, -, hs⟩ := hv ω
       exact_mod_cast hs
     · simp [Comp.space, Comp.pure]
-  · intro h hh
-    subst hh
+  · subst hh
     unfold drawH0 at hv
     split at hv
     · next h3 =>
