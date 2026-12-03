@@ -104,6 +104,7 @@ import IntegerFactorization.Sec6.TreeMassC
 import IntegerFactorization.Sec6.BoxCost
 import IntegerFactorization.Sec6.TreeLocalCBase
 import IntegerFactorization.Sec6.TreeLocalC
+import IntegerFactorization.Sec6.FuelValid
 import IntegerFactorization.Sec6.TreeBadC
 import IntegerFactorization.Sec6.Lemma46C
 import IntegerFactorization.Sec6.Finisher
