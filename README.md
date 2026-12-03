@@ -59,8 +59,8 @@ Documentation:
   clause: the Lean that executes each clause and a verdict citing `docs/DEVIATIONS.md` or
   `docs/costs.md`. `scripts/FactorMap.lean` (run by `scripts/status.sh`) checks that every
   anchor names a declaration in the cited file and every tag cites an existing entry.
-- `docs/known-defects.md`: the v0 defects the glue audit lists as known, class by class: what the
-  run computes free, at which sites, and the fix.
+- `docs/known-defects.md`: the v0 defects the glue audit listed as known, class by class: what the
+  run computed free, and how each was fixed (all classes are fixed).
 - `docs/classical-inputs.md`: each field of `ClassicalInputs` against its source (quote,
   comparison, derivation, verdict). The small-case checks of C2, C3 and C5 are
   `scripts/classical_small_cases.py`, run by hand.

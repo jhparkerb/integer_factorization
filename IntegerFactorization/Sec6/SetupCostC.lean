@@ -226,8 +226,14 @@ theorem detB_gate (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
   have hN2 : 2 ≤ P.N := by have := hF.spec.four_le_N; omega
   have hcopN : Nat.Coprime g.2 P.N := Nat.Coprime.coprime_mul_left
     (Nat.Coprime.coprime_dvd_right (dvd_mul_left _ _) hcop)
+  have hWM := hF.WM
+  have hMN := hF.MN
+  have hWm := hF.Wm
   refine detB_gateSideC prim (ctxOf P g h) c hN2 (lt_two_pow_lg _) (one_le_lg _) hF.dL
-    (show g.1 ≤ P.N by omega) (show g.2 ≤ P.N by omega) hcopN fun i => ?_
+    (show g.1 ≤ P.N by omega) (show g.2 ≤ P.N by omega) hcopN (fun i => ?_)
+    (fun i => (hc i).trans (by exact_mod_cast (show P.Wm ≤ P.N by omega)))
+    (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _)
+    (show P.M + 3 * P.W + 1 ≤ P.N by omega)
   have hW : (P.Wm : ℤ) ≤ P.W + 1 := by exact_mod_cast hF.Wm.trans (Nat.le_succ _)
   have hb := PolyCtx.coeff_le_of (C := ctxOf P g h) (c := c)
     (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _)
@@ -526,10 +532,12 @@ noncomputable def sp2 (K : ℕ) (P : Params) : ℕ :=
   K * P.d * P.B * lg P.N + (BE P.d P.B (lg P.N) + (⌊L13 P.N 4⌋₊ + (bch P + (⌊L13 P.N 4⌋₊ +
     (bch P + (capS K P + (rmB P + 0)))))))
 
-/-- The bits of the data Steps 1–2 store. -/
+/-- The bits of the data Steps 1–2 store (with the coefficient vectors `c⁽ι⁾` and the lower
+coefficients of `f̃_ι`, `Setup.storedBits`). -/
 noncomputable def bitsU (P : Params) : ℕ :=
   2 * (lg P.N + 1) + (3 * P.d + 1) + 2 * ((P.d + 1) * (lg P.N + 1)) +
-    2 * (Lch P * (2 * P.Kch + 3)) + (rmB P + BE P.d P.B (lg P.N))
+    2 * (Lch P * (2 * P.Kch + 3)) + (rmB P + BE P.d P.B (lg P.N)) +
+    (2 * ((P.d + 1) * (lg P.N + 1) + 1) + 2 * (P.d * (lg P.N * P.d + 2) + 1))
 
 open LapCost in
 theorem bits_chars_le (C : PolyCtx) (c : C.Vec) {t : Fin (Lch P) → ℕ × ℕ}
@@ -660,6 +668,25 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
       exact bits_nat_le (E := 2) (lt_of_lt_of_le (ZMod.val_lt _) (by norm_num))
     have bc1 : Sized.bits c₁ ≤ (P.d + 1) * (lg P.N + 1) := bits_vec_le (natAbs_lt_of_Wm hF hc₁)
     have bc2 : Sized.bits c₂ ≤ (P.d + 1) * (lg P.N + 1) := bits_vec_le (natAbs_lt_of_Wm hF hc₂)
+    have hMN : (2 * P.M : ℤ) ≤ P.N := by exact_mod_cast hF.MN
+    have hk₁ : ∀ i, |(ctxOf P g h).coeff c₁ i| ≤ (P.N : ℤ) := fun i =>
+      (coeff_le_Q1 hF hc₁ i).trans hMN
+    have hk₂ : ∀ i, |(ctxOf P g h).coeff c₂ i| ≤ (P.N : ℤ) := fun i =>
+      (coeff_le_Q1 hF hc₂ i).trans hMN
+    have bk1 : Sized.bits (List.ofFn ((ctxOf P g h).coeff c₁)) ≤ (P.d + 1) * (lg P.N + 1) + 1 :=
+      bits_coeffs_le (ctxOf P g h) c₁ fun i => natAbs_lt_of_abs_le (hk₁ i) hLN
+    have bk2 : Sized.bits (List.ofFn ((ctxOf P g h).coeff c₂)) ≤ (P.d + 1) * (lg P.N + 1) + 1 :=
+      bits_coeffs_le (ctxOf P g h) c₂ fun i => natAbs_lt_of_abs_le (hk₂ i) hLN
+    have hd₁ : ((ctxOf P g h).cd c₁).natAbs < 2 ^ lg P.N := by
+      unfold PolyCtx.cd; exact natAbs_lt_of_abs_le (hk₁ _) hLN
+    have hd₂ : ((ctxOf P g h).cd c₂).natAbs < 2 ^ lg P.N := by
+      unfold PolyCtx.cd; exact natAbs_lt_of_abs_le (hk₂ _) hLN
+    have bf1' : Sized.bits ((List.range P.d).map ((ctxOf P g h).ftil c₁).coeff) ≤
+        P.d * (lg P.N * P.d + 2) + 1 :=
+      bits_ftils_le (ctxOf P g h) c₁ hd₁ (cfN_lt (ctxOf P g h) c₁ hLN hk₁)
+    have bf2' : Sized.bits ((List.range P.d).map ((ctxOf P g h).ftil c₂).coeff) ≤
+        P.d * (lg P.N * P.d + 2) + 1 :=
+      bits_ftils_le (ctxOf P g h) c₂ hd₂ (cfN_lt (ctxOf P g h) c₂ hLN hk₂)
     have bt1 := bits_chars_le (P := P) _ _ hch₁ rfl
     have bt2 := bits_chars_le (P := P) _ _ hch₂ rfl
     have hXu : Ru P ≤ Xu P := by unfold Xu; exact Nat.le_mul_of_pos_right _ (by omega)
@@ -678,6 +705,10 @@ theorem setupOKAll_of (hF : SetupFacts prim P) (hN : SetupNums prim P) {g : ℕ 
     show Sized.bits g.1 + Sized.bits g.2 +
       Sized.bits (List.ofFn fun i : Fin P.d => (h.coeff i).val) +
       Sized.bits c₁ + Sized.bits c₂ + Sized.bits ch₁ + Sized.bits ch₂ +
+      (Sized.bits (List.ofFn ((ctxOf P g h).coeff c₁)) +
+        Sized.bits (List.ofFn ((ctxOf P g h).coeff c₂)) +
+        (Sized.bits ((List.range P.d).map ((ctxOf P g h).ftil c₁).coeff) +
+          Sized.bits ((List.range P.d).map ((ctxOf P g h).ftil c₂).coeff))) +
       ((Sized.bits (3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
         (fbV (ctxOf P g h) c₂).length + 2 * Lch P + 3) +
        Sized.bits ((3 + (primesB (P := P)).length + (fbV (ctxOf P g h) c₁).length +
@@ -1314,16 +1345,18 @@ theorem terms_le (hb : NumBase P) :
           mul_le_mul hLch h1 (by positivity) (by positivity)
       _ = 180 * (q ^ 2 * X) := by ring
 
-/-- **The stored data has `≤ L_N(1/3, 18.2)` bits** for large `N`: `≤ c (lg N + 1)²
-L_N(1/3, 18)` (the lists `F_ι(B)` of `≤ d(B+1)` pairs dominate). -/
+/-- **The stored data has `≤ L_N(1/3, 18.2)` bits** for large `N`: `≤ c (lg N + 1)³
+L_N(1/3, 18)` (the lists `F_ι(B)` of `≤ d(B+1)` pairs dominate; the stored coefficients of
+`f̃_ι` add `≤ 2d(d lg N + 2) + 2` bits). -/
 theorem ev_bits : EvParams fun P => (bitsU P : ℝ) ≤ L13 P.N 18.2 := by
-  refine (Params.evLargeN.and (ev_poly (c := 1000 + 10 * exp 20) (by positivity) 2
+  refine (Params.evLargeN.and (ev_poly (c := 1000 + 10 * exp 20) (by positivity) 3
     (show (18 : ℝ) < 18.2 by norm_num))).mono fun P hP ⟨hL, h⟩ => le_trans ?_ h
   have hb := numBase hP hL
   obtain ⟨hBE, hch, hXu, hX, hq, hd, -⟩ := terms_le hb
   have e : (bitsU P : ℝ) = 2 * ((lg P.N : ℝ) + 1) + (3 * P.d + 1) +
       2 * ((P.d + 1) * ((lg P.N : ℝ) + 1)) + 2 * (Lch P * (2 * P.Kch + 3)) +
-      (2 * ((lg (Xu P) : ℝ) + 1) + BE P.d P.B (lg P.N)) := by
+      (2 * ((lg (Xu P) : ℝ) + 1) + BE P.d P.B (lg P.N)) +
+      (2 * ((P.d + 1) * ((lg P.N : ℝ) + 1) + 1) + 2 * (P.d * ((lg P.N : ℝ) * P.d + 2) + 1)) := by
     unfold bitsU rmB; push_cast; ring
   rw [e]
   set q : ℝ := (lg P.N : ℝ) + 1
@@ -1331,9 +1364,31 @@ theorem ev_bits : EvParams fun P => (bitsU P : ℝ) ≤ L13 P.N 18.2 := by
   have hq2 : 1 ≤ q ^ 2 * X := by nlinarith
   have hqY : q ≤ q ^ 2 * X := by nlinarith
   have hq2Y : q ^ 2 ≤ q ^ 2 * X := by nlinarith
+  have hq3 : q ^ 2 * X ≤ q ^ 3 * X := by
+    have : q ^ 2 ≤ q ^ 3 := pow_le_pow_right₀ (by linarith) (by norm_num)
+    exact mul_le_mul_of_nonneg_right this (by linarith)
+  have hq3Y : q ^ 3 ≤ q ^ 3 * X := le_mul_of_one_le_right (by positivity) hX
   have h1 : ((P.d : ℝ) + 1) * q ≤ (q + q) * q := by gcongr; linarith
   have hd0 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+  have hL0 : (0 : ℝ) ≤ lg P.N := Nat.cast_nonneg _
+  have h2 : (P.d : ℝ) * ((lg P.N : ℝ) * P.d + 2) ≤ 3 * q ^ 3 := by
+    have hdq : (P.d : ℝ) ≤ q := hd
+    have hLq : (lg P.N : ℝ) ≤ q := by linarith
+    have : (lg P.N : ℝ) * P.d ≤ q * q := mul_le_mul hLq hdq hd0 (by linarith)
+    calc (P.d : ℝ) * ((lg P.N : ℝ) * P.d + 2) ≤ q * (q * q + 2 * q) := by gcongr; linarith
+      _ ≤ 3 * q ^ 3 := by nlinarith
   have he : (0 : ℝ) ≤ exp 20 := (exp_pos _).le
+  have hBE3 : (BE P.d P.B (lg P.N) : ℝ) ≤ (5 * (2 * exp 20) + 3) * (q ^ 3 * X) :=
+    hBE.trans (mul_le_mul_of_nonneg_left hq3 (by positivity))
+  have hch3 : (Lch P : ℝ) * (2 * P.Kch + 3) ≤ 180 * (q ^ 3 * X) :=
+    hch.trans (mul_le_mul_of_nonneg_left hq3 (by norm_num))
+  have hdq : ((P.d : ℝ) + 1) * q ≤ 2 * (q ^ 3 * X) := by nlinarith
+  have hq1 : 1 ≤ q ^ 3 * X := hq2.trans hq3
+  have hqq : q ≤ q ^ 3 * X := hqY.trans hq3
+  have hX3 : q ^ 3 ≤ q ^ 3 * X := hq3Y
+  have e2 : (1000 + 10 * exp 20) * q ^ 3 * X = 1000 * (q ^ 3 * X) + 10 * exp 20 * (q ^ 3 * X) := by
+    ring
+  rw [e2]
   nlinarith
 
 /-- The monomials `κ^a q^b` (`κ = C + 1`, `q = lg N + 1`, `a ≤ 3`, `b ≤ C + 14`) are at most
@@ -1373,7 +1428,8 @@ theorem poly_sp (K d L : ℕ) (hd : d ≤ L) :
     unfold lapB; push_cast
     have : ((d : ℝ) + 1) * q ≤ q * q := by gcongr; linarith
     nlinarith
-  have tGS : ((gateS K d L : ℕ) : ℝ) ≤ 1600 * (κ ^ 2 * q ^ 2) := by
+  have m6 : κ ^ 2 * q ^ 3 ≤ Y := mono_le hκ hq (by norm_num) (by omega)
+  have tGS : ((gateS K d L : ℕ) : ℝ) ≤ 3200 * (κ ^ 2 * q ^ 3) := by
     unfold gateS gateE; push_cast
     have hκq : κ ≤ κ * q := by nlinarith
     have hqκ : q ≤ κ * q := by nlinarith
@@ -1381,8 +1437,10 @@ theorem poly_sp (K d L : ℕ) (hd : d ≤ L) :
     have h1 : ((K : ℝ) + 6 * d + 8) * q + 1 ≤ 16 * κ * q ^ 2 := by
       have := mul_le_mul_of_nonneg_right h0 (show 0 ≤ q by linarith)
       nlinarith
-    calc 100 * κ * (((K : ℝ) + 6 * d + 8) * q + 1) ≤ 100 * κ * (16 * κ * q ^ 2) := by gcongr
-      _ = 1600 * (κ ^ 2 * q ^ 2) := by ring
+    have h2 : (K : ℝ) + d + 1 ≤ 2 * (κ * q) := by linarith
+    calc 100 * ((K : ℝ) + d + 1) * (((K : ℝ) + 6 * d + 8) * q + 1)
+        ≤ 100 * (2 * (κ * q)) * (16 * κ * q ^ 2) := by gcongr
+      _ = 3200 * (κ ^ 2 * q ^ 3) := by ring
   have e : ((sp1 K d L + b1 K d L : ℕ) : ℝ) = 20 * κ * q + (2 * L + 3) + K * d ^ 2 +
       (1 + K * d ^ 2) + lapS K L + lapB d L + lapS K L + lapB d L + gateS K d L + (L + 2) +
       gateS K d L + (L + 2) + (1 + ((2 * L + 2) + K * d ^ 2) + 2 * ((d + 1) * q) + (L + 2)) := by

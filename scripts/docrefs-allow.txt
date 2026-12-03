@@ -33,8 +33,11 @@ loopIndexFree -- a definition of scripts/GlueAudit.lean, which this check does n
 opKey -- a definition of scripts/GlueAudit.lean, which this check does not import
 paramRoles -- a definition of scripts/GlueAudit.lean, which this check does not import
 storedOk -- a definition of scripts/GlueAudit.lean, which this check does not import
+setupIndexOps -- a definition of scripts/GlueAudit.lean, which this check does not import
+setupStoredOk -- a definition of scripts/GlueAudit.lean, which this check does not import
 witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
 knownDefect -- an entry kind of scripts/GlueAudit.lean, which this check does not import
+setupStored -- an entry kind of scripts/GlueAudit.lean, which this check does not import
 Unif -- the paper's notation Unif(S) for the uniform law on S, in formulas
 Vol -- the volume Vol(P_n) of Proposition 2.2(1), in a formula
 Lap -- the subscript of E_Lap and P_Lap (Definition 4.1(3)), in a formula

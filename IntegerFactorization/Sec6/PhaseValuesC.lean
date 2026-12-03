@@ -48,12 +48,6 @@ theorem out_sum2C (l : List ℤ) (ω : ℕ → Bool) : (sum2C prim l).out ω = s
   unfold sum2C
   rw [Comp.out_bind_pure_of (out_sumC prim l)]
 
-theorem foldl_append_map {γ β : Type} (g : γ → β) (l : List γ) : ∀ acc : List β,
-    l.foldl (fun s x => s ++ [g x]) acc = acc ++ l.map g := by
-  induction l with
-  | nil => intro acc; simp
-  | cons x l ih => intro acc; rw [List.foldl_cons, ih]; simp
-
 /-- `listC f l` computes `[g x | x ∈ l]` when each `f x` computes `g x`. -/
 theorem out_listC {γ β : Type} [Sized β] {f : γ → Comp β} (g : γ → β)
     (hf : ∀ x ω, (f x).out ω = some (g x)) (l : List γ) (ω : ℕ → Bool) :
@@ -62,7 +56,7 @@ theorem out_listC {γ β : Type} [Sized β] {f : γ → Comp β} (g : γ → β)
   have hp : ∀ x s ω, (listPass f x s).out ω = some (s ++ [g x]) := fun x s ω => by
     unfold listPass
     rw [Comp.out_bind_pure_of (hf x)]
-  rw [Comp.out_iterate_foldl _ (fun x s => s ++ [g x]) hp, foldl_append_map, List.nil_append]
+  rw [Comp.out_iterate_foldl _ (fun x s => s ++ [g x]) hp, Comp.foldl_append_map, List.nil_append]
 
 /-- `listC f l` computes `[g x | x ∈ l]` when `f x` computes `g x` for every `x ∈ l`. -/
 theorem out_listC_mem {γ β : Type} [Sized β] {f : γ → Comp β} (g : γ → β) (l : List γ)

@@ -210,7 +210,7 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
 theorem finB_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).FinB := by
-  unfold gateSideC gateValC; finB_tac
+  unfold gateSideC coeffC coeffPass ftilC ftilPass gateValC; finB_tac
 
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_gateSideC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)

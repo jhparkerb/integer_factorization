@@ -42,8 +42,10 @@ Classification of each constant `c` reached at site `s` (the definition being wa
   also by the head of their result type, `HAdd.hAdd@Nat`).
 
 A `stored` entry covers the reads of a quantity stored with the Definition 2.7 record; it is
-checked against `Params.storedBits` (`storedOk`). Each `race`'s background thread must read no
-coins (item 3, R1-10): a K-finding otherwise.
+checked against `Params.storedBits` (`storedOk`). A `setupStored` entry covers the reads of the
+coefficient data Step 1 computes and stores with the setup; it is checked against
+`Setup.storedBits` (`setupStoredOk`, with its self-test). Each `race`'s background thread must
+read no coins (item 3, R1-10): a K-finding otherwise.
 
 A `knownDefect` entry covers a finding that is a v0 defect, work the paper charges and `Factor` does
 free, whose fix the owner deferred. Its reason names the class (`v0 defect V-B` …) and cites the
@@ -52,10 +54,10 @@ defect, its sites and its fix. Known defects are counted and listed apart from t
 as a warning, on every run; a known-defect entry that covers nothing is stale like any other entry.
 
 The audit fails on a finding, K-finding, oracle or ledger line that no entry covers, on an entry
-that covers nothing (stale), on a `stored` entry that is not stored, on a reason that cites no
-`docs/costs.md` row or PDF page (for a known defect: that names no class, or cites no anchor of
-`docs/known-defects.md`, or one of another class), on a missing
-root and on zero sites walked. It prints the ledger, the free-closed helpers, every allowed
+that covers nothing (stale), on a `stored` or `setupStored` entry that is not stored, on a reason
+that cites no `docs/costs.md` row or PDF page (for a known defect: that names no class, or cites
+no anchor of `docs/known-defects.md`, or one of another class), on a missing root and on zero
+sites walked. It prints the ledger, the free-closed helpers, every allowed
 finding with its reason and every known defect with its class.
 
 Known blind spots:
@@ -115,6 +117,11 @@ inductive Entry where
   oracle findings): it must be one of the stored quantities `Params.storedBits` counts, or be
   built from them by projections alone (`storedOk`). -/
   | stored (h : Name) (reason : String)
+  /-- The helper `h`, a reader of the coefficient data Step 1 stores with the setup (`c⁽ι⁾` and
+  the coefficients of `f̃_ι`), at every site (op or oracle findings): it must be one of the
+  quantities `Setup.storedBits` counts, or be built from them by projections, matches, index
+  arithmetic and helpers of the same kind alone (`setupStoredOk`). -/
+  | setupStored (h : Name) (reason : String)
   /-- The op `op` at `sites` (op or oracle findings): a v0 defect found by this audit whose fix the
   owner deferred. It is counted and listed apart from the allowed findings. Its reason names the
   defect's class (`v0 defect V-X`) and cites its section `docs/known-defects.md#v-x`. -/
@@ -558,12 +565,13 @@ def Entry.covers : Entry → Finding → Bool
   | .kernel s w _, f => f.kind == .kernel && f.site == s && f.op == w
   | .oracle s o _ _, f => f.kind == .oracle && f.site == s && f.op == o
   | .stored h _, f => (f.kind == .op || f.kind == .oracle) && f.op == toString h
+  | .setupStored h _, f => (f.kind == .op || f.kind == .oracle) && f.op == toString h
   | .knownDefect o l _, f => (f.kind == .op || f.kind == .oracle) && f.op == o && l.contains f.site
 
 /-- The reason of an entry. -/
 def Entry.reason : Entry → String
   | .allow _ _ r | .ledger _ _ r | .kernel _ _ r | .oracle _ _ _ r | .stored _ r
-  | .knownDefect _ _ r => r
+  | .setupStored _ r | .knownDefect _ _ r => r
 
 /-- Whether the reason of an entry is well formed: a known defect names its class and cites its
 section of the known-defects document (whose anchors are `anchors`), any other entry cites a
@@ -580,6 +588,7 @@ def Entry.items : Entry → List (Option Name × String)
   | .kernel s w _ => [(some s, w)]
   | .oracle s o _ _ => [(some s, o)]
   | .stored h _ => [(none, toString h)]
+  | .setupStored h _ => [(none, toString h)]
   | .knownDefect o l _ => l.map fun s => (some s, o)
 
 /-- The check of a result against an allowlist: the uncovered findings, the findings covered by a
@@ -771,11 +780,10 @@ def rStored : String :=
   "a quantity stored with the Definition 2.7 record, read (costs.md §A, stored parameters; \
   costs.md §B, parameters row)"
 
-/-! Known-defect reasons: the class of the v0 defect and its section of `docs/known-defects.md`. -/
-
-def rVF : String :=
-  "v0 defect V-F, deferred: the coefficient vectors c(c̃) and the coefficients of f̃_ι are never \
-  computed by the run; docs/known-defects.md#v-f"
+def rSetupStored : String :=
+  "the coefficient vector c⁽ι⁾ = c̄ + 3c̃⁽ι⁾ or the coefficients of f̃_ι, which Step 1 computes \
+  (coeffC, ftilC) and stores with the setup (Setup.storedBits), read (PDF p. 45, Step 1: \"Set \
+  f_ι := f_{c̃⁽ι⁾}\"; costs.md §C, Step 1 coefficient rows)"
 
 open IntegerFactorization in
 /-- The allowlist of the audit of `Factor`. -/
@@ -792,6 +800,7 @@ def allowlist : List Entry := [
       ``Primitives.initC]) rTest,
   .allow (op ``instDecidableEqProd) (.only [``Primitives.lgPassC]) rTest,
   .allow (opAt ``HAdd.hAdd ``Nat) (.only [``DescCtx.algNodeC, ``DescCtx.bucketPass,
+      ``PhaseC.coeffC,
       ``DescCtx.nodeTrialC, ``Params.latBounds, ``Params.latProp, ``Params.latSetup,
       ``Params.radiusSampler, ``PhaseC.fdPass, ``PhaseC.hornModC, ``Primitives.etaC,
       ``Primitives.halvePass, ``Primitives.kPass, ``Primitives.newtonPassC, ``Primitives.vcapPass]
@@ -835,7 +844,8 @@ def allowlist : List Entry := [
   .allow (opAt ``GetElem.getElem ``Nat) (.only [``Primitives.chPrime]) rMove,
   .allow (opAt ``HAdd.hAdd ``Nat) (.only [``Comp.bitPass]) rMove,
   .allow (opAt ``HAppend.hAppend ``List) (.only [``Comp.iidPass, ``Comp.mapPass, ``Comp.pushPass,
-      ``Comp.seqPass, ``DescCtx.algNodeC, ``PhaseC.collectPass, ``PhaseC.listPass,
+      ``Comp.seqPass, ``DescCtx.algNodeC, ``PhaseC.coeffPass,
+      ``PhaseC.collectPass, ``PhaseC.listPass,
       ``PhaseC.parityC, ``PhaseC.relCheckC, ``PhaseC.trialC, ``Primitives.factorC,
       ``Primitives.flScalePass, ``Primitives.flZipC, ``Primitives.initC, ``Primitives.kPass,
       ``Primitives.procC]) rMove,
@@ -870,7 +880,8 @@ def allowlist : List Entry := [
       ``PhaseC.step45C, ``PhaseC.trialC, ``PhaseC.yzComp, ``Primitives.czFinishC]) rMove,
   .allow (op ``List.ofFn) (.only [``PhaseC.parityC]) rMove,
   .allow (op ``List.replicate) (.only [``Primitives.factorC, ``Primitives.procC]) rMove,
-  .allow (op ``List.reverse) (.only [``PhaseC.fdC, ``PhaseC.hornModC, ``PolyCtx.hornC,
+  .allow (op ``List.reverse) (.only [``PhaseC.fdC, ``PhaseC.ftilC, ``PhaseC.hornModC,
+      ``PolyCtx.hornC,
       ``Primitives.chainC, ``Primitives.dotC, ``Primitives.flDivAuxC, ``Primitives.flMulRawC,
       ``Primitives.flProdLinC, ``Primitives.hornerC, ``Primitives.zMulC, ``Primitives.zMulZC,
       ``Primitives.zRemC, ``Primitives.zRemZC]) rMove,
@@ -925,17 +936,17 @@ def allowlist : List Entry := [
     which Matches pins to the setup's coefficients (sqrtChargeC_eq_of_matches); a matching \
     field exists almost surely on the setups the phase accepts (SetupOK.sqrt), and where none \
     exists sqrtSideC returns none at no cost (PDF p. 43)",
-  -- known defects: v0 defects whose fixes the owner deferred until the planned v1 work is done
-  .knownDefect (op ``IntegerFactorization.DescCtx.cds) [``DescCtx.algNodeC,
-      ``DescCtx.descentTreeC] rVF,
-  .knownDefect (op ``IntegerFactorization.DescCtx.cf) [``DescCtx.fC] rVF,
-  .knownDefect (op ``IntegerFactorization.Phase.cdS) [``PhaseC.chiC, ``PhaseC.gamInvC,
-      ``PhaseC.lvalC, ``PhaseC.relCheckC, ``PhaseC.sideYC, ``PhaseC.yC] rVF,
-  .knownDefect (op ``IntegerFactorization.PhaseC.cfN) [``PhaseC.fdPass] rVF,
-  .knownDefect (op ``IntegerFactorization.PolyCtx.cd) [``PhaseC.fdPass, ``PhaseC.gateSideC,
-      ``PhaseC.gateValC] rVF,
-  .knownDefect (op ``IntegerFactorization.PolyCtx.ftil) [``PhaseC.step2C] rVF,
-  .knownDefect (op ``IntegerFactorization.FormField.flist) [``Primitives.sqrtC] rVF,
+  -- the coefficient data Step 1 stores with the setup, read
+  .setupStored ``DescCtx.cds rSetupStored,
+  .setupStored ``DescCtx.cf rSetupStored,
+  .setupStored ``Phase.cdS rSetupStored,
+  .setupStored ``PhaseC.cfN rSetupStored,
+  .setupStored ``PolyCtx.cd rSetupStored,
+  .setupStored ``PolyCtx.ftil rSetupStored,
+  .allow (op ``IntegerFactorization.FormField.flist) (.only [``Primitives.sqrtC])
+    "the coefficients of f̃_ι, Lemma 5.2's input (PDF p. 43: the algorithm is given f̃), read: \
+    Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
+    the list Step 1 stored (costs.md §C, Lemma 5.2 input row)",
   -- the charged values (ledger)
   .ledger ``DescCtx.boxPtC (op ``ite) "field boxPoint (costs.md §B, one box proposal)",
   .ledger ``DescCtx.eH0C (op ``Params.eH0) "field eH0 (costs.md §B, E_q … row)",
@@ -989,6 +1000,60 @@ def storedOk (S : NameSet) (h : Name) : MetaM Bool := do
     return false
   return true
 
+/-- The constants `Setup.storedBits` reads: the coefficient data stored with the setup. -/
+def setupStoredConsts : MetaM NameSet := do
+  let some ci := (← getEnv).find? ``IntegerFactorization.Phase.Setup.storedBits | return {}
+  return ci.value!.getUsedConstantsAsSet
+
+/-- The index operations a reader of the stored setup data may use: `if` (and the negation of its
+condition), `Fin` indices, `<`, `+`, literals, and `Unit` (in the motive of a match). -/
+def setupIndexOps : List Name :=
+  [``dite, ``ite, ``Not, ``Fin.last, ``LT.lt, ``HAdd.hAdd, ``OfNat.ofNat, ``Unit]
+
+/-- Whether the helper `h` reads the coefficient data stored with the setup: `Setup.storedBits`
+reads it, or its value uses only such data, instances, non-class structure projections, types and
+constructors, matches, the index operations `setupIndexOps`, and project helpers of the same kind
+(to depth `fuel`). -/
+partial def setupStoredOk (S : NameSet) (h : Name) (fuel : ℕ := 8) : MetaM Bool := do
+  if S.contains h then return true
+  if fuel == 0 then return false
+  let env ← getEnv
+  let some ci := env.find? h | return false
+  let some v := ci.value? | return false
+  for c in v.getUsedConstants do
+    if S.contains c || (← isInstance c) || setupIndexOps.contains c then continue
+    if let some pi ← getProjectionFnInfo? c then
+      unless pi.fromClass do continue
+    match env.find? c with
+    | some (.inductInfo _) | some (.ctorInfo _) => continue
+    | _ => pure ()
+    if (← isMatcher c) || isCasesOnRecursor env c then continue
+    if isProject env c then
+      if ← setupStoredOk S c (fuel - 1) then continue
+    return false
+  return true
+
+open IntegerFactorization in
+/-- Self-test of `setupStoredOk`: the readers of the stored coefficients pass; the value of `f_{c̃}`
+(a sum of products of the coefficients) and the gate value `g₁^{d−1} f̃′(c_d m_N)` (arithmetic on
+them) do not. -/
+elab "#setup_stored_selftest" : command => liftTermElabM do
+  let S ← setupStoredConsts
+  let good := [``PolyCtx.cd, ``PhaseC.cfN, ``DescCtx.cds, ``DescCtx.cf, ``Phase.cdS]
+  let bad := [``PolyCtx.f, ``PhaseC.gateVal]
+  let mut wrong : List Name := []
+  for g in good do
+    unless ← setupStoredOk S g do wrong := g :: wrong
+  for b in bad do
+    if ← setupStoredOk S b then wrong := b :: wrong
+  if S.isEmpty || !wrong.isEmpty then
+    logError m!"setupStored self-test failed: misjudged {wrong} (stored set empty: {S.isEmpty})"
+  else
+    logInfo m!"setupStored self-test: {good.length} readers of the stored coefficients pass, \
+      {bad.length} computations on them rejected"
+
+#setup_stored_selftest
+
 /-- Run the walker from `root`, check it against `allow`, print the ledger, the free-closed
 helpers and every allowed finding with its reason, and fail on anything uncovered or stale. -/
 def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
@@ -1027,6 +1092,12 @@ def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
     if let .stored h _ := e then
       unless ← liftTermElabM (storedOk S h) do
         logError m!"{h} is not a quantity stored with the parameter record (Params.storedBits)"
+  let S' ← liftTermElabM setupStoredConsts
+  for e in allow do
+    if let .setupStored h _ := e then
+      unless ← liftTermElabM (setupStoredOk S' h) do
+        logError m!"{h} does not read the coefficient data stored with the setup \
+          (Setup.storedBits)"
   unless v.badReason.isEmpty do
     logError m!"entries whose reason cites no costs.md row or PDF page, or (known defects) names \
       no class or cites no section of {knownDoc}: {v.badReason}"

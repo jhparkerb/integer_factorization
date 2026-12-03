@@ -106,8 +106,8 @@ theorem out_gateSideC_ok (C : PolyCtx) (c : C.Vec) (hN : 1 < C.N) (hcop : Nat.Co
     (h1 : Int.gcd (C.cd c) C.N = 1) (h2 : Int.gcd (gateVal C c) C.N = 1) (ω : ℕ → Bool) :
     (gateSideC prim C c).out ω = some (.ok true) := by
   unfold gateSideC
-  simp only [Comp.out_bind, prim.out_gcdC, Option.bind_some, out_gateValC prim C c (by omega) hcop,
-    h1, h2]
+  simp only [Comp.out_bind, out_coeffC, out_ftilC, prim.out_gcdC, Option.bind_some,
+    out_gateValC prim C c (by omega) hcop, h1, h2]
   show some (gateRes C.N 1 1) = _
   unfold gateRes
   simp only [lt_irrefl, false_and, ↓reduceIte, or_self]

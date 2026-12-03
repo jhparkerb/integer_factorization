@@ -149,9 +149,46 @@ noncomputable def gateValC (C : PolyCtx) (c : C.Vec) : Comp ℤ :=
   C.mNC prim >>=ᶜ fun m => (prim.mul (C.cd c) m).run >>=ᶜ fun x => fdC prim C c x >>=ᶜ fun v =>
     prim.powC C.g₁ (C.d - 1) >>=ᶜ fun gp => (prim.mul gp v).run
 
-/-- Step 1's gate on side `ι` (`c = c̃⁽ι⁾`): `g* = gcd(c_{ι,d}, N)` (§2.1 `xgcd`), the value
-`g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (`gateValC`), and `g*′ = gcd(·, N)` (§2.1 `xgcd`). -/
+/-- One pass of `coeffC` on the index `i`: `c_i = c̄_i + 3 c̃_i` (§2.1 `mul`, `add`), appended;
+`c̄_i` is the stored `h̄_i` for `i < d` and `top = M + 3W + 1` for `i = d` (the comparison
+`i < d` is not charged). -/
+noncomputable def coeffPass (C : PolyCtx) (c : C.Vec) (top : ℤ) (i : Fin (C.d + 1))
+    (acc : List ℤ) : Comp (List ℤ) :=
+  (prim.mul 3 (c i)).run >>=ᶜ fun t =>
+    (prim.add (if (i : ℕ) < C.d then (C.hbar i : ℤ) else top) t).run >>=ᶜ fun ci =>
+      Comp.pure (acc ++ [ci])
+
+/-- **The coefficient vector `c(c̃) = c̄ + 3c̃`** of `f_{c̃}` (Lemma 4.2(1), PDF p. 28:
+`c̄ = (h̄₀, …, h̄_{d−1}, M + 3W + 1)`; Definition 6.1 Step 1, PDF p. 45: "Set `f_ι := f_{c̃⁽ι⁾}`"):
+`M + 3W + 1` by `mul`, `add`, `add`, then one `coeffPass` per index `i = 0, …, d`. The setup
+stores the result (`Setup.storedBits`), and later steps read it as `PolyCtx.coeff`. -/
+noncomputable def coeffC (C : PolyCtx) (c : C.Vec) : Comp (List ℤ) :=
+  (prim.mul 3 (C.P.W : ℤ)).run >>=ᶜ fun w3 => (prim.add (C.P.M : ℤ) w3).run >>=ᶜ fun a =>
+  (prim.add a 1).run >>=ᶜ fun top =>
+    Comp.iterate (coeffPass prim C c top) (List.finRange (C.d + 1)) []
+
+/-- One pass of `ftilC` for the index `k` (from `d − 1` down) on `(acc, pw)`, `pw = c_d^{d−1−k}`:
+the coefficient `c_k pw` of `X^k` in `f̃` (§2.1 `mul`) prepended, `pw ← pw · c_d` (`mul`). -/
+noncomputable def ftilPass (C : PolyCtx) (c : C.Vec) (k : ℕ) (st : List ℤ × ℤ) :
+    Comp (List ℤ × ℤ) :=
+  (prim.mul (cfN C c k) st.2).run >>=ᶜ fun a => (prim.mul st.2 (C.cd c)).run >>=ᶜ fun pw' =>
+    Comp.pure (a :: st.1, pw')
+
+/-- **The lower coefficients `c_k c_d^{d−1−k}` (`k < d`) of `f̃_ι`** (Section 4: `f̃_ι(X) = X^d +
+∑_{i<d} c_i c_d^{d−1−i} X^i`): the overwrite loop `ftilPass` over `k = d − 1, …, 0`, from the
+stored `c⁽ι⁾` (the loop counter is not charged). The setup stores the result
+(`Setup.storedBits`), and later steps read it as `PolyCtx.ftil`. -/
+noncomputable def ftilC (C : PolyCtx) (c : C.Vec) : Comp (List ℤ) :=
+  Comp.iterate (ftilPass prim C c) (List.range C.d).reverse ([], 1) >>=ᶜ fun st =>
+    Comp.pure st.1
+
+/-- Step 1 on side `ι` (`c = c̃⁽ι⁾`): "Set `f_ι := f_{c̃⁽ι⁾}`" (PDF p. 45), that is the coefficient
+vector `c⁽ι⁾ = c̄ + 3c̃⁽ι⁾` (`coeffC`) and the coefficients of `f̃_ι` (`ftilC`), computed once here
+and stored with the setup (`Setup.storedBits`); then the gate: `g* = gcd(c_{ι,d}, N)` (§2.1
+`xgcd`), the value `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` (`gateValC`), and `g*′ = gcd(·, N)` (§2.1
+`xgcd`). -/
 noncomputable def gateSideC (C : PolyCtx) (c : C.Vec) : Comp (DOut Bool) :=
+  coeffC prim C c >>=ᶜ fun _ => ftilC prim C c >>=ᶜ fun _ =>
   prim.gcdC (C.cd c) C.N >>=ᶜ fun g => gateValC prim C c >>=ᶜ fun v =>
     prim.gcdC v C.N >>=ᶜ fun g' => Comp.pure (gateRes C.N g g')
 
@@ -204,10 +241,22 @@ noncomputable def enumC [sc : StatedStepCosts prim.C] (C : PolyCtx) (c₁ c₂ :
 noncomputable def charsC (f : Polynomial ℤ) : Comp (Option (Fin (Lch P) → ℕ × ℕ)) :=
   Comp.iidDraw (prim.chDraw P f) (Lch P)
 
-/-- `Sized` for a setup: the stored `g₀, g₁`, `h̄`, `c̃⁽¹⁾, c̃⁽²⁾` and the characters. -/
-noncomputable instance (P : Params) : Sized (Setup P) :=
-  ⟨fun σ => Sized.bits (σ.C.g₀, σ.C.g₁) + Sized.bits (List.ofFn fun i : Fin σ.C.d => σ.C.hbar i) +
-    Sized.bits σ.c₁ + Sized.bits σ.c₂ + Sized.bits σ.ch₁ + Sized.bits σ.ch₂⟩
+/-- **The bits a setup holds** (what Steps 1–2 store, PDF p. 45): the base pair `g₀, g₁`, `h̄`,
+`c̃⁽¹⁾, c̃⁽²⁾`, the characters, and for each side `ι` the coefficient vector `c⁽ι⁾ = c̄ + 3c̃⁽ι⁾`
+(`PolyCtx.coeff`) and the lower coefficients of `f̃_ι` (`PolyCtx.ftil`), which Step 1 computes
+(`coeffC`, `ftilC`). The later steps read the stored `c⁽ι⁾` and `f̃_ι` through `PolyCtx.coeff`,
+`PolyCtx.cd`, `PolyCtx.ftil` and the helpers built from them alone (checked by the glue audit,
+`setupStored`). -/
+noncomputable def _root_.IntegerFactorization.Phase.Setup.storedBits {P : Params}
+    (σ : Setup P) : ℕ :=
+  Sized.bits (σ.C.g₀, σ.C.g₁) + Sized.bits (List.ofFn fun i : Fin σ.C.d => σ.C.hbar i) +
+    Sized.bits σ.c₁ + Sized.bits σ.c₂ + Sized.bits σ.ch₁ + Sized.bits σ.ch₂ +
+    (Sized.bits (List.ofFn (σ.C.coeff σ.c₁)) + Sized.bits (List.ofFn (σ.C.coeff σ.c₂)) +
+      (Sized.bits ((List.range σ.C.d).map (σ.C.ftil σ.c₁).coeff) +
+        Sized.bits ((List.range σ.C.d).map (σ.C.ftil σ.c₂).coeff)))
+
+/-- `Sized` for a setup: the bits it holds, `Setup.storedBits`. -/
+noncomputable instance (P : Params) : Sized (Setup P) := ⟨fun σ => σ.storedBits⟩
 
 /-- `D_row = 3 + π(B) + |F₁(B)| + |F₂(B)| + 2L_ch`, `R_tot = D_row + 3`, and
 `M_cap = R_tot · M_cf` (Steps 2 and 3, PDF p. 45; `M_cap` as in `Phase.Mcap`), by §2.1 additions
@@ -247,6 +296,79 @@ theorem ok_fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : (fdC prim C c x).Ok :=
     Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_pure _) _ _) _
+
+theorem ok_coeffC (C : PolyCtx) (c : C.Vec) : (coeffC prim C c).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_iterate (fun _ _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_pure _) _ _
+
+theorem ok_ftilC (C : PolyCtx) (c : C.Vec) : (ftilC prim C c).Ok :=
+  Comp.ok_bind_pure (Comp.ok_iterate (fun _ _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _) _ _) _
+
+/-! ### The values of `coeffC` and `ftilC` -/
+
+/-- **`coeffC` computes `c(c̃) = c̄ + 3c̃`**, as the list `c₀, …, c_d`. -/
+theorem out_coeffC (C : PolyCtx) (c : C.Vec) (ω : ℕ → Bool) :
+    (coeffC prim C c).out ω = some (List.ofFn (C.coeff c)) := by
+  have hp : ∀ (top : ℤ) (i : Fin (C.d + 1)) (acc : List ℤ) (ω : ℕ → Bool),
+      (coeffPass prim C c top i acc).out ω =
+        some (acc ++ [(if (i : ℕ) < C.d then (C.hbar i : ℤ) else top) + 3 * c i]) :=
+    fun _ _ _ _ => rfl
+  simp only [coeffC, Comp.out_bind, DetCost.out_run, Option.bind_some]
+  rw [Comp.out_iterate_foldl _ _ (hp _), Comp.foldl_append_map, List.nil_append,
+    List.ofFn_eq_map]
+  rfl
+
+theorem out_ftilPass (C : PolyCtx) (c : C.Vec) (k : ℕ) (st : List ℤ × ℤ) (ω : ℕ → Bool) :
+    (ftilPass prim C c k st).out ω = some (cfN C c k * st.2 :: st.1, st.2 * C.cd c) := rfl
+
+theorem foldl_ftil (C : PolyCtx) (c : C.Vec) : ∀ (m : ℕ) (acc : List ℤ) (p : ℤ),
+    (List.range m).reverse.foldl (fun (st : List ℤ × ℤ) (k : ℕ) =>
+        (cfN C c k * st.2 :: st.1, st.2 * C.cd c)) (acc, p) =
+      ((List.range m).map (fun k => cfN C c k * (p * C.cd c ^ (m - 1 - k))) ++ acc,
+        p * C.cd c ^ m)
+  | 0, acc, p => by simp
+  | m + 1, acc, p => by
+    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append,
+      List.foldl_cons, foldl_ftil C c m]
+    simp only [Prod.mk.injEq]
+    refine ⟨?_, by ring⟩
+    rw [List.map_append, List.append_assoc]
+    congr 1
+    · refine List.map_congr_left fun k hk => ?_
+      have hk' := List.mem_range.1 hk
+      have e : m + 1 - 1 - k = (m - 1 - k) + 1 := by omega
+      rw [e, pow_succ]; ring
+    · simp
+
+/-- The coefficient `k < d` of `f̃_{c̃}` is `c_k c_d^{d−1−k}`. -/
+theorem ftil_coeff_lt (C : PolyCtx) (c : C.Vec) {k : ℕ} (hk : k < C.d) :
+    (C.ftil c).coeff k = cfN C c k * C.cd c ^ (C.d - 1 - k) := by
+  unfold PolyCtx.ftil
+  rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, if_neg (by omega), zero_add,
+    Polynomial.finsetSum_coeff, Finset.sum_eq_single (⟨k, by omega⟩ : Fin (C.d + 1))]
+  · simp only [hk, ↓reduceIte, Polynomial.coeff_C_mul_X_pow]
+    simp [cfN, PolyCtx.cd, show k < C.d + 1 by omega]
+  · intro j _ hj
+    split_ifs
+    · rw [Polynomial.coeff_C_mul_X_pow, if_neg]
+      intro h; exact hj (Fin.ext h.symm)
+    · simp
+  · simp
+
+/-- **`ftilC` computes the lower coefficients of `f̃_{c̃}`**, as the list of `c_k c_d^{d−1−k}`,
+`k = 0, …, d − 1`. -/
+theorem out_ftilC (C : PolyCtx) (c : C.Vec) (ω : ℕ → Bool) :
+    (ftilC prim C c).out ω = some ((List.range C.d).map (C.ftil c).coeff) := by
+  unfold ftilC
+  rw [Comp.out_bind, Comp.out_iterate_foldl _ _ (out_ftilPass prim C c), foldl_ftil]
+  show some _ = _
+  simp only [List.append_nil]
+  congr 1
+  refine List.map_congr_left fun k hk => ?_
+  rw [ftil_coeff_lt C c (List.mem_range.1 hk), one_mul]
 
 theorem ok_gateValC (C : PolyCtx) (c : C.Vec) : (gateValC prim C c).Ok :=
   Comp.ok_bind ⟨C.meas_mNC prim, C.returns_mNC prim⟩ fun _ =>
@@ -343,6 +465,7 @@ theorem out_gateValC (C : PolyCtx) (c : C.Vec) (hN : C.N ≠ 0) (hcop : Nat.Copr
   rw [eval_derivative_ftil C c _ hd]
 
 theorem ok_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).Ok :=
+  Comp.ok_bind (ok_coeffC prim C c) fun _ => Comp.ok_bind (ok_ftilC prim C c) fun _ =>
   Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_bind (ok_gateValC prim _ _) fun _ =>
     Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_pure _
 
@@ -403,6 +526,7 @@ theorem allOut_gcdC (a : ℤ) (N : ℕ) : (prim.gcdC a N).AllOut (· ∣ N) := b
   exact Int.ofNat_dvd.1 (Int.gcd_dvd_right _ _)
 
 theorem allOut_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).AllOut (SplitOK C.N) :=
+  Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>
   Comp.allOut_bind (allOut_gcdC prim _ _) fun _ hg => Comp.allOut_bind_any fun _ =>
     Comp.allOut_bind (allOut_gcdC prim _ _) fun _ hg' =>
       Comp.allOut_pure (splitOK_gateRes _ _ _ hg hg')
