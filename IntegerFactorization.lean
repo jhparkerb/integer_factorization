@@ -75,6 +75,9 @@ import IntegerFactorization.Sec6.LapSampler
 import IntegerFactorization.Sec6.LapSamplerLaw
 import IntegerFactorization.Sec6.LapSamplerDist
 import IntegerFactorization.Sec6.LapSamplerCost
+import IntegerFactorization.Sec6.LapSamplerTime
+import IntegerFactorization.Sec6.LapSamplerU
+import IntegerFactorization.Sec6.Lemma422
 import IntegerFactorization.Sec6.CharTuple
 import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.CharSampler
