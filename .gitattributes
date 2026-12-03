@@ -1,0 +1,4 @@
+# The root import list has one `import` per line; every new module appends a line. Union merge keeps
+# the lines added by both sides instead of reporting a conflict (a bad result fails the build or
+# the "not imported" check of scripts/Audit.lean).
+IntegerFactorization.lean merge=union
