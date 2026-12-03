@@ -218,10 +218,10 @@ theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
     · rw [dif_neg h2] at h
       simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
       exact Or.inr (Or.inl h.symm)
-    rw [dif_pos h2, Comp.out_bind_of_out (DetCost.out_run _)] at h
+    rw [dif_pos h2, Comp.out_bind_of_out (DetCost.out_runSpec _)] at h
     try dsimp only at h
     by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
-    · rw [if_pos (by simpa using hpr), dif_pos hpr] at h
+    · rw [dif_pos (by simpa using hpr)] at h
       have := Fact.mk hpr
       rcases prim.chPrime_out P Tcz f _ k _ o h with ⟨rfl, -⟩ | ⟨⟨hg, hdv⟩, rfl | ⟨hk, rfl⟩ |
         ⟨-, rfl⟩⟩
@@ -230,7 +230,7 @@ theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
       · exact Or.inr (Or.inr ⟨_, mem_IchF_of P.N P.xch f hf hdeg _ (by rw [hl]; omega)
           (by rw [hl]; omega) hg hdv k hk, rfl, hl, rootIdx_eq f k hk⟩)
       · exact Or.inr (Or.inl rfl)
-    · rw [if_neg (by simpa using hpr)] at h
+    · rw [dif_neg (by simpa using hpr)] at h
       simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
       exact Or.inr (Or.inl h.symm)
   · simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
@@ -297,9 +297,9 @@ theorem chBody_pair (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg :
   unfold chBody at h
   rw [if_pos ⟨hvK, lt_of_lt_of_le hk hlen⟩, Comp.out_bind_of_out (DetCost.out_run _)] at h
   try dsimp only at h
-  rw [dif_pos hpr.two_le, Comp.out_bind_of_out (DetCost.out_run _)] at h
+  rw [dif_pos hpr.two_le, Comp.out_bind_of_out (DetCost.out_runSpec _)] at h
   try dsimp only at h
-  rw [if_pos (by simpa using hpr), dif_pos hpr] at h
+  rw [dif_pos (by simpa using hpr)] at h
   rcases prim.chPrime_out P Tcz f _ _ _ o h with ⟨-, hc⟩ | ⟨-, rfl | ⟨hk', rfl⟩ | ⟨hk', -⟩⟩
   · exact absurd ⟨hg, hdv⟩ hc
   · exact Or.inl rfl
@@ -796,13 +796,13 @@ theorem chBody_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   have hl : (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat = P.xch / 2 + 1 + v := by omega
   by_cases h2 : 2 ≤ (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat
   · rw [dif_pos h2]
-    refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+    refine (Comp.outProb_bind_det_le (DetCost.out_runSpec _) _ _).trans ?_
     beta_reduce
     by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
-    · rw [if_pos (by simpa using hpr), dif_pos hpr]
+    · rw [dif_pos (by simpa using hpr)]
       have := Fact.mk hpr
       exact prim.chPrime_none_le P Tcz f hf hdd _ (by rw [hl]; omega) hT k
-    · rw [if_neg (by simpa using hpr), Comp.outProb_pure]
+    · rw [dif_neg (by simpa using hpr), Comp.outProb_pure]
       simp
   · rw [dif_neg h2, Comp.outProb_pure]
     simp

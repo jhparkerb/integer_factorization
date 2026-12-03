@@ -100,6 +100,25 @@ noncomputable def czRootsC (T m Tcz : ℕ) (g : List ℤ) : Comp (Option (List �
 
 end Primitives
 
+/-- A value together with the fact that it is the one a primitive's type fixes: the bits of the
+value are what a bind holds. -/
+instance {α : Type} [Sized α] (p : α → Prop) : Sized {x // p x} := ⟨fun x => Sized.bits x.1⟩
+
+namespace DetCost
+
+variable {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s)
+
+/-- The primitive as a computation that returns its value with its specification: the charge is
+exactly `k.run`'s, the value is `v` together with `v = v`. A continuation reads from it that the
+value is the one the primitive's type fixes (for AKS, `b = decide (Nat.Prime n)`). -/
+def runSpec : Comp {x : α // x = v} := Comp.charge k.time k.space ⟨v, rfl⟩
+
+theorem meas_runSpec : k.runSpec.Meas := Comp.meas_charge _ _ _
+
+theorem out_runSpec (ω : ℕ → Bool) : k.runSpec.out ω = some ⟨v, rfl⟩ := rfl
+
+end DetCost
+
 /-! ### The `𝔽_ℓ[X]` routines read no coins and halt, on every input
 
 `DetVal` (FlPolyComp) is proved for stored forms of polynomials; the loop below also runs them
@@ -116,6 +135,10 @@ theorem det_pure {α : Type} (a : α) : (Comp.pure a).Det := ⟨a, detVal_pure a
 
 theorem det_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) : k.run.Det :=
   ⟨v, k.detVal_run⟩
+
+theorem det_runSpec {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
+    k.runSpec.Det :=
+  ⟨⟨v, rfl⟩, ⟨⟨k.time, k.space⟩, fun _ => rfl⟩⟩
 
 theorem det_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Det)
     (hf : ∀ x, (f x).Det) : (c >>=ᶜ f).Det := by
@@ -1009,9 +1032,9 @@ splits at `⌈20d(L̂₁+1)²⌉`" (PDF p. 41), each elementary draw at `⌈10(L
 `ℓ = ⌊x_ch/2⌋ + 1 + v` for `v ∼ Unif{0, …, x_ch − ⌊x_ch/2⌋ − 1}` (one §2.1 addition); `k` is
 drawn as `k − 1 ∼ Unif{0, …, d − 1}` and the output is the `(k−1)`-th entry of the sorted roots.
 A drawn value is used only when it lies in the draw's range (not charged; it fails with
-probability `0`). The branch on `ℓ.Prime` after the AKS answer `true` only supplies the type-class
-witness `Fact ℓ.Prime` the `𝔽_ℓ[X]` routines take (AKS returns `decide (ℓ.Prime)`); it is not a
-step of the algorithm. Each proposal returns `none` (a timeout: an elementary draw or the
+probability `0`). The `Fact ℓ.Prime` the `𝔽_ℓ[X]` routines take is read from the AKS step itself:
+`DetCost.runSpec` returns its answer `b` with the proof `b = decide (ℓ.Prime)`, so no second
+primality decision is made. Each proposal returns `none` (a timeout: an elementary draw or the
 Cantor–Zassenhaus cap), `some none` (rejected) or `some (some (ℓ, s))`. -/
 
 namespace Primitives
@@ -1046,10 +1069,10 @@ noncomputable def chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
     Comp (Option (Option (ℕ × ℕ))) :=
   if v < P.xch - P.xch / 2 ∧ k < P.d then
     (prim.add ((P.xch / 2 + 1 : ℕ) : ℤ) v).run >>=ᶜ fun lz =>
-      if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).run >>=ᶜ fun b =>
-        if b then (if hpr : lz.toNat.Prime then
-            haveI := Fact.mk hpr; prim.chPrime P Tcz ft lz.toNat k
-          else Comp.pure (some none))
+      if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).runSpec >>=ᶜ fun b =>
+        if hb : b.1 = true then
+          haveI : Fact lz.toNat.Prime := ⟨of_decide_eq_true (b.2 ▸ hb)⟩
+          prim.chPrime P Tcz ft lz.toNat k
         else Comp.pure (some none)
       else Comp.pure (some none)
   else Comp.pure none
@@ -1109,14 +1132,11 @@ theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
   · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
     by_cases h2 : 2 ≤ lz.toNat
     · rw [dif_pos h2]
-      refine mh_bind (mh_det (Comp.det_run _)) fun b => ?_
-      by_cases hb : b = true
-      · rw [if_pos hb]
-        by_cases hpr : lz.toNat.Prime
-        · rw [dif_pos hpr]
-          exact @Primitives.mh_chPrime prim P Tcz ft _ ⟨hpr⟩ k
-        · rw [dif_neg hpr]; exact mh_pure _
-      · rw [if_neg hb]; exact mh_pure _
+      refine mh_bind (mh_det (Comp.det_runSpec _)) fun b => ?_
+      by_cases hb : b.1 = true
+      · rw [dif_pos hb]
+        exact @Primitives.mh_chPrime prim P Tcz ft lz.toNat ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k
+      · rw [dif_neg hb]; exact mh_pure _
     · rw [dif_neg h2]; exact mh_pure _
   · exact mh_pure _
 

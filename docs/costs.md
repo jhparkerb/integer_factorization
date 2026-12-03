@@ -141,7 +141,7 @@ machines. The three samplers are witnessed in `Model/SamplerWitness.lean` and
 | Step 3(b) verification `x₁ = ∏ q₀`, `y₁ = ∏ q₀`, `q₀ ∤ 3Ng₀g₁`, `q₀ ∤ c_{1,d}c_{2,d}` | `Sec6/PhaseTrialC.lean` `relCheckC` | 45 | `mul` (`prodC`), `mul`, `divmod` (`dvdC`); counts, disjointness and range tests uncharged |
 | Verification of a descent's `SPLIT(g*)` | `Sec6/PhaseTrialC.lean` `trialC` | 45 | `divmod` (`dvdC`) |
 | Parity vector `v_m` (Step 3(c)) | `Sec6/PhaseTrialC.lean` `parityC` | 46, 48–49 | exponents: `add` (`sumC`); `v_p(n_rat)`: `divmod` (`vcapC`); `l_{𝔭,A_ι}(γ_ι(a,b))` via Lemma 5.1(1): `f_ι(a,b)` (Horner `fC`), `p ∣ f_ι(a,b)` (`dvdC`), `c_d a b⁻¹ mod p` (`mul`, `resC`), `v_p` (`vcapC`); characters: Legendre symbol `((c_d a − b s)/ℓ)` by Euler's criterion (`mul`, `add`, `divmod`, `modpow`); sign assembly and the product of signs uncharged |
-| `ℓ = (⌊x_ch/2⌋ + 1) + v` from the drawn `v` (`⌊x_ch/2⌋ + 1` taken as a parameter) | CharSampler `chBody` | 42 | one `add` |
+| `ℓ = (⌊x_ch/2⌋ + 1) + v` from the drawn `v` (`⌊x_ch/2⌋ + 1` taken as a parameter) | CharSampler `chBody` | 42 | one `add`; the `Fact ℓ.Prime` the `𝔽_ℓ[X]` routines take is read from the AKS step's specification (`DetCost.runSpec`, `b = decide (ℓ.Prime)`), with no second decision |
 | `ℓ ∤ 2N` | CharSampler `chPrime` | 42 | `mul` (`2N`), `divmod` (remainder test uncharged) |
 | `gcd(f̃, f̃′) = 1` in `𝔽_ℓ[X]` | CharSampler `chPrime` | 42 | the `𝔽_ℓ[X]` row (`flRedC`, `flDerivC`, `flGcdC`); the test `= 1` uncharged |
 | `g = gcd(X^ℓ − X, f̃)`, computed as `gcd(f̃, (X^ℓ mod f̃) − X)` | CharSampler `chPrime` | 42 | the `𝔽_ℓ[X]` row (`flPowModC`, `flSubC`, `flGcdC`) |

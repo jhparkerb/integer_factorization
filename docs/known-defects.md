@@ -53,23 +53,6 @@ Fix:
   Sec6/SpaceFinPhase.lean.
 - `D_row`: charge `prim.subC`, or keep the value `capsC` computed.
 
-<a id="v-c"></a>
-## Duplicate primality decision in the character sampler (V-C)
-
-| Site | Op | Computed free |
-|---|---|---|
-| `Primitives.chBody` | `Nat.decidablePrime` | whether `ℓ` is prime, decided a second time (Sec6/CharSampler.lean) |
-
-After the §2.1 AKS test has returned `b = decide (Nat.Prime ℓ)`, `chBody` decides `ℓ.Prime` again
-(`if hpr : lz.toNat.Prime`), free, to obtain the `Fact ℓ.Prime` that `chPrime` needs.
-
-Fix: the branch reads the AKS result. For example, a step returns the AKS value together with its
-specification: `DetCost`'s value is fixed by its type, so
-`Comp.charge (prim.aks n h).time (prim.aks n h).space ⟨_, rfl⟩` has value
-`{b // b = decide (Nat.Prime n)}`, with a `Sized` instance for the subtype that counts the value's
-bits; then `if hb : b.1 then haveI := Fact.mk (…) …`. Any construction does if the glue audit
-shows no free primality decision and the charge is exactly the AKS primitive's.
-
 <a id="v-e"></a>
 ## The moduli `3^{2^k}` of Lemma 5.2 computed outside a charge (V-E)
 

@@ -20,7 +20,8 @@ or only setting a price, a type or a proof) is not walked: the algorithm never c
 
 Classification of each constant `c` reached at site `s` (the definition being walked):
 * kernel (`Comp.pure`, `bind`, `seqWith`, `coin`, `charge`, `iterate`, `diverge`, `race`,
-  `DetCost.run`, `DetPrim.run`): trusted (item 3's review), not walked. A raw lambda over the
+  `DetCost.run`, `DetCost.runSpec` (the same charge, returning the value with `v = v`),
+  `DetPrim.run`): trusted (item 3's review), not walked. A raw lambda over the
   coin tape, a cost rule (a term of type `… → Cost` or `Cost`), or a `DetCost.mk`/`DetPrim.mk`
   built in a site is a **K-finding**;
 * charged: the value argument of `Comp.charge`, or an argument in a *charged parameter* of a
@@ -141,7 +142,7 @@ open IntegerFactorization in
 arguments are. -/
 def kernelNames : List Name :=
   [``Comp.pure, ``Comp.bind, ``Comp.seqWith, ``Comp.coin, ``Comp.charge, ``Comp.iterate,
-    ``Comp.diverge, ``race, ``DetCost.run, ``DetPrim.run]
+    ``Comp.diverge, ``race, ``DetCost.run, ``DetCost.runSpec, ``DetPrim.run]
 
 open IntegerFactorization in
 /-- Constructors that build a cost by hand: a K-finding wherever a site builds one. -/
@@ -775,9 +776,6 @@ def rStored : String :=
 def rVB : String :=
   "v0 defect V-B, deferred: operands of primitives (draw bounds 2K_i + 1, G + 1, N − 1; x_ch \
   arithmetic; D_row) computed outside a charge; docs/known-defects.md#v-b"
-def rVC : String :=
-  "v0 defect V-C, deferred: chBody decides ℓ prime again, free, after the AKS primitive; \
-  docs/known-defects.md#v-c"
 def rVE : String :=
   "v0 defect V-E, deferred: the moduli 3^{2^k} of Lemma 5.2 computed outside a charge; \
   docs/known-defects.md#v-e"
@@ -937,7 +935,6 @@ def allowlist : List Entry := [
   .knownDefect (opAt ``HDiv.hDiv ``Nat) [``Primitives.chProp, ``Primitives.chBody] rVB,
   .knownDefect (op ``IntegerFactorization.Params.xch) [``Primitives.chProp, ``Primitives.chBody]
     rVB,
-  .knownDefect (op ``Nat.decidablePrime) [``Primitives.chBody] rVC,
   .knownDefect (opAt ``HPow.hPow ``Int) [``Primitives.mod3C, ``Primitives.balStepC] rVE,
   .knownDefect (opAt ``HPow.hPow ``Nat) [``Primitives.chainC, ``Primitives.chainPass,
       ``Primitives.newtonPassC, ``Primitives.sqrtC] rVE,

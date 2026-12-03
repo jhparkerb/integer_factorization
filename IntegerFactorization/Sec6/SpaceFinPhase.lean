@@ -41,6 +41,9 @@ theorem finB_czRootsC (T m Tcz : ℕ) (g : List ℤ) : (prim.czRootsC p T m Tcz 
 macro_rules
   | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_czRootsC _ _ _ _ _ _)
 
+theorem DetCost.finB_runSpec {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
+    k.runSpec.FinB := Comp.finB_charge _ _ _
+
 theorem finB_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
     (prim.chPrime P Tcz ft ℓ k).FinB := by
   unfold chPrime
@@ -59,11 +62,9 @@ theorem finB_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tc
     split_ifs
     · refine Comp.finB_bind (DetCost.finB_run _) fun lz => ?_
       split
-      · refine Comp.finB_bind (DetCost.finB_run _) fun b => ?_
+      · refine Comp.finB_bind (DetCost.finB_runSpec _) fun b => ?_
         split
-        · split
-          · next hpr => exact @Primitives.finB_chPrime prim P Tcz ft _ ⟨hpr⟩ k
-          · exact Comp.finB_pure _
+        · next hb => exact @Primitives.finB_chPrime prim P Tcz ft _ ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k
         · exact Comp.finB_pure _
       · exact Comp.finB_pure _
     · exact Comp.finB_pure _
