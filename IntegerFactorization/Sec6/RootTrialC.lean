@@ -115,7 +115,7 @@ theorem rootTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (�
   refine TrialLE.box hne (X.ok_boxDrawC prim _ _).1 (X.ok_boxDrawC prim _ _).2
     (u := (cU prim (kVal (X.C.P.Efun q₀) v₂).toNat X.C.P.Tel hT *
         cU prim (kVal (X.C.P.Efun q₀) v₁).toNat X.C.P.Tel hT) *
-      ∑ k ∈ Finset.range X.C.P.Tbox, (X.boxPropC prim (X.C.P.Efun q₀)
+      ∑ k ∈ Finset.range X.C.P.Tbox, (X.boxPropAt prim (X.C.P.Efun q₀)
         ((v₁, v₂), (kVal (X.C.P.Efun q₀) v₁, kVal (X.C.P.Efun q₀) v₂))).outProb
           (· = some none) ^ k)
     (fun w => by rw [X.boxDrawC_some prim hT hq0 rfl hb w]; split_ifs <;> simp) le_rfl rfl

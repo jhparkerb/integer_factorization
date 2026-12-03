@@ -248,7 +248,7 @@ theorem space_gboxPair_le {u₀ u₁ L : ℕ} (hL : 1 ≤ L) (h₀ : P.G + u₀ 
 /-- The predicate every output of the `G_box` draw satisfies on every coin sequence: the test
 `gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1` passed and `g_i = G + u_i` with `u_i` a capped uniform draw on
 `{0, …, G}`, so `G ≤ g_i ≤ 2G` (p. 32: "sampled by rejection from `(ℤ ∩ [G, 2G])²`"). -/
-theorem allOut_gboxProp : (gboxProp prim P).AllOut fun o => ∀ g, o = some (some g) →
+theorem allOut_gboxProp : (gboxProp prim P (P.G + 1)).AllOut fun o => ∀ g, o = some (some g) →
     P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 ≤ 2 * P.G ∧ g.2 ≤ 2 * P.G ∧ Nat.Coprime g.1 g.2 ∧
       Nat.Coprime (g.1 * g.2) (3 * P.N) := by
   unfold gboxProp
@@ -275,15 +275,19 @@ theorem allOut_gboxProp : (gboxProp prim P).AllOut fun o => ∀ g, o = some (som
 `(g₀, g₁)` has `G ≤ g_i ≤ 2G`, `gcd(g₀, g₁) = gcd(g₀g₁, 3N) = 1`. -/
 theorem allOut_gboxDraw : (P.gboxDraw prim).AllOut fun og => ∀ g, og = some g →
     P.G ≤ g.1 ∧ P.G ≤ g.2 ∧ g.1 ≤ 2 * P.G ∧ g.2 ≤ 2 * P.G ∧ Nat.Coprime g.1 g.2 ∧
-      Nat.Coprime (g.1 * g.2) (3 * P.N) :=
-  Comp.allOut_capLoop (allOut_gboxProp prim P) _
+      Nat.Coprime (g.1 * g.2) (3 * P.N) := by
+  have h : (((P.G : ℤ) + 1).toNat) = P.G + 1 := by omega
+  unfold gboxDraw
+  refine Comp.allOut_det_bind (v := (P.G : ℤ) + 1) (fun ω => rfl) ?_
+  rw [h]
+  exact Comp.allOut_capLoop (allOut_gboxProp prim P) _
 
 open LapCost in
 /-- One `G_box` proposal, for `2G ≤ N`, `L = lg N`: space
 `≤ 2(C L + 1) + 3 C E + 2(2L + 3) + 2(L + 1)`, `E = 2L + 2` (two capped uniform draws, §2.1
 space `O(log₂(K+1))`, each value held; the shift and test). -/
 theorem space_gboxProp_le (hGN : 2 * P.G ≤ P.N) (ω : ℕ → Bool) :
-    (gboxProp prim P).space ω ≤ ((2 * (prim.C * lg P.N + 1) +
+    (gboxProp prim P (P.G + 1)).space ω ≤ ((2 * (prim.C * lg P.N + 1) +
       (3 * (prim.C * (2 * lg P.N + 2)) + 2 * (2 * lg P.N + 3) + 2 * (lg P.N + 1)) : ℕ) : ℕ∞) := by
   set L := lg P.N
   set Sp := 3 * (prim.C * (2 * L + 2)) + 2 * (2 * L + 3) + 2 * (L + 1)
@@ -335,7 +339,7 @@ theorem sb_gboxDraw (hGN : 2 * P.G ≤ P.N) :
         Nat.Coprime (g.1 * g.2) (3 * P.N)) := by
   set L := lg P.N
   have hNL : P.N < 2 ^ L := LapCost.lt_two_pow_lg _
-  have hout : ∀ ω o, (gboxProp prim P).out ω = some o → Sized.bits o ≤ 2 * L + 4 := by
+  have hout : ∀ ω o, (gboxProp prim P (P.G + 1)).out ω = some o → Sized.bits o ≤ 2 * L + 4 := by
     intro ω o ho
     have hQ := allOut_gboxProp prim P ω o ho
     rcases o with _ | _ | g
@@ -347,11 +351,34 @@ theorem sb_gboxDraw (hGN : 2 * P.G ≤ P.N) :
       show 1 + (1 + (Sized.bits g.1 + Sized.bits g.2)) ≤ _
       omega
   refine Comp.sb_of_space (returns_gboxDraw prim P) (fun ω => ?_) (allOut_gboxDraw prim P)
-  refine (Comp.space_capLoop_le P.TGbox (by omega) hout (space_gboxProp_le prim P hGN) ω).trans ?_
-  have : 2 * L + 4 + (2 * (prim.C * L + 1) + (3 * (prim.C * (2 * L + 2)) + 2 * (2 * L + 3) +
-      2 * (L + 1))) ≤ 20 * (prim.C + 1) * (L + 1) := by
-    ring_nf; omega
-  exact_mod_cast this
+  have hL1 : 1 ≤ L := one_le_lg _
+  have h2L : 2 ≤ 2 ^ L := by
+    calc 2 = 2 ^ 1 := rfl
+      _ ≤ 2 ^ L := Nat.pow_le_pow_right (by norm_num) hL1
+  have hlG : ilg (P.G : ℤ) ≤ L := by rw [ilg_natCast]; exact lg_mono (by omega)
+  have hl1 : ilg (1 : ℤ) ≤ L := by
+    rw [show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, ilg_natCast, show lg 1 = 1 by simp [lg]]
+    exact hL1
+  have hCL : prim.C * max (ilg (P.G : ℤ)) (ilg (1 : ℤ)) ≤ prim.C * L :=
+    Nat.mul_le_mul_left _ (max_le hlG hl1)
+  have hGb : ((P.G : ℤ) + 1).natAbs < 2 ^ L := by
+    omega
+  unfold gboxDraw
+  refine Comp.space_bind_le (S := ((20 * (prim.C + 1) * (L + 1) : ℕ) : ℕ∞))
+    (fun ω => (DetCost.space_run _ ω).trans ?_) (fun ω x hx ω' => ?_) ω
+  · exact_mod_cast hCL.trans (by nlinarith)
+  · rw [DetCost.out_run, Option.some.injEq] at hx
+    subst hx
+    have h : (((P.G : ℤ) + 1).toNat) = P.G + 1 := by omega
+    rw [h]
+    have hb := LapCost.bits_int_le hGb
+    refine (add_le_add (show (Sized.bits ((P.G : ℤ) + 1) : ℕ∞) ≤ ((L + 1 : ℕ) : ℕ∞) by
+      exact_mod_cast hb)
+      (Comp.space_capLoop_le P.TGbox (by omega) hout (space_gboxProp_le prim P hGN) ω')).trans ?_
+    have : (L + 1) + (2 * L + 4 + (2 * (prim.C * L + 1) + (3 * (prim.C * (2 * L + 2)) +
+        2 * (2 * L + 3) + 2 * (L + 1)))) ≤ 20 * (prim.C + 1) * (L + 1) := by
+      ring_nf; omega
+    exact_mod_cast this
 
 end Params
 

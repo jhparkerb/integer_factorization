@@ -19,14 +19,16 @@ Paths are under `IntegerFactorization/`. The paper is `paper.pdf` (search: `pape
 
 ## Summary
 
-45 rows. 41 are in the paper's form and on the path, the paper's use matched: the 23 that already
+45 rows. 43 are in the paper's form and on the path, the paper's use matched: the 23 that already
 were; the 4 restored after the dead-code removal (Lemma 5.3, Lemma 2.8(1), Lemma 2.8(3), Lemma
 3.6(4)) and the 2 restated before this pass (Lemma 4.3, Proposition 2.4); 11 closed in this
 pass (Proposition 2.2(1), 2.3(1), 2.5(1), 2.5(2), the Brun–Titchmarsh half of 2.6(1), 2.6(5)(i);
 Lemma 3.5(1), 3.5(3), 5.1(1), 5.1(2), 5.1(3)), with the remaining uses of Lemma 2.8(1) and 2.8(3)
-rerouted; and Lemma 5.2, closed by the fix of the defect under "Bug fixes". 4 are open:
-Proposition 2.6(5)(ii), Lemma 3.6(2), 4.2(2) and 4.6(1). Each is recorded below, with what
-blocks it ("Open rows").
+rerouted; Proposition 2.6(5)(ii) (general Chebotarev), closed after that pass; Lemma 4.6(1),
+stated after that pass (its uses go through the more general `descentTreeC_visits_factorRange`, as
+its row records); and Lemma 5.2, closed by the fix of the defect under "Bug fixes". 2 are open:
+Lemma 3.6(2) and 4.2(2). Each is recorded below, with what blocks it ("Open rows"). The defects
+found on the way are recorded under "Bug fixes".
 
 The other declarations with a paper number that dead-code removal deleted are named here without
 code quotes, since they no longer exist:
@@ -53,7 +55,7 @@ proof steps.
 | Prop. 2.6(3) | L5.1(3) proof 3504 | `ClassicalInputs.landauPage` | ON | |
 | Prop. 2.6(4) | L3.2 proof 1203 | `ClassicalInputs.largeSieve` | ON | |
 | Prop. 2.6(5)(i) | L5.1(3) proof 3492-3499 | `ClassicalInputs.stark` (`StarkLemma`): at most one zero in Stark's box, real and simple, and the quadratic-subfield clause. Zeros range over `s ≠ 1` (the continuation's value at the pole is unconstrained). | ON | The proof uses the third clause; the possible exceptional term is the sup over real box zeros (`exceptionalTerm`), which the first clause makes the one `β₀`. |
-| Prop. 2.6(5)(ii) | L5.1(3) proof 3492, 3516 | Differs from the paper: `ClassicalInputs.chebotarev` states two cases (`E = K`; `[E:K] = 2` with the inert class). | ON | Open (see "Open rows"). |
+| Prop. 2.6(5)(ii) | L5.1(3) proof 3492, 3516 | `ClassicalInputs.chebotarev` (`EffectiveChebotarev`): every Galois `E/K` with `n_E > 1`, every conjugacy class `C ⊆ Gal(E/K)` and `x ≥ exp(10 n_E (ln d_E)²)`; `π_C(x, E/K)` counts the nonzero primes `𝔭` of `𝓞_K` unramified in `E` (`Algebra.IsUnramifiedIn`) with `N𝔭 ≤ x` and a Frobenius in `C` at some `𝔓 ∣ 𝔭` (`ArtinSymbolEq`, through `IsArithFrobAt`); error `|C|/|G| · Li(x^{β₀}) + C_LO x exp(−c_LO n_E^{−1/2} √(ln x))`, the first term the sup over real Stark-box zeros (`exceptionalTerm`). | ON | The proof applies it to `K_ι/K_ι` and to quadratic `L_{[x]}/K_ι` as at 3492 and 3516, through `EffectiveChebotarev.trivial_and_quadratic` (Sec5/ChebCases.lean): for `E = K` every nonzero prime has the trivial symbol (`artinSymbolEq_of_finrank_eq_one`); for `[E:K] = 2` the inert primes are those with symbol `{σ₀}`, `σ₀ ≠ 1` (`isPrime_map_iff_artinSymbolEq`, from `g e f = 2` and a Frobenius `σ` at an unramified prime has `σ = 1 ⟺ f(𝔓) = 1`). `ArtinSymbolEq.unique` and `exists_artinSymbolEq` check that each unramified prime has exactly one symbol. |
 | Lemma 2.8, head | Thm 1.1 3827; Step 3 3879 | `valid_and_Kch_add_one_le` (Params.lean). Computability is the cost-model hypothesis `StatedStepCosts`. | ON | |
 | Lemma 2.8(1) | Step 3 3901 | `lemma_2_8_1` (Params.lean): the non-asymptotic clauses and the `o(1)` clauses (`∀ ε > 0`, from some threshold on). | ON | `FiberLaplace.lean` uses `lemma_2_8_1.1`; Step 3's `L13_le_splitEventBound` (Sec6/Step3.lean) takes `Q₀^{r₀} ≤ √N/2` and `Q₀^{2r₀} ≥ N/8` from it, as at 3901. |
 | Lemma 2.8(2) | L4.2(2) proof 2435 | `lemma_2_8_2` (Params.lean) | ON | |
@@ -88,7 +90,7 @@ proof steps.
 | Lemma 4.3 | Step 3 3882 | `lemma_4_3` (Sec4/Lemma43/Final.lean), a probability under `uniformOn G_box` with the acceptance probability `> 1/4`; the count is `card_Gbox_good_ge`. | ON | `step1C_ge` (PhaseStep1C.lean) converts the probability to counts. |
 | Lemma 4.4(1) | L4.6 | `lemma_4_4_1` (Sec4/Lemma441.lean) | ON | |
 | Lemma 4.4(2) | L4.6 | `lemma_4_4_2` (Sec4/Lemma442.lean) | ON | |
-| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | MISSING. The node count and the range of the integers passed to `Factor` exist only inside the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). | — | Open (see "Open rows"). |
+| Lemma 4.6(1) | Step 2 3845; Step 4 3996 | `lemma_4_6_1` (Sec6/Lemma461.lean), with the paper's hypotheses (`N ≥ N₀` without prime factors `≤ B`, `(g₀, g₁) ∈ G_box` with `4|P₀| ≤ 5|Q₀|`, `C.Hyp`, `c̃⁽¹⁾, c̃⁽²⁾` in the support `L̃_N ∩ B̃` of `P_alg`, `q₀ ∈ P₀(g₀, g₁)`, `Factor` returning with zero error), for Def. 4.5's capped tree (`descentTreeC`): every execution, on any coin sequence and whatever it outputs (`FAIL`, `SPLIT` or a tree), returns and visits at most `(log₂ N)^{⌈J/2⌉+1}` nodes (`descentVisits`: the count of the root and the `AlgNode` calls of the run, read off an instrumented copy `descentTreeV` that projects onto `descentTreeC`, `proj_descentTreeV`, Sec6/DescentVisits.lean); `(log₂ N)^{⌈J/2⌉+1} ≤ exp((ln ln N)²)`; `DescentTree(q₀)` is the same computation for every `Factor` that agrees on `[2, N^{1/10}]`, so it passes `Factor` no other integer (a `Factor` diverging elsewhere still returns on every coin sequence); `N^{1/10} ≤ ⌊½√N⌋`. Derived from the general `descentTreeC_visits_factorRange`, which shows what part (1) uses: the visit count needs `N ≥ N₁` and `Factor` with zero error on `[2, ½√N]`; the range needs `DescHyp` (`C.Hyp`, `c̃⁽ι⁾ ∈ B̃`) and `q₀` a prime in `(Q₀/2, Q₀]`; no prime factor `≤ B`, `G_box` and `4|P₀| ≤ 5|Q₀|` are unused. | ON | The uses go through `descentTreeC_visits_factorRange`, as the hypotheses of `lemma_4_6_1` are not available there: Step 4's expected time (`descentTreeC_tb`) has `DescHyp` (`c̃⁽ι⁾ ∈ B̃`, the predicate of Step 3's count) and `q₀` a prime in `(Q₀/2, Q₀]`; Step 2's space (`descentTreeC_sb_of_descHypAll`) has `DescHypAll` only. `descentTreeC_tb` replaces `Factor` off `[2, N^{1/10}]` by a free return, the same tree by the range clause, and counts on that; both take the node clause of `TreeOKAll`/`TreeOK` from the visit count (`allOut_nodes_of_visits`: a returned tree has visited its root and its `nodes`; `nodes_le_exp`). The time count bounds the work of failing executions by its own potential (`nodeCnt`, `cst_algNodeC`), the sum `∑_{r ≤ r_max} (log₂ N)^r` of the proof, which also bounds the visit count (`allOut_algNodeV`). |
 | Lemma 4.6(2) | Step 3 3882 | `lemma_4_6_2C_palg` (Sec6/Lemma46C.lean), for Def. 4.5's capped tree (the paper caps it; DEVIATIONS (m)). | ON | |
 | Lemma 5.1(1) | Step 3 3932-3933 | `lemma_5_1_1` (Sec5/Certification.lean), with `𝔭₀` of degree 1 (`|A/𝔭₀| = p`). | ON | |
 | Lemma 5.1(2) | L5.1(3) proof 3488 | `lemma_5_1_2` (Sec5/Certification.lean): `dim_{𝔽₂} H′` (`dimF2Sq`) `≤ 2d log₂(|Δ̃|+4) + d + d log₂ c_d`, the quadratic extensions' degree and discriminant, and `≤ (ln N)²` from some `N` on under `|c_i| ≤ 2M` (implied by Lemma 4.2(1)). | ON | Lemma 5.1(3)'s proof (Sec5/Lemma513.lean) uses it. |
@@ -98,16 +100,6 @@ proof steps.
 
 ## Open rows
 
-- **Proposition 2.6(5)(ii)** (general Chebotarev). Not done. The general form needs, for a
-  Galois `E/K` and a class `C ⊆ Gal(E/K)`, the primes `𝔭` of `𝓞_K` unramified in `E`
-  (Mathlib's `Algebra.IsUnramifiedIn`) whose Frobenius at some `𝔓 ∣ 𝔭` lies in `C`
-  (`σ x ≡ x^{N𝔭} mod 𝔓` on `𝓞_E`, through `galRestrict`). A prototype of these two predicates
-  compiles, and for `E = K` the predicate holds at every nonzero prime (so case (a) follows).
-  Case (b) needs, for `[E:K] = 2`: `𝔭` inert iff unramified with Frobenius `≠ 1`. The route is
-  Mathlib's `ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn` (`g e f = 2`) and the
-  Frobenius in the decomposition group, which require a `MulSemiringAction Gal(E/K) 𝓞_E` and
-  `IsGaloisGroup Gal(E/K) 𝓞_K 𝓞_E` built for rings of integers. That derivation was not
-  written; the field still states the two cases.
 - **Lemma 3.6(2)**. The counts are used by Sec3/Lemma364.lean and Sec4/Lemma43 (proofs of Lemma
   3.6(4) and 4.3), and the test and sampler are the programs `DescCtx.nonSkewC` and
   `DescCtx.boxPropC` of Sec6/DescentTreeComp.lean, whose module imports Sec3/Lemma364.lean and
@@ -121,8 +113,6 @@ proof steps.
   draws (`Primitives.uniformCapped`, `Primitives.bernoulli`: `≤ T · C lg K` on every coin
   sequence). The statement itself and the capped deterministic-time bound are not written
   (docs/costs.md, Lemma 4.2(2) row). Not done.
-- **Lemma 4.6(1)**. Not stated; the node count and the range of the integers passed to `Factor`
-  live in the cost framework (`TreeOKAll`, `Tenth`, the `FacB` charges). Not done.
 
 ## Bug fixes
 

@@ -328,16 +328,18 @@ theorem bnd_and_allOut {α : Type} {c : Comp α} {t s : ℕ} {Q Q' : α → Prop
     obtain ⟨x, k, h1, h2, h3, h4⟩ := h ω
     exact ⟨x, k, h1, ⟨h2, h' ω x (by simp [Comp.out, h1])⟩, h3, h4⟩
 
-/-- The cost of `drawZC`, with the bound from the bits of the draw: `z_m < 2^{C L + 1}`. -/
-theorem ebnd_drawZC_bits {L : ℕ} (hL : lg P.N ≤ L) :
-    (drawZC prim (P := P)).EBnd ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
+/-- The draw `z_m` from the bound `N − 1` (`drawZTail`): the capped §2.1 draw and one addition;
+`z_m` below `2^{C L + 1}`. -/
+theorem ebnd_drawZTail {L : ℕ} (hL : lg P.N ≤ L) :
+    (drawZTail prim (P := P) (P.N - 1)).EBnd
+      ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
       (prim.C * L + prim.C * (prim.C * L + 1))
       (fun o => ∀ z, o = some z → z < 2 ^ (prim.C * L + 1)) := by
   have hlg : lg (P.N - 1) ≤ L := le_trans (lg_mono (Nat.sub_le _ _)) hL
   have hCL : prim.C * lg (P.N - 1) ≤ prim.C * L := Nat.mul_le_mul_left _ hlg
   set E := prim.C * L + 1
   have hE1 : 1 ≤ E := by omega
-  unfold drawZC
+  unfold drawZTail
   refine (EBnd.bind (b := prim.C * lg (P.N - 1)) (e₂ := ((prim.C * E ^ 2 : ℕ) : ℝ≥0∞))
     (s₂ := prim.C * E) (prim.ebnd_drawU _ _) (fun o => ?_) (fun o ho => ⟨ho, ?_⟩)).mono ?_ ?_
     fun _ h => h
@@ -365,15 +367,39 @@ theorem ebnd_drawZC_bits {L : ℕ} (hL : lg P.N ≤ L) :
     gcongr
   · exact max_le (by omega) (by omega)
 
+/-- The cost of `drawZC`, with the bound from the bits of the draw: the bound `N − 1` by one
+§2.1 subtraction (time `C L²`, space `C L`, held while the draw runs), the capped draw and one
+addition; `z_m` below `2^{C L + 1}`. -/
+theorem ebnd_drawZC_bits {L : ℕ} (hL : lg P.N ≤ L) :
+    (drawZC prim (P := P)).EBnd
+      ((prim.C * L ^ 2 + (prim.C * L + prim.C * (prim.C * L + 1) ^ 2) : ℕ) : ℝ≥0∞)
+      (prim.C * L + (prim.C * L + prim.C * (prim.C * L + 1)))
+      (fun o => ∀ z, o = some z → z < 2 ^ (prim.C * L + 1)) := by
+  have hL1 : 1 ≤ L := le_trans (le_max_left _ _) hL
+  have hN : ((P.N : ℕ) : ℤ).natAbs < 2 ^ L := by
+    simpa using (LapCost.lt_two_pow_lg P.N).trans_le (Nat.pow_le_pow_right (by norm_num) hL)
+  have h1 : ((1 : ℤ)).natAbs < 2 ^ L := by simpa using Nat.one_lt_two_pow (by omega)
+  have hnm := (prim.bnd_subC hL1 hN h1).ebnd (prim.meas_subC _ _)
+  have hdr : (((P.N : ℕ) : ℤ) - 1).toNat = P.N - 1 := by omega
+  unfold drawZC
+  refine (EBnd.bind (b := prim.C * L) (e₂ := ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) :
+    ℝ≥0∞)) (s₂ := prim.C * L + prim.C * (prim.C * L + 1)) hnm
+    (fun nm => (ok_drawZTail prim _).1) (fun nm hnm' => ⟨hnm'.2, ?_⟩)).mono ?_ ?_ fun _ h => h
+  · rw [hnm'.1, hdr]
+    exact ebnd_drawZTail prim hL
+  · push_cast; exact le_rfl
+  · exact max_le (by omega) (by omega)
 
-/-- `z_m ∼ Unif({1, …, N − 1})` (`drawZC`): the capped §2.1 draw and one addition; `z_m < N`
-(`drawZC_mem`). -/
+/-- `z_m ∼ Unif({1, …, N − 1})` (`drawZC`): the bound `N − 1` by one §2.1 subtraction, the capped
+draw and one addition; `z_m < N` (`drawZC_mem`). -/
 theorem ebnd_drawZC {L : ℕ} (hL : lg P.N ≤ L) :
-    (drawZC prim (P := P)).EBnd ((prim.C * L + prim.C * (prim.C * L + 1) ^ 2 : ℕ) : ℝ≥0∞)
-      (prim.C * L + prim.C * (prim.C * L + 1))
-      (fun o => ∀ z, o = some z → z < P.N) := by
-  refine (ebnd_drawZC_bits prim hL |>.and_out fun ω o ho z hz =>
+    (drawZC prim (P := P)).EBnd
+      ((prim.C * L ^ 2 + (prim.C * L + prim.C * (prim.C * L + 1) ^ 2) : ℕ) : ℝ≥0∞)
+      (prim.C * L + (prim.C * L + prim.C * (prim.C * L + 1)))
+      (fun o => ∀ z, o = some z → z < P.N) :=
+  (ebnd_drawZC_bits prim hL |>.and_out fun ω o ho z hz =>
     (drawZC_mem prim ω z (hz ▸ ho)).2).mono le_rfl le_rfl fun _ h => h.2
+
 /-- `w_m = z_m² mod N` (`sqModC`), `z_m² < 2^E`, `N < 2^E`. -/
 theorem bnd_sqModC {z E : ℕ} (hE1 : 1 ≤ E) (hz : z < 2 ^ E) (hzz : z * z < 2 ^ E)
     (hN : P.N < 2 ^ E) (hN0 : 0 < P.N) :
@@ -456,14 +482,15 @@ noncomputable def Htr (C : ℕ) (P : Params) (L Dr : ℕ) : ℕ :=
 
 /-- A bound on the space of every step of a trial, besides `Factor`'s `T`. -/
 noncomputable def Smx (C : ℕ) (P : Params) (L Kc Dr Sd : ℕ) : ℕ :=
-  C * L + C * (C * L + 1) + 2 * W C (ET C L) + 2 * (2 * C + 19) * L + 12 * W C (ET C L) +
+  C * L + (C * L + C * (C * L + 1)) + 2 * W C (ET C L) + 2 * (2 * C + 19) * L +
+    12 * W C (ET C L) +
     (Sd + (2 * P.r0 + 3) * (PhaseC.Kt P + L + 4)) + W C (ET C L) + sPar C P L Kc Dr
 
 /-- **The expected time of one trial** (PDF p. 49): the draw, the gcds, `w_m`, Lagrange–Gauss,
 two calls `Factor` on `[2, ⌊½√N⌋]` (`S₁` each), the verification, `2r₀` descent trees (`e_d`
 each), and the split check or the parity vector. -/
 noncomputable def eTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) : ℝ≥0∞ :=
-  ((C * L + C * (C * L + 1) ^ 2 : ℕ) : ℝ≥0∞) + ((uT C L : ℕ) + ((2 * uT C L : ℕ) +
+  ((C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2) : ℕ) : ℝ≥0∞) + ((uT C L : ℕ) + ((2 * uT C L : ℕ) +
     ((32 * C * L ^ 3 : ℕ) + ((uT C L : ℕ) + ((uT C L : ℕ) + (S₁ + (S₁ +
     (((6 * L + 4) * uT C L : ℕ) + (((2 * P.r0 : ℕ) : ℝ≥0∞) * e_d +
     ((uT C L : ℕ) + (tPar C P L Kc Dr : ℕ)))))))))))
@@ -1284,7 +1311,8 @@ open PhaseC
 
 /-- The trial's deterministic expected-time part (`eTr` without the `Factor` and descent calls). -/
 noncomputable def natTr (C : ℕ) (P : Params) (L Kc Dr : ℕ) : ℕ :=
-  (C * L + C * (C * L + 1) ^ 2) + uT C L + 2 * uT C L + 32 * C * L ^ 3 + uT C L + uT C L +
+  (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L + 2 * uT C L + 32 * C * L ^ 3 + uT C L +
+    uT C L +
     (6 * L + 4) * uT C L + uT C L + tPar C P L Kc Dr
 
 theorem eTr_eq (C : ℕ) (P : Params) (L Kc Dr : ℕ) (S₁ e_d : ℝ≥0∞) :
@@ -1369,8 +1397,11 @@ theorem arith_uT {C E G : ℕ} (h1 : C ≤ G) (h2 : E ≤ 15 * G ^ 2) : C * E ^ 
     _ = 225 * G ^ 5 := by ring
 
 theorem arith_rest {C L u G : ℕ} (hG1 : 1 ≤ G) (hC : C ≤ G) (hL : L ≤ G) (hu : u ≤ 225 * G ^ 5) :
-    (C * L + C * (C * L + 1) ^ 2) + u + 2 * u + 32 * C * L ^ 3 + u + u + (6 * L + 4) * u + u ≤
-      5000 * G ^ 6 := by
+    (C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + u + 2 * u + 32 * C * L ^ 3 + u + u +
+      (6 * L + 4) * u + u ≤ 5000 * G ^ 6 := by
+  have h0 : C * L ^ 2 ≤ G * G ^ 2 := by gcongr
+  have e0 : G * G ^ 2 = G ^ 3 := by ring
+  have p3 : G ^ 3 ≤ G ^ 6 := Nat.pow_le_pow_right hG1 (by norm_num)
   have h1 : C * L + C * (C * L + 1) ^ 2 ≤ G * G + G * (G * G + G * G) ^ 2 := by
     gcongr; nlinarith
   have h2 : 32 * C * L ^ 3 ≤ 32 * G * G ^ 3 := by gcongr
@@ -1446,8 +1477,8 @@ theorem natTr_le (C : ℕ) (P : Params) {L Kc Dr R : ℕ} (hK : 1 ≤ PhaseC.Kt 
   have hu := arith_uT hCG hET
   have hr := arith_rest hG1 hCG hLG hu
   have ht := arith_tPar hDr hnT h4 hCG hE1 hlG hEc
-  have e : natTr C P L Kc Dr = ((C * L + C * (C * L + 1) ^ 2) + uT C L + 2 * uT C L +
-      32 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
+  have e : natTr C P L Kc Dr = ((C * L ^ 2 + (C * L + C * (C * L + 1) ^ 2)) + uT C L +
+      2 * uT C L + 32 * C * L ^ 3 + uT C L + uT C L + (6 * L + 4) * uT C L + uT C L) +
       (Dr * (nT P * ((4 * P.d + Eh P L + 6) * (C * E1 C P L ^ 2))) +
         2 * Lch P * (nT P * (7 * (C * Ec P L Kc ^ 3)))) := rfl
   rw [e]

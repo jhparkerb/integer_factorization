@@ -49,6 +49,7 @@ import IntegerFactorization.Sec4.Lemma441
 import IntegerFactorization.Sec4.BoxWindow
 import IntegerFactorization.Sec4.Lemma442
 import IntegerFactorization.Sec5.Certification
+import IntegerFactorization.Sec5.ChebCases
 import IntegerFactorization.Sec5.Lemma513
 import IntegerFactorization.Sec5.SamplerAlgebra
 import IntegerFactorization.Sec5.IchLower
@@ -148,6 +149,8 @@ import IntegerFactorization.Sec6.DescentCostTrial
 import IntegerFactorization.Sec6.DescentCostTree
 import IntegerFactorization.Sec6.DescentCostRoot
 import IntegerFactorization.Sec6.DescentCostBound
+import IntegerFactorization.Sec6.DescentVisits
+import IntegerFactorization.Sec6.Lemma461
 import IntegerFactorization.Sec6.DescentCostC
 import IntegerFactorization.Sec6.PhaseCostC
 import IntegerFactorization.Sec6.Step3DetC

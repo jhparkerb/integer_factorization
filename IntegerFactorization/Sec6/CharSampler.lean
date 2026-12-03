@@ -1,5 +1,6 @@
 import IntegerFactorization.Sec6.FlPolyComp
 import IntegerFactorization.Sec6.GboxDraw
+import IntegerFactorization.Sec6.LatticeDraw
 import IntegerFactorization.Sec5.SamplerAlgebra
 
 /-!
@@ -100,6 +101,25 @@ noncomputable def czRootsC (T m Tcz : ℕ) (g : List ℤ) : Comp (Option (List �
 
 end Primitives
 
+/-- A value together with the fact that it is the one a primitive's type fixes: the bits of the
+value are what a bind holds. -/
+instance {α : Type} [Sized α] (p : α → Prop) : Sized {x // p x} := ⟨fun x => Sized.bits x.1⟩
+
+namespace DetCost
+
+variable {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s)
+
+/-- The primitive as a computation that returns its value with its specification: the charge is
+exactly `k.run`'s, the value is `v` together with `v = v`. A continuation reads from it that the
+value is the one the primitive's type fixes (for AKS, `b = decide (Nat.Prime n)`). -/
+def runSpec : Comp {x : α // x = v} := Comp.charge k.time k.space ⟨v, rfl⟩
+
+theorem meas_runSpec : k.runSpec.Meas := Comp.meas_charge _ _ _
+
+theorem out_runSpec (ω : ℕ → Bool) : k.runSpec.out ω = some ⟨v, rfl⟩ := rfl
+
+end DetCost
+
 /-! ### The `𝔽_ℓ[X]` routines read no coins and halt, on every input
 
 `DetVal` (FlPolyComp) is proved for stored forms of polynomials; the loop below also runs them
@@ -116,6 +136,10 @@ theorem det_pure {α : Type} (a : α) : (Comp.pure a).Det := ⟨a, detVal_pure a
 
 theorem det_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) : k.run.Det :=
   ⟨v, k.detVal_run⟩
+
+theorem det_runSpec {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
+    k.runSpec.Det :=
+  ⟨⟨v, rfl⟩, ⟨⟨k.time, k.space⟩, fun _ => rfl⟩⟩
 
 theorem det_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Det)
     (hf : ∀ x, (f x).Det) : (c >>=ᶜ f).Det := by
@@ -1009,9 +1033,9 @@ splits at `⌈20d(L̂₁+1)²⌉`" (PDF p. 41), each elementary draw at `⌈10(L
 `ℓ = ⌊x_ch/2⌋ + 1 + v` for `v ∼ Unif{0, …, x_ch − ⌊x_ch/2⌋ − 1}` (one §2.1 addition); `k` is
 drawn as `k − 1 ∼ Unif{0, …, d − 1}` and the output is the `(k−1)`-th entry of the sorted roots.
 A drawn value is used only when it lies in the draw's range (not charged; it fails with
-probability `0`). The branch on `ℓ.Prime` after the AKS answer `true` only supplies the type-class
-witness `Fact ℓ.Prime` the `𝔽_ℓ[X]` routines take (AKS returns `decide (ℓ.Prime)`); it is not a
-step of the algorithm. Each proposal returns `none` (a timeout: an elementary draw or the
+probability `0`). The `Fact ℓ.Prime` the `𝔽_ℓ[X]` routines take is read from the AKS step itself:
+`DetCost.runSpec` returns its answer `b` with the proof `b = decide (ℓ.Prime)`, so no second
+primality decision is made. Each proposal returns `none` (a timeout: an elementary draw or the
 Cantor–Zassenhaus cap), `some none` (rejected) or `some (some (ℓ, s))`. -/
 
 namespace Primitives
@@ -1041,28 +1065,49 @@ noncomputable def chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [
     | some srt => some (if h : k < srt.length then some (ℓ, srt[k]) else none))
 
 /-- The proposal after the draws `v`, `k` (PDF p. 42): `ℓ = ⌊x_ch/2⌋ + 1 + v` (`add`), AKS, and
-`chPrime`; a draw outside its range (probability `0`) gives `none`. -/
-noncomputable def chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
+`chPrime`; a draw outside its range (probability `0`) gives `none`. The draw range `h = x_ch −
+⌊x_ch/2⌋` and the offset `hp = ⌊x_ch/2⌋ + 1` are computed once per character draw (`chBoundsC`)
+and passed down. -/
+noncomputable def chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) (v k : ℕ) :
     Comp (Option (Option (ℕ × ℕ))) :=
-  if v < P.xch - P.xch / 2 ∧ k < P.d then
-    (prim.add ((P.xch / 2 + 1 : ℕ) : ℤ) v).run >>=ᶜ fun lz =>
-      if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).run >>=ᶜ fun b =>
-        if b then (if hpr : lz.toNat.Prime then
-            haveI := Fact.mk hpr; prim.chPrime P Tcz ft lz.toNat k
-          else Comp.pure (some none))
+  if v < h ∧ k < P.d then
+    (prim.add (hp : ℤ) v).run >>=ᶜ fun lz =>
+      if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).runSpec >>=ᶜ fun b =>
+        if hb : b.1 = true then
+          haveI : Fact lz.toNat.Prime := ⟨of_decide_eq_true (b.2 ▸ hb)⟩
+          prim.chPrime P Tcz ft lz.toNat k
         else Comp.pure (some none)
       else Comp.pure (some none)
   else Comp.pure none
 
 /-- **One proposal of the `I_ch(ι)` sampler** (PDF p. 42) for `f̃` stored as `ft` (`repZ f̃`):
 draw `v ∼ Unif{0, …, x_ch − ⌊x_ch/2⌋ − 1}` and `k ∼ Unif{0, …, d − 1}` (each capped at `T_el`
-attempts, PDF p. 45), then `chBody`. -/
-noncomputable def chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : Comp (Option (Option (ℕ × ℕ))) :=
-  prim.drawU (P.xch - P.xch / 2) P.Tel >>=ᶜ fun ov =>
+attempts, PDF p. 45), then `chBody`; `h` and `hp` are the bounds `chBoundsC` computed. -/
+noncomputable def chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
+    Comp (Option (Option (ℕ × ℕ))) :=
+  prim.drawU h P.Tel >>=ᶜ fun ov =>
   prim.drawU P.d P.Tel >>=ᶜ fun ok =>
   match ov, ok with
-  | some v, some k => prim.chBody P Tcz ft v k
+  | some v, some k => prim.chBody P Tcz ft h hp v k
   | _, _ => Comp.pure none
+
+/-- The bounds of the proposal: `h = x_ch − ⌊x_ch/2⌋` and `hp = ⌊x_ch/2⌋ + 1` for `x_ch =
+2^{K_ch}`. For `K_ch ≥ 1`, `h = ⌊x_ch/2⌋ = 2^{K_ch − 1}` (`pow2C`, `K_ch − 1` doublings by `mul`)
+and `hp = h + 1` (`add`); the case `K_ch = 0` (`x_ch = 1`, `⌊x_ch/2⌋ = 0`, which does not occur for
+large `N`) is a test on the stored `K_ch`, which is not charged. -/
+noncomputable def chBoundsC (P : Params) : Comp (ℤ × ℤ) :=
+  prim.pow2C (P.Kch - 1) >>=ᶜ fun h =>
+  (prim.add (if P.Kch = 0 then 0 else h) 1).run >>=ᶜ fun hp => Comp.pure (h, hp)
+
+/-- The proposal at the bounds `x_ch − ⌊x_ch/2⌋` and `⌊x_ch/2⌋ + 1` that `chBoundsC` computes. -/
+noncomputable abbrev chPropAt (P : Params) (Tcz : ℕ) (ft : List ℤ) :
+    Comp (Option (Option (ℕ × ℕ))) :=
+  prim.chProp P Tcz ft (P.xch - P.xch / 2) (P.xch / 2 + 1)
+
+/-- The proposal body at the same bounds. -/
+noncomputable abbrev chBodyAt (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
+    Comp (Option (Option (ℕ × ℕ))) :=
+  prim.chBody P Tcz ft (P.xch - P.xch / 2) (P.xch / 2 + 1) v k
 
 /-- The Cantor–Zassenhaus cap `⌈20d(L̂₁+1)²⌉` (PDF pp. 41, 45). -/
 noncomputable def Tcz (P : Params) : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ) + 1) ^ 2⌉₊
@@ -1070,9 +1115,15 @@ noncomputable def Tcz (P : Params) : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ)
 /-- The outer-proposal cap `⌈exp(2Λ̂_{1/3})⌉` (PDF pp. 41, 45). -/
 noncomputable def Tout (P : Params) : ℕ := ⌈Real.exp (2 * (P.Λ13h : ℝ))⌉₊
 
-/-- **The capped sampler of `I_ch(ι)`** (Lemma 5.1(3), PDF pp. 41–42, 45) for `f̃_ι = f`. -/
+/-- **The capped sampler of `I_ch(ι)`** (Lemma 5.1(3), PDF pp. 41–42, 45) for `f̃_ι = f`: the
+bounds `chBoundsC` once, then at most `T_out` proposals. -/
 noncomputable def chDraw (P : Params) (f : ℤ[X]) : Comp (Option (ℕ × ℕ)) :=
-  Comp.capLoop (Tout P) (prim.chProp P (Tcz P) (FlPoly.repZ f))
+  prim.chBoundsC P >>=ᶜ fun b =>
+    Comp.capLoop (Tout P) (prim.chProp P (Tcz P) (FlPoly.repZ f) b.1.toNat b.2.toNat)
+
+/-- The capped loop of proposals at the bounds `chBoundsC` computes. -/
+noncomputable abbrev chDrawAt (P : Params) (f : ℤ[X]) : Comp (Option (ℕ × ℕ)) :=
+  Comp.capLoop (Tout P) (prim.chPropAt P (Tcz P) (FlPoly.repZ f))
 
 theorem mh_pure {α : Type} (a : α) : (Comp.pure a).Meas ∧ (Comp.pure a).Returns :=
   ⟨Comp.meas_pure a, fun _ => rfl⟩
@@ -1102,26 +1153,23 @@ theorem mh_chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact �
   refine mh_bind (mh_det (Comp.det_run _)) fun mq => ?_
   exact mh_bind ⟨prim.meas_czRootsC _ _ _ _, prim.returns_czRootsC _ _ _ _⟩ fun _ => mh_pure _
 
-theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (v k : ℕ) :
-    (prim.chBody P Tcz ft v k).Meas ∧ (prim.chBody P Tcz ft v k).Returns := by
+theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) (v k : ℕ) :
+    (prim.chBody P Tcz ft h hp v k).Meas ∧ (prim.chBody P Tcz ft h hp v k).Returns := by
   unfold chBody
   split_ifs
   · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
     by_cases h2 : 2 ≤ lz.toNat
     · rw [dif_pos h2]
-      refine mh_bind (mh_det (Comp.det_run _)) fun b => ?_
-      by_cases hb : b = true
-      · rw [if_pos hb]
-        by_cases hpr : lz.toNat.Prime
-        · rw [dif_pos hpr]
-          exact @Primitives.mh_chPrime prim P Tcz ft _ ⟨hpr⟩ k
-        · rw [dif_neg hpr]; exact mh_pure _
-      · rw [if_neg hb]; exact mh_pure _
+      refine mh_bind (mh_det (Comp.det_runSpec _)) fun b => ?_
+      by_cases hb : b.1 = true
+      · rw [dif_pos hb]
+        exact @Primitives.mh_chPrime prim P Tcz ft lz.toNat ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k
+      · rw [dif_neg hb]; exact mh_pure _
     · rw [dif_neg h2]; exact mh_pure _
   · exact mh_pure _
 
-theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
-    (prim.chProp P Tcz ft).Meas ∧ (prim.chProp P Tcz ft).Returns := by
+theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
+    (prim.chProp P Tcz ft h hp).Meas ∧ (prim.chProp P Tcz ft h hp).Returns := by
   unfold chProp
   refine mh_bind ⟨prim.meas_drawU _ _, prim.returns_drawU _ _⟩ fun ov => ?_
   refine mh_bind ⟨prim.meas_drawU _ _, prim.returns_drawU _ _⟩ fun ok => ?_
@@ -1129,21 +1177,74 @@ theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) :
   · exact mh_pure _
   · exact mh_pure _
   · exact mh_pure _
-  · exact prim.mh_chBody P Tcz ft v k
+  · exact prim.mh_chBody P Tcz ft h hp v k
 
-theorem meas_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Meas :=
-  (prim.mh_chProp P Tcz ft).1
+theorem meas_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
+    (prim.chProp P Tcz ft h hp).Meas :=
+  (prim.mh_chProp P Tcz ft h hp).1
 
-theorem returns_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chProp P Tcz ft).Returns :=
-  (prim.mh_chProp P Tcz ft).2
+theorem returns_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
+    (prim.chProp P Tcz ft h hp).Returns :=
+  (prim.mh_chProp P Tcz ft h hp).2
+
+theorem meas_chPropAt (P : Params) (Tcz : ℕ) (ft : List ℤ) : (prim.chPropAt P Tcz ft).Meas :=
+  prim.meas_chProp P Tcz ft _ _
+
+theorem mh_chBoundsC (P : Params) : (prim.chBoundsC P).Meas ∧ (prim.chBoundsC P).Returns := by
+  unfold chBoundsC
+  refine mh_bind ⟨prim.meas_pow2C _, fun ω => ?_⟩ fun h => ?_
+  · have := prim.out_pow2C (P.Kch - 1) ω
+    simp only [Comp.out, Option.map_eq_some_iff] at this
+    obtain ⟨p, hp, -⟩ := this
+    rw [hp]; rfl
+  refine mh_bind (mh_det (Comp.det_run _)) fun hp => ?_
+  exact mh_pure _
+
+/-- The bounds are deterministic: `(2^{K_ch − 1}, ⌊x_ch/2⌋ + 1)` on every coin sequence. -/
+theorem out_chBoundsC (P : Params) (ω : ℕ → Bool) :
+    (prim.chBoundsC P).out ω =
+      some (2 ^ (P.Kch - 1), (if P.Kch = 0 then 0 else 2 ^ (P.Kch - 1)) + 1) := by
+  simp only [chBoundsC, Comp.out_bind, prim.out_pow2C, DetCost.out_run, Option.bind_some]
+  rfl
+
+/-- The bounds as natural numbers are `x_ch − ⌊x_ch/2⌋` and `⌊x_ch/2⌋ + 1`. -/
+theorem chBounds_toNat (P : Params) :
+    ((2 : ℤ) ^ (P.Kch - 1)).toNat = P.xch - P.xch / 2 ∧
+      (((if P.Kch = 0 then 0 else (2 : ℤ) ^ (P.Kch - 1)) + 1 : ℤ)).toNat = P.xch / 2 + 1 := by
+  unfold Params.xch
+  rcases h : P.Kch with _ | k
+  · simp
+  · simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, if_false]
+    have h2 : (2 : ℕ) ^ (k + 1) = 2 * 2 ^ k := by ring
+    have h3 : (2 : ℤ) ^ k = ((2 ^ k : ℕ) : ℤ) := by push_cast; rfl
+    rw [h3, h2]
+    constructor <;> omega
 
 /-- The capped sampler is measurable. -/
 theorem meas_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Meas :=
-  Comp.meas_capLoop (prim.meas_chProp P _ _) _
+  Comp.meas_bind (prim.mh_chBoundsC P).1 fun _ => Comp.meas_capLoop (prim.meas_chProp P _ _ _ _) _
 
 /-- **The capped sampler returns a value on every coin sequence.** -/
 theorem returns_chDraw (P : Params) (f : ℤ[X]) : (prim.chDraw P f).Returns :=
-  Comp.returns_capLoop (prim.returns_chProp P _ _) _
+  Comp.returns_bind (prim.mh_chBoundsC P).2 fun _ =>
+    Comp.returns_capLoop (prim.returns_chProp P _ _ _ _) _
+
+/-- The draw's value on `ω` is the loop's at the bounds, on the odd coins. -/
+theorem out_chDraw (P : Params) (f : ℤ[X]) (ω : ℕ → Bool) :
+    (prim.chDraw P f).out ω = (prim.chDrawAt P f).out (odds ω) := by
+  unfold chDraw
+  rw [Comp.out_bind, prim.out_chBoundsC, Option.bind_some]
+  obtain ⟨h1, h2⟩ := chBounds_toNat P
+  simp only [h1, h2]
+
+/-- The draw's law is the loop's at the bounds. -/
+theorem outProb_chDraw (P : Params) (f : ℤ[X]) (Q : Option (ℕ × ℕ) → Prop) :
+    (prim.chDraw P f).outProb Q = (prim.chDrawAt P f).outProb Q := by
+  unfold chDraw
+  rw [Comp.outProb_det_bind (prim.mh_chBoundsC P).1 (prim.out_chBoundsC P)
+    (fun _ => Comp.meas_capLoop (prim.meas_chProp P _ _ _ _) _)]
+  obtain ⟨h1, h2⟩ := chBounds_toNat P
+  simp only [h1, h2]
 
 end Primitives
 

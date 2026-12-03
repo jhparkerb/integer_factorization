@@ -58,9 +58,6 @@ theorem lg_le_log (m : ℕ) (hm : 1 ≤ m) : (lg m : ℝ) ≤ log m / log 2 + 1 
   rw [div_add_one hlog2.ne', le_div_iff₀ hlog2]
   nlinarith
 
-theorem lg_two_pow (k : ℕ) : lg (2 ^ k) = k + 1 := by
-  unfold lg; rw [Nat.size_pow]; omega
-
 theorem one_div_log_two_le : 1 / log (2 : ℝ) ≤ 3 / 2 := by
   have := Real.log_two_gt_d9
   rw [div_le_div_iff₀ (by linarith) (by norm_num)]
@@ -155,14 +152,14 @@ theorem prop_space_simp (C Λ n : ℕ) (hn : 1 ≤ n) :
 
 /-- The polylogarithmic factors of the count, for the constant `C` of §2.1. -/
 theorem charCost_polylog (C : ℝ) : EvParams fun P =>
-    879040 * 8 ^ 11 * exp 11 * C * (log (P.N : ℝ) + 1) ^ 6 ≤ exp (2 / 15 * Lambda13 P.N) ∧
+    1758080 * 8 ^ 11 * exp 11 * C * (log (P.N : ℝ) + 1) ^ 6 ≤ exp (2 / 15 * Lambda13 P.N) ∧
       64 * exp 1 * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (1 / 15 * Lambda13 P.N) ∧
       120 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (2 / 5 * Lambda13 P.N) ∧
       670 * 8 ^ 7 * exp 7 * C * (log (P.N : ℝ) + 1) ^ 1 ≤ exp (1 / 15 * Lambda13 P.N) ∧
       630 * exp 1 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (1 * Lambda13 P.N) ∧
       100 * exp 1 * (log (P.N : ℝ) + 1) ^ 2 ≤ exp (8 / 15 * Lambda13 P.N) :=
   EvParams.of_eventually (by
-    filter_upwards [polylog_le_L13 (879040 * 8 ^ 11 * exp 11 * C) 6 (δ := 2 / 15) (by norm_num),
+    filter_upwards [polylog_le_L13 (1758080 * 8 ^ 11 * exp 11 * C) 6 (δ := 2 / 15) (by norm_num),
       polylog_le_L13 (64 * exp 1) 1 (δ := 1 / 15) (by norm_num),
       polylog_le_L13 120 2 (δ := 2 / 5) (by norm_num),
       polylog_le_L13 (670 * 8 ^ 7 * exp 7 * C) 1 (δ := 1 / 15) (by norm_num),
@@ -178,15 +175,16 @@ theorem charCost_polylog (C : ℝ) : EvParams fun P =>
 `≤ e^{(2/15)Λ_{1/3}}`; `88/15 + 2/15 = 6`). -/
 theorem time_real {C T n Λn L Λ : ℝ} (hC : 0 ≤ C) (hn0 : 0 ≤ n) (hΛn0 : 0 ≤ Λn)
     (hT : T ≤ 82 * (L + 1) ^ 3) (hn : n ≤ 2 * (L + 1)) (hΛn : Λn ≤ 8 * exp (8 / 15 * Λ + 1))
-    (p1 : 879040 * 8 ^ 11 * exp 11 * C * (L + 1) ^ 6 ≤ exp (2 / 15 * Λ)) :
-    1340 * (C * T * n ^ 3 * Λn ^ 11) ≤ exp (6 * Λ) := by
+    (p1 : 1758080 * 8 ^ 11 * exp 11 * C * (L + 1) ^ 6 ≤ exp (2 / 15 * Λ)) :
+    2 * (1340 * (C * T * n ^ 3 * Λn ^ 11)) ≤ exp (6 * Λ) := by
   have hL : 0 ≤ L + 1 := by nlinarith
   have hE : (8 * exp (8 / 15 * Λ + 1)) ^ 11 = 8 ^ 11 * exp 11 * exp (88 / 15 * Λ) := by
     rw [mul_pow, ← exp_nat_mul, mul_assoc, ← exp_add]; ring_nf
-  calc 1340 * (C * T * n ^ 3 * Λn ^ 11)
-      ≤ 1340 * (C * (82 * (L + 1) ^ 3) * (2 * (L + 1)) ^ 3 * (8 * exp (8 / 15 * Λ + 1)) ^ 11) := by
+  calc 2 * (1340 * (C * T * n ^ 3 * Λn ^ 11))
+      ≤ 2 * (1340 * (C * (82 * (L + 1) ^ 3) * (2 * (L + 1)) ^ 3 *
+          (8 * exp (8 / 15 * Λ + 1)) ^ 11)) := by
         gcongr
-    _ = (879040 * 8 ^ 11 * exp 11 * C * (L + 1) ^ 6) * exp (88 / 15 * Λ) := by rw [hE]; ring
+    _ = (1758080 * 8 ^ 11 * exp 11 * C * (L + 1) ^ 6) * exp (88 / 15 * Λ) := by rw [hE]; ring
     _ ≤ exp (2 / 15 * Λ) * exp (88 / 15 * Λ) := mul_le_mul_of_nonneg_right p1 (exp_pos _).le
     _ = exp (6 * Λ) := by rw [← exp_add]; ring_nf
 
@@ -227,14 +225,53 @@ theorem total_real {Lc L Λ : ℝ} (hLc : Lc ≤ 60 * (L + 1) ^ 2)
         mul_le_mul_of_nonneg_right (by linarith) (by positivity)
     _ = exp (7 * Λ) := by rw [← exp_add, ← exp_add]; ring_nf
 
+/-- The space of the bounds `chBoundsC` (`2(K+2) + 2 + C(K+2)` for `K = K_ch`) is `≤
+e^{(57/15)Λ_{1/3}}` (`K + 1 ≤ 4E`, `C ≤ e^{Λ/15}`). -/
+theorem bounds_space_real {c K Λ : ℝ} (hΛ : 10 ≤ Λ) (hc1 : 1 ≤ c) (hc : c ≤ exp (1 / 15 * Λ))
+    (hK0 : 0 ≤ K) (hK : K + 1 ≤ 4 * exp (8 / 15 * Λ + 1)) :
+    2 * (K + 2) + 2 + c * (K + 2) ≤ exp (57 / 15 * Λ) := by
+  have hE1 : 1 ≤ exp (8 / 15 * Λ + 1) := one_le_exp (by linarith)
+  have hE : exp (8 / 15 * Λ + 1) = exp 1 * exp (8 / 15 * Λ) := by rw [exp_add]; ring
+  have hK2 : K + 2 ≤ 5 * exp (8 / 15 * Λ + 1) := by linarith
+  have h17 : 2 * (K + 2) + 2 + c * (K + 2) ≤ 17 * (c * exp (8 / 15 * Λ + 1)) := by
+    have : c * (K + 2) ≤ c * (5 * exp (8 / 15 * Λ + 1)) := by gcongr
+    have hcE : exp (8 / 15 * Λ + 1) ≤ c * exp (8 / 15 * Λ + 1) :=
+      le_mul_of_one_le_left (by linarith) hc1
+    nlinarith
+  have h1 : c * exp (8 / 15 * Λ + 1) ≤ exp (1 / 15 * Λ) * (exp 1 * exp (8 / 15 * Λ)) := by
+    rw [hE]; gcongr
+  have he : exp 1 < 3 := by have := exp_one_lt_d9; linarith
+  have h48 : (100 : ℝ) ≤ exp (48 / 15 * Λ) := by
+    have h1 := add_one_le_exp (16 / 15 * Λ)
+    have h2 : exp (48 / 15 * Λ) = exp (16 / 15 * Λ) ^ 3 := by
+      rw [← exp_nat_mul]; ring_nf
+    have h3 : (11 : ℝ) ≤ exp (16 / 15 * Λ) := by linarith
+    rw [h2]
+    calc (100 : ℝ) ≤ 11 ^ 3 := by norm_num
+      _ ≤ _ := pow_le_pow_left₀ (by norm_num) h3 3
+  have hsplit : exp (57 / 15 * Λ) = exp (1 / 15 * Λ) * exp (8 / 15 * Λ) * exp (48 / 15 * Λ) := by
+    rw [← exp_add, ← exp_add]; ring_nf
+  have hp : 0 < exp (1 / 15 * Λ) * exp (8 / 15 * Λ) := by positivity
+  have h2 : 17 * (exp (1 / 15 * Λ) * (exp 1 * exp (8 / 15 * Λ))) ≤
+      exp (1 / 15 * Λ) * exp (8 / 15 * Λ) * 100 := by
+    have : exp (1 / 15 * Λ) * (exp 1 * exp (8 / 15 * Λ)) =
+        exp 1 * (exp (1 / 15 * Λ) * exp (8 / 15 * Λ)) := by ring
+    rw [this]; nlinarith
+  calc _ ≤ 17 * (c * exp (8 / 15 * Λ + 1)) := h17
+    _ ≤ 17 * (exp (1 / 15 * Λ) * (exp 1 * exp (8 / 15 * Λ))) := by linarith
+    _ ≤ exp (1 / 15 * Λ) * exp (8 / 15 * Λ) * 100 := h2
+    _ ≤ exp (1 / 15 * Λ) * exp (8 / 15 * Λ) * exp (48 / 15 * Λ) := by gcongr
+    _ = _ := hsplit.symm
+
 /-- The total space: the `L_ch` samples and the capped loop's state, `≤ (L_ch + 3) · 10 E`, plus
-one proposal, `≤ 2 e^{(57/15)Λ_{1/3}} ≤ L_N(1/3, 4)`. -/
-theorem total_space_real {Lc L Λ S R : ℝ} (hΛ : 10 ≤ Λ)
+one proposal and the bounds' computation (`chBoundsC`), each `≤ e^{(57/15)Λ_{1/3}}`, together
+`≤ L_N(1/3, 4)`. -/
+theorem total_space_real {Lc L Λ S R Pr : ℝ} (hΛ : 10 ≤ Λ)
     (hLc : Lc ≤ 60 * (L + 1) ^ 2) (hL1 : 1 ≤ L + 1)
     (hR : R ≤ (Lc + 3) * (10 * exp (8 / 15 * Λ + 1)))
-    (hS : S ≤ exp (57 / 15 * Λ))
+    (hS : S ≤ exp (57 / 15 * Λ)) (hPr : Pr ≤ exp (57 / 15 * Λ))
     (p5 : 630 * exp 1 * (L + 1) ^ 2 ≤ exp Λ) :
-    S + R ≤ exp (4 * Λ) := by
+    S + R + Pr ≤ exp (4 * Λ) := by
   have h1 : Lc + 3 ≤ 63 * (L + 1) ^ 2 := by nlinarith
   have hR' : R ≤ (630 * exp 1 * (L + 1) ^ 2) * exp (8 / 15 * Λ) := by
     refine hR.trans ?_
@@ -248,9 +285,9 @@ theorem total_space_real {Lc L Λ S R : ℝ} (hΛ : 10 ≤ Λ)
     calc (630 * exp 1 * (L + 1) ^ 2) * exp (8 / 15 * Λ) ≤ exp Λ * exp (8 / 15 * Λ) :=
           mul_le_mul_of_nonneg_right p5 (exp_pos _).le
       _ ≤ exp (57 / 15 * Λ) := by rw [← exp_add]; exact exp_le_exp.2 (by nlinarith)
-  have h2 : (2 : ℝ) ≤ exp (1 / 5 * Λ) := by
+  have h2 : (3 : ℝ) ≤ exp (1 / 5 * Λ) := by
     have := add_one_le_exp (1 / 5 * Λ); nlinarith
-  calc S + R ≤ 2 * exp (57 / 15 * Λ) := by linarith
+  calc S + R + Pr ≤ 3 * exp (57 / 15 * Λ) := by linarith
     _ ≤ exp (1 / 5 * Λ) * exp (57 / 15 * Λ) := by gcongr
     _ = exp (4 * Λ) := by rw [← exp_add]; ring_nf
 
@@ -273,6 +310,92 @@ theorem time_final {X S : ℝ≥0∞} {lc : ℕ} {L Λ : ℝ}
 
 /-! ### Lemma 5.1(3): the derived classes -/
 
+/-- The bounds' time `(x + 1) · C (x + 1)²` is at most one proposal's `1340 C³ (T + 1) n³ Λⁿ¹¹`
+(`x + 1 ≤ Λⁿ`). -/
+theorem pre_nat_le (C T n Λn x : ℕ) (hx : x + 1 ≤ Λn) (hC : 1 ≤ C) (hΛ : 1 ≤ Λn) (hn : 1 ≤ n) :
+    (x + 1) * (C * (x + 1) ^ 2) ≤ 1340 * (C ^ 3 * (T + 1) * n ^ 3 * Λn ^ 11) := by
+  have hC3 : C ≤ C ^ 3 := Nat.le_self_pow (by norm_num) _
+  have h3 : Λn ^ 3 ≤ Λn ^ 11 := Nat.pow_le_pow_right hΛ (by norm_num)
+  have hT : 1 ≤ (T + 1) * n ^ 3 := Nat.mul_pos (by omega) (pow_pos hn 3)
+  calc (x + 1) * (C * (x + 1) ^ 2) ≤ Λn * (C * Λn ^ 2) := by gcongr
+    _ = C * Λn ^ 3 := by ring
+    _ ≤ C ^ 3 * Λn ^ 11 := Nat.mul_le_mul hC3 h3
+    _ = (C ^ 3 * Λn ^ 11) * 1 := (mul_one _).symm
+    _ ≤ (C ^ 3 * Λn ^ 11) * ((T + 1) * n ^ 3) := Nat.mul_le_mul_left _ hT
+    _ = 1 * (C ^ 3 * (T + 1) * n ^ 3 * Λn ^ 11) := by ring
+    _ ≤ _ := Nat.mul_le_mul_right _ (by norm_num)
+
+/-- The `L_ch` draws' time: the bounds' time `pre ≤ ½ e^{6Λ}` plus a proposal's `½ e^{6Λ}` per
+proposal, `≥ 1` proposals (`one ≤ Sp`), come to `2 · X ≤ L_N(1/3, 7)`. -/
+theorem iid_time_final {X pre Sp : ℝ≥0∞} {lc : ℕ} {L Λ : ℝ}
+    (hpre : pre ≤ ENNReal.ofReal (exp (6 * Λ) / 2)) (hone : 1 ≤ Sp)
+    (hX : X ≤ (lc : ℝ≥0∞) * (pre + ENNReal.ofReal (exp (6 * Λ) / 2) * Sp))
+    (hS : Sp ≤ ENNReal.ofReal (exp (3 / 5 * Λ))) (hLc : (lc : ℝ) ≤ 60 * (L + 1) ^ 2)
+    (p3 : 120 * (L + 1) ^ 2 ≤ exp (2 / 5 * Λ)) : 2 * X ≤ ENNReal.ofReal (exp (7 * Λ)) := by
+  have hmul : ENNReal.ofReal (exp (6 * Λ) / 2) ≤ ENNReal.ofReal (exp (6 * Λ) / 2) * Sp :=
+    calc _ = ENNReal.ofReal (exp (6 * Λ) / 2) * 1 := (mul_one _).symm
+      _ ≤ _ := by gcongr
+  have h2e : 2 * ENNReal.ofReal (exp (6 * Λ) / 2) = ENNReal.ofReal (exp (6 * Λ)) := by
+    rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+    congr 1; ring
+  refine time_final (hX.trans ?_) hS hLc p3
+  gcongr
+  calc pre + ENNReal.ofReal (exp (6 * Λ) / 2) * Sp
+      ≤ ENNReal.ofReal (exp (6 * Λ) / 2) * Sp + ENNReal.ofReal (exp (6 * Λ) / 2) * Sp :=
+        add_le_add (hpre.trans hmul) le_rfl
+    _ = _ := by rw [← two_mul, ← mul_assoc, h2e]
+
+/-- `C ≤ C³ ≤ e^{Λ/15}` from the polylogarithmic bound `670 · 8⁷ e⁷ C³ (L+1) ≤ e^{Λ/15}`. -/
+theorem C_le_exp {C L Λ : ℝ} (hC1 : 1 ≤ C) (hL1 : 1 ≤ L + 1)
+    (p4 : 670 * 8 ^ 7 * exp 7 * C ^ 3 * (L + 1) ≤ exp (1 / 15 * Λ)) : C ≤ exp (1 / 15 * Λ) := by
+  have hC13 : C ≤ C ^ 3 := le_self_pow₀ hC1 (by norm_num)
+  have hbig : (1 : ℝ) ≤ 670 * 8 ^ 7 * exp 7 := by
+    have := one_le_exp (show (0 : ℝ) ≤ 7 by norm_num)
+    nlinarith
+  have hc0 : (0 : ℝ) ≤ C ^ 3 := by positivity
+  have h1 : C ^ 3 ≤ (670 * 8 ^ 7 * exp 7) * C ^ 3 := le_mul_of_one_le_left hc0 hbig
+  have h2 : (670 * 8 ^ 7 * exp 7) * C ^ 3 ≤ (670 * 8 ^ 7 * exp 7) * C ^ 3 * (L + 1) :=
+    le_mul_of_one_le_right (by positivity) hL1
+  have : C ^ 3 ≤ 670 * 8 ^ 7 * exp 7 * C ^ 3 * (L + 1) := h1.trans h2
+  linarith only [hC13, this, p4]
+
+/-- The space of the `L_ch` draws (`ebnd_iidDraw` of `ebnd_chDraw`) is `≤ e^{4Λ} = L_N(1/3, 4)`. -/
+theorem space_close {L Λ E : ℝ} (Kch lgx Lc Cn n Λn : ℕ) (hlgx : lgx = Kch + 1)
+    (hΛ4 : 10 ^ 4 ≤ Λ) (hL1 : 1 ≤ L) (hLch : (Lc : ℝ) ≤ 60 * (L + 1) ^ 2)
+    (hKup : (Kch : ℝ) + 1 ≤ 4 * E) (hE1 : 1 ≤ E) (hEdef : E = exp (8 / 15 * Λ + 1))
+    (hSpr : ((335 * (Cn ^ 2 * n * Λn ^ 7) : ℕ) : ℝ) ≤ exp (57 / 15 * Λ))
+    (hC1 : (1 : ℝ) ≤ Cn) (hCle : (Cn : ℝ) ≤ exp (1 / 15 * Λ))
+    (p5 : 630 * exp 1 * (L + 1) ^ 2 ≤ exp Λ) :
+    ((2 + Lc * (2 * lgx + 2) + ((2 * (lgx + 1) + 2 + Cn * (lgx + 1)) +
+      (2 * lgx + 4 + 335 * (Cn ^ 2 * n * Λn ^ 7)) + (1 + (2 * lgx + 2))) : ℕ) : ℝ) ≤
+      exp (4 * Λ) := by
+  have hB : ((2 * lgx + 2 : ℕ) : ℝ) ≤ 10 * E := by
+    rw [hlgx]; push_cast
+    linarith only [hKup, hE1]
+  have hR : ((2 + Lc * (2 * lgx + 2) + (2 * lgx + 4) + (1 + (2 * lgx + 2)) : ℕ) : ℝ) ≤
+      ((Lc : ℝ) + 3) * (10 * E) := by
+    have e1 : ((2 + Lc * (2 * lgx + 2) + (2 * lgx + 4) + (1 + (2 * lgx + 2)) : ℕ) : ℝ) =
+        ((Lc : ℝ) + 2) * ((2 * lgx + 2 : ℕ) : ℝ) + 5 := by push_cast; ring
+    have h7 : (5 : ℝ) ≤ 10 * E := by linarith only [hE1]
+    rw [e1]
+    calc ((Lc : ℝ) + 2) * ((2 * lgx + 2 : ℕ) : ℝ) + 5
+        ≤ ((Lc : ℝ) + 2) * (10 * E) + 10 * E :=
+          add_le_add (mul_le_mul_of_nonneg_left hB (by positivity)) h7
+      _ = _ := by ring
+  rw [hEdef] at hR
+  have hPr := bounds_space_real (c := (Cn : ℝ)) (K := (Kch : ℝ)) (Λ := Λ)
+    (by linarith only [hΛ4]) hC1 hCle (Nat.cast_nonneg _)
+    (by rw [hEdef] at hKup; linarith only [hKup])
+  have hS := total_space_real (Lc := (Lc : ℝ)) (L := L) (Λ := Λ)
+    (S := ((335 * (Cn ^ 2 * n * Λn ^ 7) : ℕ) : ℝ))
+    (R := ((2 + Lc * (2 * lgx + 2) + (2 * lgx + 4) + (1 + (2 * lgx + 2)) : ℕ) : ℝ))
+    (Pr := (2 * (Kch : ℝ) + 4 + 2 + Cn * ((Kch : ℝ) + 2)))
+    (by linarith only [hΛ4]) hLch (by linarith only [hL1]) hR hSpr
+    (by linarith only [hPr]) p5
+  refine le_trans (le_of_eq ?_) hS
+  rw [hlgx]; push_cast; ring
+
+set_option maxHeartbeats 600000 in
 /-- **Lemma 5.1(3), time and space** (PDF p. 41: "Sampling `L_ch` … i.i.d. uniform elements
 `(ℓ_{ι,j}, s_{ι,j}) ∈ I_ch(ι)` takes expected bit operations `≤ L_N(1/3, 7)` and deterministic
 space `≤ L_N(1/3, 4)`"), by the count of PDF p. 42, for every sufficiently large `N`:
@@ -289,15 +412,15 @@ space `≤ L_N(1/3, 4)`"), by the count of PDF p. 42, for every sufficiently lar
 theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
     ∀ f : ℤ[X], f.Monic → f.natDegree = P.d →
       (∀ a ∈ FlPoly.repZ f, ilg a ≤ P.d * lg (2 * P.M)) →
-      ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).expTime ≤
+      ((prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).expTime ≤
           ENNReal.ofReal (L13 P.N 6) ∧
-        ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).space ω ≤
+        ∀ ω, (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
       (∑ k ∈ Finset.range (Primitives.Tout P),
-          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+          (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (16 * P.d * Real.log P.xch) →
         ∑ k ∈ Finset.range (Primitives.Tout P),
-          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+          (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
           ENNReal.ofReal (L13 P.N 0.6) ∧
         2 * (Comp.iidDraw (prim.chDraw P f) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7)) ∧
       ∀ ω, (Comp.iidDraw (prim.chDraw P f) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by
@@ -427,11 +550,11 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
   have hEp := prop_time_simp prim.C Λn n (Primitives.Tcz P) hΛn1 hn1
   have hΛnr' : (Λn : ℝ) ≤ 8 * exp (8 / 15 * Λ + 1) := hΛnr
   have hEpr : ((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 * Λn ^ 11) : ℕ) : ℝ) ≤
-      L13 P.N 6 := by
+      L13 P.N 6 / 2 := by
     have h := time_real (C := (prim.C : ℝ) ^ 3) (T := (Primitives.Tcz P : ℝ) + 1)
       (n := (n : ℝ)) (Λn := (Λn : ℝ)) (L := L) (Λ := Λ) (by positivity)
       (Nat.cast_nonneg _) (Nat.cast_nonneg _) hTcz hnr hΛnr' p1
-    unfold L13; rw [← hΛdef]; push_cast; exact h
+    unfold L13; rw [← hΛdef]; push_cast; linarith only [h]
   -- its space: `≤ L_N(1/3, 3.8)`
   have hSp := prop_space_simp prim.C Λn n hn1
   have hSpr : ((335 * (prim.C ^ 2 * n * Λn ^ 7) : ℕ) : ℝ) ≤ exp (57 / 15 * Λ) := by
@@ -449,22 +572,38 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
       (Real.log_two_lt_d9.le.trans (by norm_num))
   have hlx0 : 0 ≤ log (P.xch : ℝ) := Real.log_natCast_nonneg _
   have hpr : ∑ k ∈ Finset.range (Primitives.Tout P),
-      (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+      (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
       ENNReal.ofReal (16 * P.d * Real.log P.xch) → ∑ k ∈ Finset.range (Primitives.Tout P),
-      (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
+      (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k ≤
       ENNReal.ofReal (L13 P.N 0.6) := fun hnum => by
     refine hnum.trans (ENNReal.ofReal_le_ofReal ?_)
     have h := props_real (Nat.cast_nonneg _) hdL hlx0 hlx hKup p2
     unfold L13; rw [← hΛdef]; norm_num; exact h
   -- the `L_ch` draws
-  have hpropE := (hprop.mono (e' := ENNReal.ofReal (L13 P.N 6))
+  have hpropH := (hprop.mono (e' := ENNReal.ofReal (L13 P.N 6 / 2))
     (s' := 335 * (prim.C ^ 2 * n * Λn ^ 7)) (by
       calc _ ≤ ((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 * Λn ^ 11) : ℕ) :
             ℝ≥0∞) := by exact_mod_cast hEp
         _ = ENNReal.ofReal (((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 *
               Λn ^ 11) : ℕ) : ℝ)) := (ENNReal.ofReal_natCast _).symm
         _ ≤ _ := ENNReal.ofReal_le_ofReal hEpr) hSp fun _ h => h)
-  have hdraw := prim.ebnd_chDraw P f hf hdeg hpropE
+  have hL6 : 0 ≤ L13 P.N 6 := by unfold L13; exact (exp_pos _).le
+  have hpropE := hpropH.mono (e' := ENNReal.ofReal (L13 P.N 6))
+    (s' := 335 * (prim.C ^ 2 * n * Λn ^ 7))
+    (ENNReal.ofReal_le_ofReal (by linarith)) le_rfl fun _ h => h
+  have hdraw := prim.ebnd_chDraw P f hf hdeg hpropH
+  -- the bounds' time is at most one proposal's
+  have hpre_nat : (lg P.xch + 1) * (prim.C * (lg P.xch + 1) ^ 2) ≤
+      1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 * Λn ^ 11) := by
+    exact pre_nat_le prim.C (Primitives.Tcz P) n Λn (lg P.xch) (by omega) prim.one_le_C hΛn1 hn1
+  have hpre : (((lg P.xch + 1) * (prim.C * (lg P.xch + 1) ^ 2) : ℕ) : ℝ≥0∞) ≤
+      ENNReal.ofReal (L13 P.N 6 / 2) := by
+    calc _ ≤ ((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 * Λn ^ 11) : ℕ) : ℝ≥0∞) := by
+          exact_mod_cast hpre_nat
+      _ = ENNReal.ofReal (((1340 * (prim.C ^ 3 * (Primitives.Tcz P + 1) * n ^ 3 *
+            Λn ^ 11) : ℕ) : ℝ)) := (ENNReal.ofReal_natCast _).symm
+      _ ≤ _ := ENNReal.ofReal_le_ofReal hEpr
+  have hTout : 0 < Primitives.Tout P := Nat.ceil_pos.2 (exp_pos _)
   have hiid := Comp.ebnd_iidDraw hdraw (Lch P)
   refine ⟨⟨hpropE.2.1, fun ω => (hpropE.space_le ω).trans ?_⟩, fun hnum => ⟨hpr hnum, ?_⟩,
     fun ω => (hiid.space_le ω).trans ?_⟩
@@ -474,46 +613,31 @@ theorem chDraw_cost_le_of_props_le (prim : Primitives) : EvParams fun P =>
     have h06 : L13 P.N 0.6 = exp (3 / 5 * Λ) := by unfold L13; rw [← hΛdef]; norm_num
     have h7 : L13 P.N 7 = exp (7 * Λ) := by unfold L13; rw [← hΛdef]
     rw [h7]
-    exact time_final (by rw [← h6]; exact hiid.2.1) (by rw [← h06]; exact hpr hnum) hLch p3
+    have hone : 1 ≤ ∑ k ∈ Finset.range (Primitives.Tout P),
+        (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ f)).outProb (· = some none) ^ k := by
+      simpa using Finset.single_le_sum (f := fun k => (prim.chPropAt P (Primitives.Tcz P)
+        (FlPoly.repZ f)).outProb (· = some none) ^ k) (fun _ _ => zero_le)
+        (Finset.mem_range.2 hTout)
+    exact iid_time_final (pre := (((lg P.xch + 1) * (prim.C * (lg P.xch + 1) ^ 2) : ℕ) : ℝ≥0∞))
+      (by rw [← h6]; exact hpre) hone (by rw [← h6]; exact hiid.2.1)
+      (by rw [← h06]; exact hpr hnum) hLch p3
   · -- space `≤ L_N(1/3, 4)`
-    have hB : ((2 * lg P.xch + 2 : ℕ) : ℝ) ≤ 10 * E := by
-      rw [hlgx]; push_cast
-      linarith only [hKup, hE1]
-    have hR : ((2 + Lch P * (2 * lg P.xch + 2) + (2 * lg P.xch + 4) +
-        (1 + (2 * lg P.xch + 2)) : ℕ) : ℝ) ≤ ((Lch P : ℝ) + 3) * (10 * E) := by
-      have e1 : ((2 + Lch P * (2 * lg P.xch + 2) + (2 * lg P.xch + 4) +
-          (1 + (2 * lg P.xch + 2)) : ℕ) : ℝ) =
-          ((Lch P : ℝ) + 2) * ((2 * lg P.xch + 2 : ℕ) : ℝ) + 5 := by push_cast; ring
-      have h7 : (5 : ℝ) ≤ 10 * E := by linarith only [hE1]
-      rw [e1]
-      calc ((Lch P : ℝ) + 2) * ((2 * lg P.xch + 2 : ℕ) : ℝ) + 5
-          ≤ ((Lch P : ℝ) + 2) * (10 * E) + 10 * E :=
-            add_le_add (mul_le_mul_of_nonneg_left hB (by positivity)) h7
-        _ = _ := by ring
-    rw [hEdef] at hR
-    have hS := total_space_real (Lc := (Lch P : ℝ)) (L := L) (Λ := Λ)
-      (S := ((335 * (prim.C ^ 2 * n * Λn ^ 7) : ℕ) : ℝ))
-      (R := ((2 + Lch P * (2 * lg P.xch + 2) + (2 * lg P.xch + 4) +
-        (1 + (2 * lg P.xch + 2)) : ℕ) : ℝ)) (by linarith only [hΛ4]) hLch
-      (by linarith only [hL1]) hR hSpr p5
-    have hfin : ((2 + Lch P * (2 * lg P.xch + 2) + (2 * lg P.xch + 4 +
-        335 * (prim.C ^ 2 * n * Λn ^ 7) + (1 + (2 * lg P.xch + 2))) : ℕ) : ℝ) ≤ L13 P.N 4 := by
-      unfold L13; rw [← hΛdef]
-      refine le_trans (le_of_eq ?_) hS
-      push_cast; ring
-    exact_mod_cast Nat.le_floor hfin
+    have hCle : (prim.C : ℝ) ≤ exp (1 / 15 * Λ) := C_le_exp hC1 (by linarith only [hL1]) p4
+    have hfin := space_close P.Kch (lg P.xch) (Lch P) prim.C n Λn hlgx hΛ4 hL1 hLch hKup hE1
+      hEdef hSpr hC1 hCle p5
+    exact_mod_cast Nat.le_floor (hfin.trans_eq (by unfold L13; rw [← hΛdef]))
 
 
 /-- `chDraw_cost_le_of_props_le` on a form field (`F.Hyp`, `CertHyp`): the expected number of
 proposals `≤ 16 d ln x_ch` (`chDraw_props_le`). -/
 theorem chDraw_cost_le (hC : ClassicalInputs) (prim : Primitives) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F →
-      ((prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).expTime ≤
+      ((prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).expTime ≤
           ENNReal.ofReal (L13 P.N 6) ∧
-        ∀ ω, (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).space ω ≤
+        ∀ ω, (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).space ω ≤
           (⌊L13 P.N 3.8⌋₊ : ℕ∞)) ∧
       ∑ k ∈ Finset.range (Primitives.Tout P),
-          (prim.chProp P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
+          (prim.chPropAt P (Primitives.Tcz P) (FlPoly.repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (L13 P.N 0.6) ∧
       2 * (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).expTime ≤ ENNReal.ofReal (L13 P.N 7) ∧
       ∀ ω, (Comp.iidDraw (prim.chDraw P F.ftil) (Lch P)).space ω ≤ (⌊L13 P.N 4⌋₊ : ℕ∞) := by

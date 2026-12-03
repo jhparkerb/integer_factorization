@@ -205,10 +205,10 @@ theorem mem_IchF_of (N xch : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natD
 or some `(ℓ, s) ∈ I_ch` with `ℓ = ⌊x_ch/2⌋ + 1 + v` and `s` the `k`-th sorted root. -/
 theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
     (v k : ℕ) (ω : ℕ → Bool) (o : Option (Option (ℕ × ℕ)))
-    (h : (prim.chBody P Tcz (repZ f) v k).out ω = some o) :
+    (h : (prim.chBodyAt P Tcz (repZ f) v k).out ω = some o) :
     o = none ∨ o = some none ∨ ∃ x ∈ IchF P.N P.xch f, o = some (some x) ∧
       x.1 = P.xch / 2 + 1 + v ∧ rootIdx f x.1 x.2 = k := by
-  unfold chBody at h
+  unfold chBodyAt chBody at h
   split_ifs at h with hin
   · rw [Comp.out_bind_of_out (DetCost.out_run _)] at h
     try dsimp only at h
@@ -218,10 +218,10 @@ theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
     · rw [dif_neg h2] at h
       simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
       exact Or.inr (Or.inl h.symm)
-    rw [dif_pos h2, Comp.out_bind_of_out (DetCost.out_run _)] at h
+    rw [dif_pos h2, Comp.out_bind_of_out (DetCost.out_runSpec _)] at h
     try dsimp only at h
     by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
-    · rw [if_pos (by simpa using hpr), dif_pos hpr] at h
+    · rw [dif_pos (by simpa using hpr)] at h
       have := Fact.mk hpr
       rcases prim.chPrime_out P Tcz f _ k _ o h with ⟨rfl, -⟩ | ⟨⟨hg, hdv⟩, rfl | ⟨hk, rfl⟩ |
         ⟨-, rfl⟩⟩
@@ -230,7 +230,7 @@ theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
       · exact Or.inr (Or.inr ⟨_, mem_IchF_of P.N P.xch f hf hdeg _ (by rw [hl]; omega)
           (by rw [hl]; omega) hg hdv k hk, rfl, hl, rootIdx_eq f k hk⟩)
       · exact Or.inr (Or.inl rfl)
-    · rw [if_neg (by simpa using hpr)] at h
+    · rw [dif_neg (by simpa using hpr)] at h
       simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
       exact Or.inr (Or.inl h.symm)
   · simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
@@ -280,7 +280,7 @@ theorem chBody_pair (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg :
     (hdd : f.natDegree ≤ P.d) (x : ℕ × ℕ) (hx : x ∈ IchF P.N P.xch f) (v k : ℕ)
     (hv : P.xch / 2 + 1 + v = x.1) (hkx : k = rootIdx f x.1 x.2) (ω : ℕ → Bool)
     (o : Option (Option (ℕ × ℕ)))
-    (h : (prim.chBody P Tcz (repZ f) v k).out ω = some o) :
+    (h : (prim.chBodyAt P Tcz (repZ f) v k).out ω = some o) :
     o = none ∨ o = some (some x) := by
   obtain ⟨ℓ, s⟩ := x
   have hl : (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat = ℓ := by simp only at hv; omega
@@ -294,12 +294,12 @@ theorem chBody_pair (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg :
       (czTarget (rootsF f (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat)).length := by
     rw [hidx]; exact List.idxOf_lt_length_iff.2 hsT
   have hvK : v < P.xch - P.xch / 2 := by rw [hl2] at hhi; omega
-  unfold chBody at h
+  unfold chBodyAt chBody at h
   rw [if_pos ⟨hvK, lt_of_lt_of_le hk hlen⟩, Comp.out_bind_of_out (DetCost.out_run _)] at h
   try dsimp only at h
-  rw [dif_pos hpr.two_le, Comp.out_bind_of_out (DetCost.out_run _)] at h
+  rw [dif_pos hpr.two_le, Comp.out_bind_of_out (DetCost.out_runSpec _)] at h
   try dsimp only at h
-  rw [if_pos (by simpa using hpr), dif_pos hpr] at h
+  rw [dif_pos (by simpa using hpr)] at h
   rcases prim.chPrime_out P Tcz f _ _ _ o h with ⟨-, hc⟩ | ⟨-, rfl | ⟨hk', rfl⟩ | ⟨hk', -⟩⟩
   · exact absurd ⟨hg, hdv⟩ hc
   · exact Or.inl rfl
@@ -315,9 +315,9 @@ theorem chBody_pair (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg :
 /-- **The proposal, on every coin sequence**: a timeout, a rejection, or a member of `I_ch`. -/
 theorem chProp_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
     (ω : ℕ → Bool) (o : Option (Option (ℕ × ℕ)))
-    (h : (prim.chProp P Tcz (repZ f)).out ω = some o) :
+    (h : (prim.chPropAt P Tcz (repZ f)).out ω = some o) :
     o = none ∨ o = some none ∨ ∃ x ∈ IchF P.N P.xch f, o = some (some x) := by
-  unfold chProp at h
+  unfold chPropAt chProp at h
   rw [Comp.out_bind] at h
   obtain ⟨ov, -, h⟩ := Option.bind_eq_some_iff.1 h
   rw [Comp.out_bind] at h
@@ -337,14 +337,14 @@ theorem chProp_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
 
 /-- **The capped sampler's outputs lie in `I_ch`** (on every coin sequence: a timeout or a member
 of `I_ch`). -/
-theorem chDraw_out (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
-    (ω : ℕ → Bool) (o : Option (ℕ × ℕ)) (h : (prim.chDraw P f).out ω = some o) :
+theorem chDrawAt_out (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
+    (ω : ℕ → Bool) (o : Option (ℕ × ℕ)) (h : (prim.chDrawAt P f).out ω = some o) :
     o = none ∨ ∃ x ∈ IchF P.N P.xch f, o = some x := by
-  unfold chDraw Comp.capLoop at h
+  unfold chDrawAt Comp.capLoop at h
   rw [Comp.out_bind] at h
   obtain ⟨st, hst, h⟩ := Option.bind_eq_some_iff.1 h
   simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
-  have hI := Comp.out_iterate_inv (Comp.capPass (prim.chProp P (Tcz P) (repZ f)))
+  have hI := Comp.out_iterate_inv (Comp.capPass (prim.chPropAt P (Tcz P) (repZ f)))
     (fun s => s = none ∨ s = some none ∨ ∃ x ∈ IchF P.N P.xch f, s = some (some x))
     (fun u s hs ω' s' h' => ?_) _ _ (Or.inr (Or.inl rfl)) _ _ hst
   · rcases hI with rfl | rfl | ⟨x, hx, rfl⟩
@@ -357,6 +357,13 @@ theorem chDraw_out (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDeg
     · exact prim.chProp_out P _ f hf hdeg ω' s' h'
     · simp only [Comp.capPass, Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h'
       exact Or.inr (Or.inr ⟨x, hx, h'.symm⟩)
+
+/-- The same for the draw with its bounds. -/
+theorem chDraw_out (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
+    (ω : ℕ → Bool) (o : Option (ℕ × ℕ)) (h : (prim.chDraw P f).out ω = some o) :
+    o = none ∨ ∃ x ∈ IchF P.N P.xch f, o = some x := by
+  rw [prim.out_chDraw] at h
+  exact prim.chDrawAt_out P f hf hdeg _ o h
 
 end Primitives
 
@@ -435,13 +442,13 @@ open Classical in
 ∑_k Pr[body(v, k) ∈ Q] q′) q` (a timed-out draw gives `none`). -/
 theorem outProb_chProp_le (P : Params) (Tcz : ℕ) (ft : List ℤ) (hK : 1 ≤ P.xch - P.xch / 2)
     (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel) (Q : Option (Option (ℕ × ℕ)) → Prop) :
-    (prim.chProp P Tcz ft).outProb Q ≤
+    (prim.chPropAt P Tcz ft).outProb Q ≤
       (if Q none then 1 else 0) * failProb (prim.uniformCapped (P.xch - P.xch / 2) P.Tel hK h1).1 +
         ∑ v ∈ Finset.range (P.xch - P.xch / 2),
           ((if Q none then 1 else 0) * failProb (prim.uniformCapped P.d P.Tel hd h1).1 +
-            ∑ k ∈ Finset.range P.d, (prim.chBody P Tcz ft v k).outProb Q * prim.chQk P hd h1) *
+            ∑ k ∈ Finset.range P.d, (prim.chBodyAt P Tcz ft v k).outProb Q * prim.chQk P hd h1) *
           prim.chQ P hK h1 := by
-  unfold chProp
+  unfold chPropAt chProp
   rw [prim.outProb_drawU_bind _ _ hK h1 ?hm1]
   case hm1 =>
     intro ov
@@ -450,7 +457,7 @@ theorem outProb_chProp_le (P : Params) (Tcz : ℕ) (ft : List ℤ) (hK : 1 ≤ P
     · exact Comp.meas_pure _
     · exact Comp.meas_pure _
     · exact Comp.meas_pure _
-    · exact (prim.mh_chBody P Tcz ft v k).1
+    · exact (prim.mh_chBody P Tcz ft _ _ v k).1
   refine add_le_add (mul_le_mul_left ?_ _) (Finset.sum_le_sum fun v _ => mul_le_mul_left ?_ _)
   · refine Comp.outProb_le_ind none (fun ω o h => ?_) Q
     rw [Comp.out_bind] at h
@@ -462,7 +469,7 @@ theorem outProb_chProp_le (P : Params) (Tcz : ℕ) (ft : List ℤ) (hK : 1 ≤ P
       intro ok
       rcases ok with _ | k
       · exact Comp.meas_pure _
-      · exact (prim.mh_chBody P Tcz ft v k).1
+      · exact (prim.mh_chBody P Tcz ft _ _ v k).1
     refine add_le_add (mul_le_mul_left ?_ _) le_rfl
     refine Comp.outProb_le_ind none (fun ω o h => ?_) Q
     simpa only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, eq_comm] using h
@@ -479,13 +486,13 @@ theorem sum_ind_mul_le (s : Finset ℕ) (b : ℕ) (c : ℝ≥0∞) :
 theorem chProp_accept_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
     (hdeg : 0 < f.natDegree) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel)
     (x : ℕ × ℕ) :
-    (prim.chProp P Tcz (repZ f)).outProb (· = some (some x)) ≤
+    (prim.chPropAt P Tcz (repZ f)).outProb (· = some (some x)) ≤
       prim.chQ P hK h1 * prim.chQk P hd h1 := by
   classical
   refine (prim.outProb_chProp_le P Tcz (repZ f) hK hd h1 _).trans ?_
   simp only [show ¬ ((none : Option (Option (ℕ × ℕ))) = some (some x)) from nofun, if_false,
     zero_mul, zero_add]
-  have hb : ∀ v k, (prim.chBody P Tcz (repZ f) v k).outProb (· = some (some x)) ≤
+  have hb : ∀ v k, (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some (some x)) ≤
       (if v = x.1 - (P.xch / 2 + 1) then 1 else 0) *
         (if k = rootIdx f x.1 x.2 then 1 else 0) := by
     intro v k
@@ -501,14 +508,14 @@ theorem chProp_accept_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   set q := prim.chQ P hK h1
   set q' := prim.chQk P hd h1
   calc ∑ v ∈ Finset.range (P.xch - P.xch / 2), (∑ k ∈ Finset.range P.d,
-        (prim.chBody P Tcz (repZ f) v k).outProb (· = some (some x)) * q') * q
+        (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some (some x)) * q') * q
       ≤ ∑ v ∈ Finset.range (P.xch - P.xch / 2),
           (if v = x.1 - (P.xch / 2 + 1) then 1 else 0) * (q' * q) := by
         refine Finset.sum_le_sum fun v _ => ?_
         rw [← mul_assoc]
         refine mul_le_mul_left ?_ _
         calc ∑ k ∈ Finset.range P.d,
-              (prim.chBody P Tcz (repZ f) v k).outProb (· = some (some x)) * q'
+              (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some (some x)) * q'
             ≤ ∑ k ∈ Finset.range P.d, (if v = x.1 - (P.xch / 2 + 1) then 1 else 0) *
                 ((if k = rootIdx f x.1 x.2 then 1 else 0) * q') := by
               refine Finset.sum_le_sum fun k _ => ?_
@@ -528,7 +535,7 @@ rejected; the `K d` pairs have total probability `K q · d q′ ≤ 1`. -/
 theorem chProp_reject_add_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
     (hdeg : 0 < f.natDegree) (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2)
     (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel) :
-    (prim.chProp P Tcz (repZ f)).outProb (· = some none) +
+    (prim.chPropAt P Tcz (repZ f)).outProb (· = some none) +
       (IchF P.N P.xch f).card * (prim.chQ P hK h1 * prim.chQk P hd h1) ≤ 1 := by
   classical
   set I := IchF P.N P.xch f
@@ -563,7 +570,7 @@ theorem chProp_reject_add_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic
       rw [← hidx, ← hidy]; exact hxy.2
     rw [List.idxOf_inj hsT] at e
     exact Prod.ext rfl e
-  have hb : ∀ v k, (prim.chBody P Tcz (repZ f) v k).outProb (· = some none) ≤
+  have hb : ∀ v k, (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some none) ≤
       if (v, k) ∈ S then 0 else 1 := by
     intro v k
     split_ifs with hS
@@ -579,14 +586,14 @@ theorem chProp_reject_add_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic
   simp only [show ¬ ((none : Option (Option (ℕ × ℕ))) = some none) from nofun, if_false,
     zero_mul, zero_add] at hr
   have hsum : ∑ v ∈ Finset.range (P.xch - P.xch / 2), (∑ k ∈ Finset.range P.d,
-        (prim.chBody P Tcz (repZ f) v k).outProb (· = some none) * q') * q ≤
+        (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some none) * q') * q ≤
       ∑ p ∈ A, (if p ∈ S then 0 else 1) * (q * q') := by
     rw [Finset.sum_product]
     refine Finset.sum_le_sum fun v _ => ?_
     rw [Finset.sum_mul]
     refine Finset.sum_le_sum fun k _ => ?_
-    calc (prim.chBody P Tcz (repZ f) v k).outProb (· = some none) * q' * q
-        = (prim.chBody P Tcz (repZ f) v k).outProb (· = some none) * (q * q') := by ring
+    calc (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some none) * q' * q
+        = (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = some none) * (q * q') := by ring
       _ ≤ _ := mul_le_mul_left (hb v k) _
   have hS : (I.card : ℝ≥0∞) * (q * q') = ∑ p ∈ A, (if p ∈ S then 1 else 0) * (q * q') := by
     simp only [ite_mul, one_mul, zero_mul]
@@ -603,7 +610,7 @@ theorem chProp_reject_add_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic
           show (P.d : ℝ≥0∞) * q' = _ from prim.K_mul_q _ _ hd h1]
       _ ≤ 1 * 1 := mul_le_mul' tsub_le_self tsub_le_self
       _ = 1 := one_mul 1
-  calc (prim.chProp P Tcz (repZ f)).outProb (· = some none) + I.card * (q * q')
+  calc (prim.chPropAt P Tcz (repZ f)).outProb (· = some none) + I.card * (q * q')
       ≤ ∑ p ∈ A, (if p ∈ S then 0 else 1) * (q * q') +
           ∑ p ∈ A, (if p ∈ S then 1 else 0) * (q * q') := by
         rw [← hS]; exact add_le_add (hr.trans hsum) le_rfl
@@ -620,10 +627,11 @@ theorem chDraw_some_le (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.na
     (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel)
     (x : ℕ × ℕ) (hx : x ∈ IchF P.N P.xch f) :
     (prim.chDraw P f).outProb (· = some x) ≤ ((IchF P.N P.xch f).card : ℝ≥0∞)⁻¹ := by
-  have hm := prim.meas_chProp P (Tcz P) (repZ f)
-  unfold chDraw
+  have hm := prim.meas_chPropAt P (Tcz P) (repZ f)
+  rw [prim.outProb_chDraw]
+  unfold chDrawAt
   rw [Comp.capLoop_some _ hm]
-  set r := (prim.chProp P (Tcz P) (repZ f)).outProb (· = some none)
+  set r := (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some none)
   set c := prim.chQ P hK h1 * prim.chQk P hd h1
   have ha := prim.chProp_accept_le P (Tcz P) f hf hdeg hK hd h1 x
   have hrc := prim.chProp_reject_add_le P (Tcz P) f hf hdeg hdd hK hd h1
@@ -635,7 +643,7 @@ theorem chDraw_some_le (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.na
     (ENNReal.sum_le_tsum _).trans_eq (ENNReal.tsum_geometric r)
   have h1r : ((IchF P.N P.xch f).card : ℝ≥0∞) * c ≤ 1 - r :=
     ENNReal.le_sub_of_add_le_left (ne_top_of_le_ne_top ENNReal.one_ne_top prob_le_one) hrc
-  calc (prim.chProp P (Tcz P) (repZ f)).outProb (· = some (some x)) *
+  calc (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some (some x)) *
         ∑ k ∈ Finset.range (Tout P), r ^ k
       ≤ c * (((IchF P.N P.xch f).card : ℝ≥0∞) * c)⁻¹ :=
         mul_le_mul' ha (hgeo.trans (ENNReal.inv_le_inv.2 h1r))
@@ -787,22 +795,22 @@ draws in range; `ℓ > ⌊x_ch/2⌋ ≥ 9`). -/
 theorem chBody_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
     (hdd : f.natDegree ≤ P.d) (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) (v k : ℕ)
     (hin : v < P.xch - P.xch / 2 ∧ k < P.d) :
-    (prim.chBody P Tcz (repZ f) v k).outProb (· = none) ≤ czB P.d Tcz P.Tel := by
+    (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = none) ≤ czB P.d Tcz P.Tel := by
   classical
-  unfold chBody
+  unfold chBodyAt chBody
   rw [if_pos hin]
   refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
   try dsimp only
   have hl : (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat = P.xch / 2 + 1 + v := by omega
   by_cases h2 : 2 ≤ (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat
   · rw [dif_pos h2]
-    refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
+    refine (Comp.outProb_bind_det_le (DetCost.out_runSpec _) _ _).trans ?_
     beta_reduce
     by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
-    · rw [if_pos (by simpa using hpr), dif_pos hpr]
+    · rw [dif_pos (by simpa using hpr)]
       have := Fact.mk hpr
       exact prim.chPrime_none_le P Tcz f hf hdd _ (by rw [hl]; omega) hT k
-    · rw [if_neg (by simpa using hpr), Comp.outProb_pure]
+    · rw [dif_neg (by simpa using hpr), Comp.outProb_pure]
       simp
   · rw [dif_neg h2, Comp.outProb_pure]
     simp
@@ -812,7 +820,7 @@ one of the two elementary draws (`< 2^{−T_el}` each, §2.1) or the Cantor–Za
 theorem chProp_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
     (hdd : f.natDegree ≤ P.d) (hK : 1 ≤ P.xch - P.xch / 2) (hd : 1 ≤ P.d) (h1 : 1 ≤ P.Tel)
     (h9 : 9 ≤ P.xch / 2) (hT : 2 ≤ P.Tel) :
-    (prim.chProp P Tcz (repZ f)).outProb (· = none) ≤
+    (prim.chPropAt P Tcz (repZ f)).outProb (· = none) ≤
       2 * (2⁻¹ : ℝ≥0∞) ^ P.Tel + czB P.d Tcz P.Tel := by
   classical
   refine (prim.outProb_chProp_le P Tcz (repZ f) hK hd h1 _).trans ?_
@@ -823,10 +831,10 @@ theorem chProp_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   have hfK : fK ≤ 2⁻¹ ^ P.Tel := (prim.uniformCapped _ _ hK h1).2.2.1.le
   have hfD : fD ≤ 2⁻¹ ^ P.Tel := (prim.uniformCapped _ _ hd h1).2.2.1.le
   have hin : ∀ v ∈ Finset.range (P.xch - P.xch / 2), ∑ k ∈ Finset.range P.d,
-      (prim.chBody P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1 ≤ B := by
+      (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1 ≤ B := by
     intro v hv
     calc ∑ k ∈ Finset.range P.d,
-          (prim.chBody P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1
+          (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1
         ≤ ∑ _k ∈ Finset.range P.d, B * prim.chQk P hd h1 :=
           Finset.sum_le_sum fun k hk => mul_le_mul_left (prim.chBody_none_le P Tcz f hf hdd h9
             hT v k ⟨Finset.mem_range.1 hv, Finset.mem_range.1 hk⟩) _
@@ -836,7 +844,7 @@ theorem chProp_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
       _ ≤ B * 1 := mul_le_mul_right tsub_le_self _
       _ = B := mul_one B
   calc fK + ∑ v ∈ Finset.range (P.xch - P.xch / 2), (fD + ∑ k ∈ Finset.range P.d,
-        (prim.chBody P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1) *
+        (prim.chBodyAt P Tcz (repZ f) v k).outProb (· = none) * prim.chQk P hd h1) *
           prim.chQ P hK h1
       ≤ fK + ∑ _v ∈ Finset.range (P.xch - P.xch / 2), (fD + B) * prim.chQ P hK h1 := by
         gcongr with v hv
@@ -857,8 +865,9 @@ theorem chDraw_none_le (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.na
     (prim.chDraw P f).outProb (· = none) ≤
       Tout P * (2 * (2⁻¹ : ℝ≥0∞) ^ P.Tel + czB P.d (Tcz P) P.Tel) +
         (1 - (IchF P.N P.xch f).card * (prim.chQ P hK h1 * prim.chQk P hd h1)) ^ Tout P := by
-  unfold chDraw
-  refine (Comp.capLoop_none_le _ (prim.meas_chProp _ _ _)).trans ?_
+  rw [prim.outProb_chDraw]
+  unfold chDrawAt
+  refine (Comp.capLoop_none_le _ (prim.meas_chPropAt _ _ _)).trans ?_
   gcongr
   · exact prim.chProp_none_le P (Tcz P) f hf hdd hK hd h1 h9 hT
   · refine ENNReal.le_sub_of_add_le_right (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
@@ -895,13 +904,14 @@ theorem chDraw_none_real (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.
         (1 - (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d)) ^ Tout P ∧
       (IchF P.N P.xch f).card / (4 * ((P.xch - P.xch / 2 : ℕ) : ℝ) * P.d) ≤ 1 := by
   have h1 : 1 ≤ P.Tel := by omega
-  have hm := prim.meas_chProp P (Tcz P) (repZ f)
-  set t := (prim.chProp P (Tcz P) (repZ f)).outProb (· = none)
-  set r := (prim.chProp P (Tcz P) (repZ f)).outProb (· = some none)
+  have hm := prim.meas_chPropAt P (Tcz P) (repZ f)
+  set t := (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = none)
+  set r := (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some none)
   set q := prim.chQ P hK h1
   set q' := prim.chQk P hd h1
   have hF : ((prim.chDraw P f).outProb (· = none)).toReal ≤
       Tout P * t.toReal + r.toReal ^ Tout P := by
+    rw [prim.outProb_chDraw]
     have h := Comp.capLoop_none_le (Tout P) hm
     have h' := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top
       (ENNReal.natCast_ne_top _) (Comp.outProb_ne_top _ _),

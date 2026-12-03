@@ -99,7 +99,7 @@ theorem step45HypAll_of {D : SetupData P} (h : SetupOKAll P D) {zs : List ℕ}
     {acc : List (ℕ × Acc)} (h3 : Step3OutAll D (.ok (zs, acc))) : Step45HypAll D zs acc := by
   obtain ⟨ha, -, hrec, -, -, hz⟩ := h3.2 zs acc rfl
   refine ⟨⟨h.g_range.2.2.1, h.g_range.2.2.2⟩, h.coeff_le, fun ι => ?_, ha.le, ?_,
-    fun x hx => ?_, hz⟩
+    congrArg Prod.fst h.lists, fun x hx => ?_, hz⟩
   · rw [(PolyCtx.ftil_map_three D.1.C (D.1.X.vec ι)).trans (D.1.C.fX_map_three (D.1.X.vec ι))]
     exact h.h0.2.1
   · rw [h.caps]; exact h.Rtot_le
@@ -113,7 +113,8 @@ theorem step45HypAll_of {D : SetupData P} (h : SetupOKAll P D) {zs : List ℕ}
 theorem step45Hyp_of {D : SetupData P} (h : SetupOK P D) {zs : List ℕ}
     {acc : List (ℕ × Acc)} (h3 : Step3Out D (.ok (zs, acc))) : Step45Hyp D zs acc := by
   obtain ⟨ha, -, hrec, -, -, -⟩ := h3.1.2 zs acc rfl
-  refine ⟨h.hyp, h.lnbt .one, h.lnbt .two, ha.le, ?_, fun x hx => ⟨(hrec x hx).2.2.2.2.2.1,
+  refine ⟨h.hyp, h.lnbt .one, h.lnbt .two, ha.le, ?_, congrArg Prod.fst h.all.lists,
+    fun x hx => ⟨(hrec x hx).2.2.2.2.2.1,
     fun y hy => h3.2 zs acc rfl x hx y hy⟩⟩
   rw [h.all.caps]; exact h.all.Rtot_le
 

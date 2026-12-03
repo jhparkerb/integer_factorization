@@ -661,15 +661,20 @@ coordinate draws `u_i` uniform on `{0, …, 2K_i}` are the §2.1 capped uniform 
 `⌈10(L̂₁+1)²⌉`; a timeout is `none`); the rest of the proposal is `boxPtC`, within the stated
 per-proposal cost. -/
 noncomputable def boxPropC [StatedStepCosts prim.C] (E : ℤ)
-    (bd : BoxData) : Comp (Option (Option (ℤ × ℤ))) :=
-  prim.drawU (2 * bd.2.1.toNat + 1) X.C.P.Tel >>=ᶜ fun o₁ => match o₁ with
+    (bd : BoxData) (k₁ k₂ : ℕ) : Comp (Option (Option (ℤ × ℤ))) :=
+  prim.drawU k₁ X.C.P.Tel >>=ᶜ fun o₁ => match o₁ with
   | none => Comp.pure none
-  | some u₁ => prim.drawU (2 * bd.2.2.toNat + 1) X.C.P.Tel >>=ᶜ fun o₂ => match o₂ with
+  | some u₁ => prim.drawU k₂ X.C.P.Tel >>=ᶜ fun o₂ => match o₂ with
     | none => Comp.pure none
     | some u₂ => X.boxPtC prim E bd u₁ u₂
 
+/-- The proposal at the draw bounds `2K_i + 1` that `boxDrawC` computes. -/
+noncomputable abbrev boxPropAt [StatedStepCosts prim.C] (E : ℤ)
+    (bd : BoxData) : Comp (Option (Option (ℤ × ℤ))) :=
+  X.boxPropC prim E bd (2 * bd.2.1.toNat + 1) (2 * bd.2.2.toNat + 1)
+
 theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
-    (bd : BoxData) : (X.boxPropC prim E bd).Ok := by
+    (bd : BoxData) (k₁ k₂ : ℕ) : (X.boxPropC prim E bd k₁ k₂).Ok := by
   unfold boxPropC
   refine Comp.ok_bind (prim.ok_drawU _ _) fun o₁ => ?_
   rcases o₁ with _ | u₁
@@ -679,15 +684,45 @@ theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
     · exact Comp.ok_pure _
     · exact X.ok_boxPtC prim _ _ _ _
 
+/-- The draw bound `2K + 1` (`K ≥ 0` read as a natural number) by two §2.1 operations, `mul` and
+`add`; the paper states no cost for it, so it is charged at §2.1 cost. -/
+noncomputable def boxBoundC (K : ℤ) : Comp ℕ :=
+  (prim.mul 2 (K.toNat : ℤ)).run >>=ᶜ fun t => (prim.add t 1).run >>=ᶜ fun k => Comp.pure k.toNat
+
+theorem ok_boxBoundC (K : ℤ) : (boxBoundC prim K).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_pure _
+
+theorem out_boxBoundC (K : ℤ) (ω : ℕ → Bool) :
+    (boxBoundC prim K).out ω = some (2 * K.toNat + 1) := by
+  simp only [boxBoundC, Comp.out_bind, DetCost.out_run, Option.bind_some]
+  have : ((2 : ℤ) * (K.toNat : ℤ) + 1).toNat = 2 * K.toNat + 1 := by omega
+  rw [this]; rfl
+
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals; output
-`FAIL` if exceeded", PDF p. 38): `none` on timeout. -/
+`FAIL` if exceeded", PDF p. 38): `none` on timeout. The two draw bounds `2K_i + 1` are computed
+once (`boxBoundC`), before the capped loop of proposals. -/
 noncomputable def boxDrawC [StatedStepCosts prim.C] (E : ℤ)
     (bd : BoxData) : Comp (Option (ℤ × ℤ)) :=
-  Comp.capLoop X.C.P.Tbox (X.boxPropC prim E bd)
+  boxBoundC prim bd.2.1 >>=ᶜ fun k₁ => boxBoundC prim bd.2.2 >>=ᶜ fun k₂ =>
+    Comp.capLoop X.C.P.Tbox (X.boxPropC prim E bd k₁ k₂)
 
 theorem ok_boxDrawC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).Ok :=
-  ⟨Comp.meas_capLoop (X.ok_boxPropC prim E bd).1 _,
-    Comp.returns_capLoop (X.ok_boxPropC prim E bd).2 _⟩
+  Comp.ok_bind (ok_boxBoundC prim _) fun _ => Comp.ok_bind (ok_boxBoundC prim _) fun _ =>
+    ⟨Comp.meas_capLoop (X.ok_boxPropC prim E bd _ _).1 _,
+      Comp.returns_capLoop (X.ok_boxPropC prim E bd _ _).2 _⟩
+
+/-- The bounds are deterministic: the draw's law is the capped loop's on the bounds `2K_i + 1`. -/
+theorem outProb_boxDrawC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
+    (Q : Option (ℤ × ℤ) → Prop) :
+    (X.boxDrawC prim E bd).outProb Q =
+      (Comp.capLoop X.C.P.Tbox (X.boxPropAt prim E bd)).outProb Q := by
+  unfold boxDrawC
+  rw [Comp.outProb_det_bind (ok_boxBoundC prim _).1 (out_boxBoundC prim _)
+    (fun _ => Comp.meas_bind (ok_boxBoundC prim _).1 fun _ =>
+      Comp.meas_capLoop (X.ok_boxPropC prim E bd _ _).1 _),
+    Comp.outProb_det_bind (ok_boxBoundC prim _).1 (out_boxBoundC prim _)
+    (fun _ => Comp.meas_capLoop (X.ok_boxPropC prim E bd _ _).1 _)]
 
 /-! #### Checks read from a prime factorization (uncharged comparisons) -/
 

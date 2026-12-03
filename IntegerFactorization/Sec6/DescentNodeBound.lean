@@ -5,8 +5,8 @@ import IntegerFactorization.Sec6.Descent
 
 Lemma 4.6(1): every execution of `DescentTree(q₀)` visits at most `(log₂ N)^{⌈J/2⌉+1} ≤
 exp((ln ln N)²)` nodes. This file states the bound `Params.descentNodes` and its numeric half
-`descentNodes_le_exp`, which Sec6/DescentCostBound.lean uses; the count for the capped tree is
-`TreeOK`/`TreeOKAll`.
+`descentNodes_le_exp`, which Sec6/DescentCostBound.lean uses; Lemma 4.6(1) for the capped tree
+is `DescCtx.lemma_4_6_1` (Sec6/Lemma461.lean).
 -/
 
 namespace IntegerFactorization

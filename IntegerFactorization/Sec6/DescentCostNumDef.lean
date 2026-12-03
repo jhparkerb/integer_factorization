@@ -49,9 +49,10 @@ theorem DescHyp.all {X : DescCtx} (h : X.DescHyp) (hG : 2 * X.C.P.G ≤ X.C.N) :
     fun ι => ?_⟩
   cases ι; exacts [hc₁, hc₂]
 
-/-- The size estimates of the proof of Lemma 4.6(1) (PDF p. 40) used only for the **expected
-time** (the `Factor` calls on `[2, N^{1/10}]`, Step 4, PDF p. 49): they need the polynomials'
-coefficient box `c̃ ∈ B̃`, which holds almost surely. -/
+/-- The size estimates of the proof of Lemma 4.6(1) (PDF p. 40), used only for its range clause
+(every integer passed to `Factor` lies in `[2, N^{1/10}]`, `lemma_4_6_1`), which the expected
+time uses (Step 4, PDF p. 49): they need the polynomials' coefficient box `c̃ ∈ B̃`, which holds
+almost surely. -/
 structure Tenth (X : DescCtx) : Prop where
   /-- `1 ≤ f_ι(a) ≤ … ≤ N^{1/10}` (PDF p. 40). -/
   f_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
