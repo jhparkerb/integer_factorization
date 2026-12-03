@@ -139,9 +139,10 @@ ceiling of a transcendental number is computable, but no polylogarithmic bound o
 known in general (it depends on how close the number is to an integer), so the charges priced
 values that the paper's algorithm does not compute and that are not known to be computable at
 that price. The paper's algorithm returns some value in each window, which is all the proofs
-use. The same class appears outside Lemma 2.8 at `sTil` (Sec6/RadiusDraw.lean), the exact
-nearest rounding of `Ŝ(a)/Ẑ₁` inside the `radiusSearch` charge (the paper rounds the value
-"evaluated to error `2^{−5P}`", p. 30).
+use. The same class appeared outside Lemma 2.8 at `sTil` (Sec6/RadiusDraw.lean), the exact
+nearest rounding of `Ŝ(a)/Ẑ₁` (the paper rounds the value "evaluated to error `2^{−5P}`",
+p. 30); that one is fixed: `sTil` is computed in fixed point by `radiusSearchC`
+(`docs/DEVIATIONS.md` (q)).
 
 Fixed so far:
 - `e_{H₀}(p)` (field `eH0`, removed). Its value `Params.eH0` was already exact integer arithmetic;
@@ -154,8 +155,14 @@ Fixed so far:
   (Params/FixedPoint.lean, `docs/DEVIATIONS.md` (d), (s)). `Params.ofN_spec` is proved from
   their error analysis (`lnDy_err`, `expDy_err`, `rootDy_err`, …).
 
-Open: the charges `params`, `smoothnessBound`, `eqTtry`, `tuned` (and `sTil` within
-`radiusSearch`). Their values are now computable functions on integers and rationals; what
-remains is to write them as computations from the §2.1 primitives, prove their
-`(ln N)^{O(1)}` cost, and remove the four `StatedStepCosts` fields.
+- The two series. `Primitives.expSumC` and `Primitives.atanhSumC` (Sec6/FixedPointComp.lean)
+  compute `FixedPoint.expSum` and `FixedPoint.atanhSum` by §2.1 `pow2C`, `mul`, `divmod`, `add`
+  (`detB_expSumC`, `detB_atanhSumC`: time `O((W + n) E²)`, space `O(E)` for operands below
+  `2^E`). Nothing consumes them yet.
+
+Open: the charges `params`, `smoothnessBound`, `eqTtry`, `tuned`. Their values are now
+computable functions on integers and rationals; what remains is to write the rest of the
+fixed-point routines (`lnFix`, `roundDy`, `expDy`, `rootDy`, `sqrtDy`) and the records built
+from them as computations from the §2.1 primitives, prove their `(ln N)^{O(1)}` cost, and
+remove the four `StatedStepCosts` fields.
 
