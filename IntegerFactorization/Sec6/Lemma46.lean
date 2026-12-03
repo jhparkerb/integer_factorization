@@ -6,8 +6,8 @@ import IntegerFactorization.Sec6.TreeRoot
 The hypothesis `PolyCtx.SamplerLaw` on the law of `c̃`, the passage from a law obeying it to
 `P_Lap` (`expect_expect_le_E2_of_samplerLaw`), the numerics of the descent-readiness bound
 (`descentReady_numeric`) and the Markov step terms. Lemma 4.6(2) is `lemma_4_6_2C_palg`
-(Sec6/Lemma46C.lean); the cost part Lemma 4.6(1) is a statement about the capped tree over `Comp`
-(`Sec6/DescentCostC.lean`).
+(Sec6/Lemma46C.lean); Lemma 4.6(1) is `DescCtx.lemma_4_6_1` (Sec6/Lemma461.lean), about the
+capped tree over `Comp`.
 -/
 
 namespace IntegerFactorization

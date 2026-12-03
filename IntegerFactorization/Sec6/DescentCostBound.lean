@@ -260,9 +260,7 @@ theorem desc_numeric (C : ℕ) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     ((X.descK (Tmax X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
     ((X.descN * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 ∧
     (((4 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) + 10) *
-      Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 ∧
-    ((Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) : ℕ) : ℝ) ≤
-      exp (log (log (X.C.N : ℝ)) ^ 2) := by
+      Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 := by
   obtain ⟨N₀, h₀⟩ := descentNodes_le_exp
   set KC : ℕ := (C + 7) * ((C + 3) * 17) ^ 2 with hKC
   have hKC0 : (0 : ℝ) ≤ KC := Nat.cast_nonneg _
@@ -287,7 +285,7 @@ theorem desc_numeric (C : ℕ) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     fun hab => L13_mono_of_nonneg hΛ hab
   have hVr : (Vu C ℓ : ℝ) ≤ KC * (ℓ : ℝ) ^ (C + 4) := by exact_mod_cast hV
   have hVn : 0 ≤ (Vu C ℓ : ℝ) := Nat.cast_nonneg _
-  refine ⟨?_, ?_, ?_, ?_, hZ⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · have hn := Nat.mul_le_mul (descA_le hX Tm) hV
     refine (hmono (show (2.05 + 0.02 : ℝ) ≤ 2.1 by norm_num)).trans' (f1 _ _ _ (Nat.cast_nonneg _)
       hT hZ0 hZ ?_)

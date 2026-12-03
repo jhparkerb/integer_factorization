@@ -244,11 +244,34 @@ theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List H
 
 /-! ### `FactorPos` and one ancestor check -/
 
-/-- **`FactorPos(m)`** (PDF p. 38) for `1 ≤ m ≤ ⌊½√N⌋`, `m ≤ N^{1/10}`: one `Factor` call
-(expected time `≤ S₂`, space `≤ T`), returning `facList m` (zero error). -/
-theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {S₁ : ℝ≥0∞}
-    (hfac : FacB fac N S₁ S₂ T) {m : ℤ} (h1 : 1 ≤ m)
-    (h2 : S₂ = ⊤ ∨ (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10))
+/-- What the count of `DescentTree` uses about the recursive `Factor` on a range of arguments
+(the predicate Rg): on every argument `m` in the range, `Factor(m)` is measurable and returns a
+value on every coin sequence, returns `facList m` (zero error), has expected time `≤ S₂` and
+worst-case space `≤ T`. Nothing is assumed about `Factor` off the range. -/
+structure FacOn (fac : ℕ → Comp (List (ℕ × ℕ))) (Rg : ℕ → Prop) (S₂ : ℝ≥0∞) (T : ℕ∞) :
+    Prop where
+  ok : ∀ m, Rg m → (fac m).Ok
+  out : ∀ m, Rg m → (fac m).AllOut (· = facList m)
+  time : ∀ m, Rg m → (fac m).expTime ≤ S₂
+  space : ∀ m, Rg m → (fac m).worstSpace ≤ T
+
+/-- The range on which `FacOn` is assumed (the predicate Rg) covers every argument the count
+meets: either all of `[2, ½√N]` (the range checks of Definition 4.5 put every argument there), or
+all of `[2, N^{1/10}]` together with the proposition P that puts the argument below `N^{1/10}`
+(the size estimates `Tenth` of the proof of Lemma 4.6(1)). -/
+def RgOK (N : ℕ) (Rg : ℕ → Prop) (P : Prop) : Prop :=
+  (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ √(N : ℝ) / 2 → Rg m) ∨
+    (P ∧ ∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) → Rg m)
+
+theorem RgOK.mono {N : ℕ} {Rg : ℕ → Prop} {P P' : Prop} (h : RgOK N Rg P) (f : P → P') :
+    RgOK N Rg P' := h.imp id fun h => ⟨f h.1, h.2⟩
+
+/-- **`FactorPos(m)`** (PDF p. 38) for `1 ≤ m ≤ ⌊½√N⌋`, the argument in the range of `FacOn`
+(`RgOK`): one `Factor` call (expected time `≤ S₂`, space `≤ T`), returning `facList m` (zero
+error). -/
+theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {Rg : ℕ → Prop}
+    (hfac : FacOn fac Rg S₂ T) {m : ℤ} (h1 : 1 ≤ m)
+    (h2 : RgOK N Rg ((m : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10)))
     (h3 : m ≤ ((Nat.sqrt N / 2 : ℕ) : ℤ)) :
     (factorPosC fac m).Cst V S₂ T 0 1 0 (· = facList m.toNat) := by
   unfold factorPosC
@@ -264,12 +287,12 @@ theorem cst_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} {S₁ 
       have e3 : (Nat.sqrt N : ℝ) ≤ √(N : ℝ) := Real.nat_sqrt_le_real_sqrt
       calc ((m.toNat : ℕ) : ℝ) ≤ ((Nat.sqrt N / 2 : ℕ) : ℝ) := by exact_mod_cast e1
         _ ≤ _ := by linarith
-    have ht : (fac m.toNat).expTime ≤ S₂ := by
-      rcases h2 with h2 | h2
-      · rw [h2]; exact le_top
-      · exact hfac.time₂ _ hm2 (by rw [hmR]; exact h2)
-    exact (cst_fac (hfac.ok _) ht
-      (hfac.space _ hm2 hsq) (hfac.out _ hm2 hsq)).mono (by simp) le_rfl le_rfl fun _ h => h
+    have hR : Rg m.toNat := by
+      rcases h2 with h2 | ⟨h10, h2⟩
+      · exact h2 _ hm2 hsq
+      · exact h2 _ hm2 (by rw [hmR]; exact h10)
+    exact (cst_fac (hfac.ok _ hR) (hfac.time _ hR)
+      (hfac.space _ hR) (hfac.out _ hR)).mono (by simp) le_rfl le_rfl fun _ h => h
 
 /-- A factorization `facList m`, `1 ≤ m ≤ N`, fits in one unit. -/
 theorem Sz.bits_facList (hS : X.Sz prim B V) {m : ℕ} (hm1 : 1 ≤ m) (hmN : m ≤ X.C.N) :
@@ -298,8 +321,9 @@ products `a*_t E_q` and `M_wed Δ_t` (two `mul`) compared, `Δ′_t = Δ_t/q^{v_
 N^{1/10}`, PDF p. 40) and the checks from its factorization. -/
 theorem cst_ancCheckC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     {fac : ℕ → Comp (List (ℕ × ℕ))}
-    {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
-    (E : ℤ) (hE : 0 ≤ E ∧ E ≤ X.C.P.Q0) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
+    {Rg : ℕ → Prop} (hfac : FacOn fac Rg S₂ T) (hT : RgOK X.C.N Rg X.Tenth) {q : ℕ}
+    (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (E : ℤ) (hE : 0 ≤ E ∧ E ≤ X.C.P.Q0) (H : List HEntry)
+    (w : ℤ × ℤ) (e : HEntry)
     (hw : 0 ≤ w.1 ∧ w.1 ≤ X.C.P.Q0 ∧ 0 ≤ w.2 ∧ w.2 ≤ X.C.P.Q0)
     (he : 0 ≤ e.1.1 ∧ e.1.1 ≤ X.C.P.Q0 ∧ 0 ≤ e.1.2 ∧ e.1.2 ≤ X.C.P.Q0)
     (hey : e.2.1.natAbs ≤ X.C.N ^ 2 ∧ e.2.2.natAbs ≤ X.C.N ^ 2)
@@ -369,7 +393,7 @@ theorem cst_ancCheckC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       have := abs_nonneg D; omega
     calc (Δ' : ℝ) ≤ ((X.C.P.Q0 * X.C.P.Q0 : ℕ) : ℝ) := by exact_mod_cast this
       _ ≤ _ := hX.Q0sq
-  have hfp := cst_factorPosC (V := V) hfac hΔ1 (Or.inr hΔ10) (by
+  have hfp := cst_factorPosC (V := V) hfac hΔ1 (hT.mono fun _ => hΔ10) (by
     show Δ' ≤ ((Nat.sqrt X.C.P.N / 2 : ℕ) : ℤ)
     have := hr'.2; unfold Params.sqrtHalf at this; omega)
   have hΔN : Δ'.toNat ≤ X.C.N := by
@@ -547,13 +571,13 @@ noncomputable def nodeTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   else Comp.pure .skip
 
 theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} {Rg : ℕ → Prop} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
     (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
       Co = X.fs ι.other w ∧ C = X.fs ι w / q)
     (hr1' : 1 ≤ C ∧ C ≤ (X.C.P.sqrtHalf : ℤ)) (hr2' : 1 ≤ Co ∧ Co ≤ (X.C.P.sqrtHalf : ℤ))
-    (hC1 : S₂ = ⊤ ∨ (C : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
-    (hC2 : S₂ = ⊤ ∨ (Co : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10))
+    (hC1 : RgOK X.C.N Rg ((C : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)))
+    (hC2 : RgOK X.C.N Rg ((Co : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)))
     (t₁ t₂ : ℕ × ℕ) (hy₁ : 2 ^ 100 ≤ t₁.2) (hy₂ : 2 ^ 100 ≤ t₂.2) (hu₁ : 10 ≤ t₁.1)
     (hu₂ : 10 ≤ t₂.1) (hu₁L : t₁.1 ≤ lg X.C.N) (hu₂L : t₂.1 ≤ lg X.C.N) :
     (X.nodeCoinC prim fac w fι Co C t₁ t₂).Cst V S₂ T 5 2 10
@@ -644,8 +668,8 @@ theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 
 theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
     (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) :
     (X.nodeTailC prim fac (X.C.P.sqrtHalf : ℤ) ι j q w).Cst V S₂ T (9 * X.C.d + 9) 2 25
@@ -753,12 +777,12 @@ theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     have e := Int.ediv_mul_le (X.fs ι w) (show (q : ℤ) ≠ 0 by omega)
     have : X.fs ι w / q ≤ 0 := by nlinarith
     omega
-  have hC1 : S₂ = ⊤ ∨ (((X.fs ι w / q : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hT.imp id fun hT => by
+  have hC1 : RgOK X.C.N Rg ((((X.fs ι w / q : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)) :=
+    hT.mono fun hT => by
       have e1 : X.fs ι w / q ≤ X.fs ι w := Int.ediv_le_self _ hfpos.le
       exact (Int.cast_le.2 e1).trans (hT.f_le q hq hqQ w hwB ι)
-  have hC2 : S₂ = ⊤ ∨ (((X.fs ι.other w : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hT.imp id fun hT => hT.f_le q hq hqQ w hwB ι.other
+  have hC2 : RgOK X.C.N Rg ((((X.fs ι.other w : ℤ)) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)) :=
+    hT.mono fun hT => hT.f_le q hq hqQ w hwB ι.other
   exact (X.cst_nodeCoinC hS hX ⟨⟨hg₀, hg₁⟩, hC, hc⟩ hfac ι hq hqQ w _ _ _
     ⟨⟨t1, t2, t3, t4⟩, hg1, rfl, rfl, rfl⟩ hr1' hr2' hC1 hC2 t₁ t₂ hy₁ hy₂ hu₁ hu₂ hu₁L
     hu₂L).mono (by omega) (by omega) (by omega) fun _ h => h
@@ -769,8 +793,8 @@ calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `
 `r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
 theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T) (ι : Side)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (H : List HEntry) (hH : X.HOK H) :
@@ -853,7 +877,7 @@ theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
   have hHN : ∀ e' ∈ H, e'.1.1.natAbs ≤ X.C.N ∧ e'.1.2.natAbs ≤ X.C.N := fun e' he' => by
     obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e' he'; constructor <;> omega
   have hall := cst_allC (V := V) (S₂ := S₂) (T := T) hV1 H fun e he =>
-    X.cst_ancCheckC hS hX hfac hq hqQ (X.C.P.Efun q) ⟨by omega, by omega⟩ H w e
+    X.cst_ancCheckC hS hX hfac hT hq hqQ (X.C.P.Efun q) ⟨by omega, by omega⟩ H w e
       ⟨w1, w2, by omega, w4⟩
       (hH e he).1 (hH e he).2 hHN
   refine hall.bind_sub (m := 1) (fun _ _ => by show 1 ≤ 1 * V; omega) (fun anc _ => ?_)
@@ -970,8 +994,8 @@ theorem cst_rootCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (q : ℕ) (w
     exact hpay
 
 theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
     (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) (x : ℤ)
     (hx : x = w.1 * X.C.g₁ - w.2 * X.C.g₀) (hxN : x.natAbs ≤ X.C.N ^ 3) :
@@ -1049,10 +1073,10 @@ theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   have hr2' := of_decide_eq_true hr2
   have hr3' := of_decide_eq_true hr3
   -- the two `FactorPos` calls
-  have hC1 : S₂ = ⊤ ∨ ((x / q : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hT.imp id fun hT => by rw [hx]; exact hT.nrat_le q hq hqQ w hwB
-  have hC2 : S₂ = ⊤ ∨ ((X.fs .one w : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10) :=
-    hT.imp id fun hT => hT.f_le q hq hqQ w hwB .one
+  have hC1 : RgOK X.C.N Rg (((x / q : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)) :=
+    hT.mono fun hT => by rw [hx]; exact hT.nrat_le q hq hqQ w hwB
+  have hC2 : RgOK X.C.N Rg (((X.fs .one w : ℤ) : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)) :=
+    hT.mono fun hT => hT.f_le q hq hqQ w hwB .one
   have hsq : ∀ m : ℤ, m ≤ (X.C.P.sqrtHalf : ℤ) → m ≤ ((Nat.sqrt X.C.N / 2 : ℕ) : ℤ) :=
     fun m hm => by unfold Params.sqrtHalf at hm; exact hm
   have hfS := cst_factorPosC (V := V) hfac hr1'.1 hC1 (hsq _ hr1'.2)
@@ -1102,8 +1126,8 @@ units), `9d + 20` further units, and the two `FactorPos` calls on `n_rat, n_alg 
 (PDF p. 40). -/
 theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypAll)
-    (hT : S₂ = ⊤ ∨ X.Tenth)
-    {fac : ℕ → Comp (List (ℕ × ℕ))} {S₁ : ℝ≥0∞} (hfac : FacB fac X.C.N S₁ S₂ T)
+    {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
+    {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {bd : BoxData}
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) :
     (X.rootTrialC prim fac (X.C.P.sqrtHalf : ℤ) q (X.C.P.Efun q) bd).Cst V S₂ T
