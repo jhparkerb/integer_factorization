@@ -136,10 +136,68 @@ theorem mem_facList_exp_lt {m N : ℕ} (hm : 1 ≤ m) (hmN : m ≤ N) {pe : ℕ 
     _ ≤ pe.1 ^ pe.2 := Nat.pow_le_pow_right hp.pos he
     _ ≤ N := hpe.trans hmN
 
+/-! ### `e_{H₀}(p)` -/
+
+/-- **`e_{H₀}(p)` by multiplication** (`eH0C`): at most `lg N` passes of one §2.1 `mul` each on
+operands `≤ N`, for `p ≤ N` and `H₀ ≤ N`. -/
+theorem cst_eH0C (hS : X.Sz prim B V) {p : ℕ} (hpN : p ≤ X.C.N) (hH0 : X.C.P.H0 ≤ X.C.N) :
+    (X.eH0C prim p).Cst V S₂ T (lg X.C.N) 0 2 (· = X.C.P.eH0 p) := by
+  have h := hS.unit
+  have hsp := h.space
+  refine Cst.of_allOut (Comp.allOut_of_out (X.out_eH0C prim p)) ?_
+  unfold eH0C
+  split
+  · exact cst_pure_any trivial
+  · next hp =>
+    push Not at hp
+    have hN1 : 1 ≤ X.C.N := by omega
+    have hlt : ∀ {x : ℕ}, x ≤ X.C.N → x < 2 ^ B := fun hx =>
+      hS.lt_of_le_pow (k := 1) (by simpa using hx) (by have := one_le_lg X.C.N; omega)
+    set I : ℕ × ℤ × Bool → Prop := fun s =>
+      1 ≤ s.2.1 ∧ s.2.1 ≤ (max 1 X.C.P.H0 : ℕ) ∧ (s.1 : ℤ) < s.2.1 with hI
+    have hxN : ∀ s, I s → s.2.1.natAbs ≤ X.C.N := fun s hs => by
+      obtain ⟨h1, h2, -⟩ := hs
+      have : (max 1 X.C.P.H0 : ℕ) ≤ X.C.N := max_le hN1 hH0
+      omega
+    have hb : ∀ s, I s → Sized.bits s ≤ 1 * V := fun s hs => by
+      have hx := hxN s hs
+      have he : s.1 ≤ X.C.N := by obtain ⟨-, -, h3⟩ := hs; omega
+      have b1 := bits_nat_le (hlt he)
+      have b2 := bits_int_le (hlt hx)
+      show Sized.bits s.1 + (Sized.bits s.2.1 + Sized.bits s.2.2) ≤ 1 * V
+      have : Sized.bits s.2.2 = 1 := rfl
+      omega
+    have hit := cst_iterate (V := V) (S₂ := S₂) (T := T) (step := X.eH0Pass prim p) I
+      (a := 1) (k := 0) (n := 1) (m := 1) hb (fun _ s hs => by
+        unfold eH0Pass
+        split
+        · exact cst_pure_any hs
+        · have hx := hxN s hs
+          have hpB : ((p : ℕ) : ℤ).natAbs < 2 ^ B := by simpa using hlt hpN
+          have hprod : (s.2.1 * (p : ℤ)).natAbs ≤ X.C.N ^ 2 := by
+            rw [Int.natAbs_mul, Int.natAbs_natCast, sq]; exact Nat.mul_le_mul hx hpN
+          refine ((prim.cst_mul h (hlt hx) hpB).bind_det (m := 1) (a₂ := 0) (k₂ := 0) (n₂ := 0)
+            (h.bits_int (hS.int_lt_of_le_pow hprod (by have := one_le_lg X.C.N; omega)))
+            (cst_ite (fun hle => cst_pure_any ?_) fun _ =>
+              cst_pure_any (show I (s.1, s.2.1, true) from hs))).mono (by omega)
+            le_rfl (by omega) fun _ h => h
+          obtain ⟨h1, -, h3⟩ := hs
+          have hp2 : (2 : ℤ) ≤ p := by exact_mod_cast hp
+          refine ⟨by nlinarith, le_trans hle (by exact_mod_cast le_max_right _ _), ?_⟩
+          push_cast
+          nlinarith) (List.range X.C.P.H0.size) (0, 1, false)
+      ⟨le_rfl, by show (1 : ℤ) ≤ ((max 1 X.C.P.H0 : ℕ) : ℤ); exact_mod_cast le_max_left _ _,
+        by norm_num⟩
+    have hsz : X.C.P.H0.size ≤ lg X.C.N :=
+      (Nat.size_le_size hH0).trans (le_max_right _ _)
+    refine (hit.bind (m := 1) (a₂ := 0) (k₂ := 0) (n₂ := 0) (R := fun _ => True) hb
+      (fun _ _ => cst_pure_any trivial)).mono (by simp; omega) (by simp) (by omega)
+      fun _ _ => trivial
+
 /-! ### The checks on `Δ′_t` (Definition 4.5(2), second bullet) -/
 
 /-- The count of `facChecksC` with `|H| = h`, `L = lg N`. -/
-def facA (L h : ℕ) : ℕ := 1 + L * (2 * L + 1) + L * ((h + 1) * (h * 4) + 1) + L * (L + 3)
+def facA (L h : ℕ) : ℕ := 1 + L * (2 * L + 1) + L * ((h + 1) * (h * 4) + 1) + L * (2 * L + 2)
 
 /-- **The three checks on `Δ′_t` from its factorization**: `facA (lg N) |H|` units. -/
 theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry)
@@ -232,7 +290,7 @@ theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List H
       if p2 ≤ (X.C.P.H0 : ℤ) ∧ (2 : ℤ) ≤ (pe.2 : ℤ) then
       X.eH0C prim pe.1 >>=ᶜ fun eh =>
         prim.powC pe.1 (if (pe.2 : ℤ) ≤ (eh : ℤ) then pe.2 else eh)
-      else Comp.pure 1).Cst V S₂ T (L + 2) 0 3 fun t => t.natAbs ≤ X.C.N := by
+      else Comp.pure 1).Cst V S₂ T (2 * L + 1) 0 3 fun t => t.natAbs ≤ X.C.N := by
     intro pe hpe
     obtain ⟨hpL, hpN⟩ := hent pe hpe
     obtain ⟨hp, -, hpm⟩ := hent' pe hpe
@@ -242,7 +300,7 @@ theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List H
     refine (prim.cst_mul h hpB hpB).bind_det_sub (m := 1)
       (h.bits_int (hS.int_lt_of_le_pow hp2 (by omega))) ?_ (by omega) (by omega) (by omega)
     refine cst_ite (fun _ => ?_) fun _ => cst_pure_any (by simp; omega)
-    refine ((prim.cst_polyLogC X.C.N (X.C.P.eH0 pe.1) hS.pl).bind_det (m := 1)
+    refine ((X.cst_eH0C hS hpN hH0).bind_det (m := 1)
       (a₂ := L) (k₂ := 0) (n₂ := 1) ?_ ?_).mono (by omega) le_rfl (by omega)
       fun _ h => h
     · have h1 : X.C.P.eH0 pe.1 ≤ X.C.N := (Nat.findGreatest_le _).trans hH0
@@ -260,7 +318,8 @@ theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List H
     exact (prim.cst_powC h _ k fun j hj => hS.int_lt_of_le_N (hpow j hj)).mono (by omega)
       le_rfl le_rfl fun t ht => by rw [ht]; exact hpow k le_rfl
   have hP3 := cst_prodC prim (V := V) (S₂ := S₂) (T := T) h _ (facList m) hN1 hMB ht3
-  have hA3 : (facList m).length * (L + 2 + 1) ≤ L * (L + 3) := Nat.mul_le_mul hlen (by omega)
+  have hA3 : (facList m).length * (2 * L + 1 + 1) ≤ L * (2 * L + 2) :=
+    Nat.mul_le_mul hlen (by omega)
   refine hP3.bind_sub (m := 1) (fun K hK => h.bits_int (lt_of_le_of_lt hK hMB))
     (fun K hK => cst_pure_any trivial) (by unfold facA; omega) (by simp) (by omega) (by omega)
 

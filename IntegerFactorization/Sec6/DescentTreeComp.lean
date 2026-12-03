@@ -32,9 +32,11 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
   within that bound, given by one field each of the hypothesis `StatedStepCosts`:
   - "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in
     `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12): the named
-    charges `eqTtryC` (`E_q`, with `T_try`), `eH0C` and `tunedC`, each `polyLogC` of its own field
+    charges `eqTtryC` (`E_q`, with `T_try`) and `tunedC`, each `polyLogC` of its own field
     (`(ln N)^{O(1)}` read as `≤ C (lg N)^C`, with the one constant `C` of `Primitives`, as in
-    `Sec6/RadiusDraw.lean`);
+    `Sec6/RadiusDraw.lean`); `e_{H₀}(p)` is computed by §2.1 multiplications ("Binary search and
+    multiplication compute … `e_{H₀}(p)`", proof of Lemma 2.8, PDF p. 13): `eH0C`, at most `lg N`
+    `mul` (`cst_eH0C`);
 * `w̃_{y₁,u₀}(n)` from the prime factorization of `n` (Lemma 3.5(1), PDF pp. 18–19) is computed
   by the algorithm of the lemma's proof from §2.1 primitives (`Primitives.wtC`,
   `Sec6/WeightComp.lean`);
@@ -338,9 +340,9 @@ theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a 
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
 (Lemma 2.8, PDF p. 12): a step returning its value `v`, charged a cost
-`k` within `C (lg N)^C` time and space. It is used only by the five named charges, each one paper
+`k` within `C (lg N)^C` time and space. It is used only by the four named charges, each one paper
 quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`:
-`tunedC`, `eqTtryC`, `eH0C` (this file), `paramsC`, `paramBC` (`Sec6/FactorC.lean`);
+`tunedC`, `eqTtryC` (this file), `paramsC`, `paramBC` (`Sec6/FactorC.lean`);
 `#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
 noncomputable def polyLogC {α : Type} {N : ℕ}
     (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) : Comp α :=
@@ -600,13 +602,27 @@ docstring). -/
 noncomputable def eqTtryC [sc : StatedStepCosts prim.C] (q : ℕ) (κ : ℝ) : Comp (ℕ × ℕ) :=
   prim.polyLogC (sc.eqTtry X.C.N) (X.C.P.Efun q, X.C.P.Ttry q κ)
 
+/-- One pass of the computation of `e_{H₀}(p)` on the state `(e, pᵉ, done)`: unless `done`, the
+product `pᵉ · p` (§2.1 `mul`); if it is `≤ H₀` (comparison, not charged) the state becomes
+`(e + 1, pᵉ⁺¹, false)` (the counter `e + 1` is loop control), otherwise `done` is set and the
+state is kept through the remaining passes. -/
+noncomputable def eH0Pass (p : ℕ) (_ : ℕ) (s : ℕ × ℤ × Bool) : Comp (ℕ × ℤ × Bool) :=
+  if s.2.2 then Comp.pure s else
+    (prim.mul s.2.1 p).run >>=ᶜ fun x =>
+      if x ≤ (X.C.P.H0 : ℤ) then Comp.pure (s.1 + 1, x, false) else Comp.pure (s.1, s.2.1, true)
+
 /-- `e_{H₀}(p) = max{e : p^e ≤ H₀}` (Definition 2.7(4)), evaluated on demand: "evaluating `E_q`,
 `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in `(ln N)^{O(1)}` bit operations and
 `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12; the proof, p. 13: "Binary search and
-multiplication compute … `e_{H₀}(p)`"). Charged `(ln N)^{O(1)}`, the field `eH0` of
-`StatedStepCosts`. -/
-noncomputable def eH0C [sc : StatedStepCosts prim.C] (p : ℕ) : Comp ℕ :=
-  prim.polyLogC (sc.eH0 X.C.N) (X.C.P.eH0 p)
+multiplication compute … `e_{H₀}(p)`"). By multiplication: the overwrite loop `eH0Pass` from
+`(0, 1)` multiplies by `p` while the product stays `≤ H₀`; for `p ≥ 2` it stops within
+`⌊log₂ H₀⌋ + 1` passes, so the loop runs over the bit length of the stored `H₀` (termination fuel,
+loop control). For `p ≤ 1` every `e ≤ H₀` qualifies and the value is `H₀` (a comparison; `eH0C`
+is called only on primes). Value `out_eH0C`. -/
+noncomputable def eH0C (p : ℕ) : Comp ℕ :=
+  if p ≤ 1 then Comp.pure X.C.P.H0 else
+    Comp.iterate (X.eH0Pass prim p) (List.range X.C.P.H0.size) (0, 1, false) >>=ᶜ fun s =>
+      Comp.pure s.1
 
 /-! #### The root step (Definition 4.5(1), PDF p. 38) -/
 
@@ -915,6 +931,16 @@ theorem ok_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
   refine Comp.ok_bind (prim.ok_wtC _ _ _) fun _ => Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
   rcases c with _ | _ | _ <;> exact Comp.ok_pure _
 
+theorem ok_eH0C (p : ℕ) : (X.eH0C prim p).Ok := by
+  unfold eH0C
+  split
+  · exact Comp.ok_pure _
+  · refine Comp.ok_bind_pure (Comp.ok_iterate (fun _ s => ?_) _ _) _
+    unfold eH0Pass
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (DetCost.ok_run _) fun _ => by split <;> exact Comp.ok_pure _
+
 theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
     (fd : List (ℕ × ℕ)) : (X.facChecksC prim H e fd).Ok := by
   unfold facChecksC
@@ -932,7 +958,7 @@ theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
   refine Comp.ok_bind (prim.ok_prodC (fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => ?_) _ _)
     fun _ => Comp.ok_pure _
   split
-  · exact Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => prim.ok_powC _ _
+  · exact Comp.ok_bind (X.ok_eH0C prim _) fun _ => prim.ok_powC _ _
   · exact Comp.ok_pure _
 
 theorem ok_ancCheckC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)

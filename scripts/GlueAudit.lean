@@ -855,7 +855,7 @@ def allowlist : List Entry := [
       ``Primitives.initC]) rTest,
   .allow (op ``instDecidableEqProd) (.only [``Primitives.lgPassC]) rTest,
   .allow (opAt ``HAdd.hAdd ``Nat) (.only [``DescCtx.algNodeC, ``DescCtx.bucketPass,
-      ``PhaseC.coeffC,
+      ``DescCtx.eH0Pass, ``PhaseC.coeffC,
       ``DescCtx.nodeTrialC, ``Params.latBounds, ``Params.latProp, ``Params.latSetup,
       ``Params.radiusSampler, ``PhaseC.fdPass, ``PhaseC.hornModC, ``Primitives.etaC,
       ``Primitives.halvePass, ``Primitives.kPass, ``Primitives.newtonPassC, ``Primitives.vcapPass]
@@ -881,6 +881,7 @@ def allowlist : List Entry := [
   .allow (op ``instDecidableEqList) (.only [``Primitives.flEqC]) rPolyEq,
   .allow (opAt ``HAdd.hAdd ``Nat) (.only [``Primitives.flGcdC, ``Primitives.flPowModC,
       ``Primitives.fxPowC, ``Primitives.kC, ``Primitives.lgC, ``Primitives.powSqC]) rFuel,
+  .allow (op ``Nat.size) (.only [``DescCtx.eH0C]) rFuel,
   .allow (opAt ``HMod.hMod ``Nat) (.only [``Primitives.flPowPass, ``Primitives.fxPowPass,
       ``Primitives.powSqPass]) rHalve,
   .allow (op ``IntegerFactorization.Primitives.powExps) (.only [``Primitives.flPowAuxC,
@@ -1014,7 +1015,6 @@ def allowlist : List Entry := [
     Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
     the list Step 1 stored (costs.md §C, Lemma 5.2 input row)",
   -- the charged values (ledger)
-  .ledger ``DescCtx.eH0C (op ``Params.eH0) "field eH0 (costs.md §B, E_q … row)",
   .ledger ``DescCtx.eqTtryC s!"({op ``Params.Efun}, {op ``Params.Ttry})"
     "field eqTtry (costs.md §B, E_q … row)",
   .ledger ``DescCtx.tunedC (op ``Params.tuned) "field tuned (costs.md §B, E_q … row)",

@@ -16,7 +16,7 @@ it), and fails on any, outside `namingExceptions`, that is named by a paper numb
 although its type does not mention `Comp`; and on two theorems of the proof with the same
 statement (an alias or a duplicate), and on a theorem of the proof that takes `ClassicalInputs`
 or one of its fields as a hypothesis its proof does not use. `#audit_polylog` fails if a
-definition other than the five named `(ln N)^{O(1)}` charges uses `Primitives.polyLogC`.
+definition other than the four named `(ln N)^{O(1)}` charges uses `Primitives.polyLogC`.
 `#audit_stated_costs` fails if `Theorem_1_1` does not take the hypothesis `StatedStepCosts`, if
 an instance of `StatedStepCosts` exists, or if a field of it is read by anything but its one
 stated-cost site (`statedCostSites`). Run with
@@ -249,8 +249,7 @@ elab "#audit_project" : command => do
 "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8). Each is one
 paper quantity at the paper's stated cost (`docs/costs.md` §B). -/
 def polyLogCharges : List Name := [
-  `IntegerFactorization.DescCtx.tunedC,
-  `IntegerFactorization.DescCtx.eqTtryC, `IntegerFactorization.DescCtx.eH0C,
+  `IntegerFactorization.DescCtx.tunedC, `IntegerFactorization.DescCtx.eqTtryC,
   `IntegerFactorization.Primitives.paramBC, `IntegerFactorization.Primitives.paramsC]
 
 /-- Fails if a definition of the project other than the `polyLogCharges` (and `polyLogC` itself)
@@ -281,7 +280,7 @@ elab "#audit_polylog" : command => do
 `StatedStepCosts` that each one reads. -/
 def statedCostSites : List (Name × Name) :=
   [(`Primitives.paramsC, `params), (`Primitives.paramBC, `smoothnessBound),
-    (`DescCtx.eqTtryC, `eqTtry), (`DescCtx.eH0C, `eH0), (`DescCtx.tunedC, `tuned),
+    (`DescCtx.eqTtryC, `eqTtry), (`DescCtx.tunedC, `tuned),
     (`Primitives.sqrtC, `gammaTilde)].map fun (s, f) =>
     (`IntegerFactorization ++ s, `IntegerFactorization.StatedStepCosts ++ f)
 

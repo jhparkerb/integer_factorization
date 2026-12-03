@@ -145,7 +145,7 @@ column.
 | N1.1 | Draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` capped; `gcd(a, b) = 1` else skip; `g* = gcd(ag₁ − bg₀, N)`: SPLIT / skip | `nodeTrialC` `Sec6/DescentTreeComp.lean:849`; `boxDrawC` `Sec6/DescentTreeComp.lean:684` | = | `:818-824`. |
 | N1.2 | For each `t < r`: `Δ_t = \|b*_t a − a*_t b\|`; check `1 ≤ Δ_t ≤ ⌊½√N⌋` and `M_wed Δ_t ≥ a*_t E_q` (else skip) before `FactorPos(Δ′_t)` | `ancCheckC` `Sec6/DescentTreeComp.lean:835`; `Comp.allC` `Sec6/DescentTreeComp.lean:199` | D(a) | `:805-808`; stops at the first `t` that fails. |
 | N1.3 | `Δ′_t = Δ_t / q^{v_q(Δ_t)}`; `FactorPos(Δ′_t)` | `stripC` `Sec6/DescentTreeComp.lean:514`; `factorPosC` `Sec6/DescentTreeComp.lean:516` | =, D(h), D(l) | `:809`; `out_stripC` (the pass bound `Δ_t` is never reached); `1 ≤ Δ′_t ≤ Δ_t ≤ ⌊½√N⌋`. |
-| N1.4 | From the factorization: `gcd(Δ′_t, y*_{t,1}y*_{t,2}) ≤ E_gcd`; cross-prime product `≤ E_gcd`; `∏ p^{min(v_p, e_{H₀}(p))} ≤ K₀` over `p² ≤ H₀`, `v_p ≥ 2` | `facChecksC` `Sec6/DescentTreeComp.lean:813`; `vcapC` `Sec6/DescentTreeComp.lean:488` | =, §B | In the paper's order; `e_{H₀}(p)` is a Lemma 2.8 charge. |
+| N1.4 | From the factorization: `gcd(Δ′_t, y*_{t,1}y*_{t,2}) ≤ E_gcd`; cross-prime product `≤ E_gcd`; `∏ p^{min(v_p, e_{H₀}(p))} ≤ K₀` over `p² ≤ H₀`, `v_p ≥ 2` | `facChecksC` `Sec6/DescentTreeComp.lean:813`; `vcapC` `Sec6/DescentTreeComp.lean:488` | =, D(r) | In the paper's order; `e_{H₀}(p)` by §2.1 `mul` (`eH0C`; the proof of Lemma 2.8, PDF p. 13). |
 | N1.5 | `C_ι = f_ι(a)/q`, `C_ι′ = f_ι′(a)` in `ℤ ∩ [1, ⌊½√N⌋]`; `(y_{s,a}, u_{s,a})` tuned to `(M a^d/q, y(j))`, `(M a^d, y(j))`; both `≥ 2^100`, else skip | `nodeTrialC` `Sec6/DescentTreeComp.lean:849`; `tunedC` `Sec6/DescentTreeComp.lean:717`; `ycap` `Params/Defs.lean:126` | =, §B | `:826-832`; `Y_{min(j+2, J)} = y(j)` (Lemma 4.4(1), `paper.txt:2878`). |
 | N1.6 | `FactorPos(C_ι)`, `FactorPos(C_ι′)`; `p_acc = w̃(C_ι) w̃(C_ι′)`; Bernoulli; accept | `factorPosC` `Sec6/DescentTreeComp.lean:516`; `Primitives.wtC` `Sec6/WeightComp.lean:110`; `drawB` `Sec6/DescentTreeComp.lean:390` | =, §B, §C, D(h) | `:833-839`; `wtC` reads the factorizations of `C_ι`, `C_ι′`; the product fraction is `pn/pd` (not reduced; same coin). |
 | N2.1 | No trial accepts → FAIL; else record `(ι, a)` | `trialLoopC` `Sec6/DescentTreeComp.lean:289`; `NodeOut` `Sec6/DescentTreeComp.lean:101` | = | `:929-931`. |
@@ -173,6 +173,7 @@ column.
 | D(n) | S1.6 |
 | D(o) | S3.c3, S4.4 |
 | D(q) | I3 |
+| D(r) | N1.4 |
 
 ## 5. Findings and where they went
 

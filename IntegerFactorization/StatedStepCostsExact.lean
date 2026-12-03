@@ -37,12 +37,6 @@ example (X : DescCtx) (q : ℕ) (κ : ℝ) :
       Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
         (X.C.P.Efun q, X.C.P.Ttry q κ) := rfl
 
-/-- `e_{H₀}(p)` (`eH0`). -/
-example (X : DescCtx) (p : ℕ) :
-    X.eH0C prim (sc := exact prim.C) p =
-      Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
-        (X.C.P.eH0 p) := rfl
-
 /-- `(y*, u₀)` (`tuned`). -/
 example (X : DescCtx) (num den : ℤ) (k : ℕ) :
     X.tunedC prim (sc := exact prim.C) num den k =

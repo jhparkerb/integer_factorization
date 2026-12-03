@@ -89,7 +89,7 @@ there is any such declaration, if `Theorem_1_1` is not a `theorem`, if a file un
 proof uses is named by a paper number, is a version (`X'`, `X2`) of another name, or has the `Comp`
 suffix `C` without involving `Comp` (exceptions: `namingExceptions`), or if two theorems the proof
 uses have the same statement, or if one takes a classical input (`ClassicalInputs` or a field
-of it) that its proof does not use, or if a definition other than the five named
+of it) that its proof does not use, or if a definition other than the four named
 `(ln N)^{O(1)}` charges uses `Primitives.polyLogC` (`#audit_polylog`), or if `Theorem_1_1` does
 not take the hypothesis `StatedStepCosts`, the class has an instance, or a field of it is read by
 anything but its one stated-cost site (`#audit_stated_costs`). `scripts/GlueAudit.lean` walks

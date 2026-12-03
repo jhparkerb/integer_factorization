@@ -159,3 +159,11 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   search costs time `≤ 8 C (12P+8)² (P+4)²` and space `≤ 28(12P+9) + C(12P+8)`
   (`Params.detB_radiusSearchC`), and `StatedStepCosts` no longer has a field for it. The paper does not say how
   `Ŝ(a)/Ẑ₁` is evaluated; the fixed-point method is the code's choice.
+- **(r) `e_{H₀}(p)` by repeated multiplication (no deviation).** The proof of Lemma 2.8 (PDF
+  p. 13) says "Binary search and multiplication compute `Q₀` and `e_{H₀}(p)` in `(ln N)^{O(1)}`
+  time and space". `DescCtx.eH0C` (`Sec6/DescentTreeComp.lean`) computes
+  `e_{H₀}(p) = max{e : pᵉ ≤ H₀}` by multiplication alone: from `(0, 1)` it multiplies by `p`
+  (§2.1 `mul`) while the product stays `≤ H₀`, at most `⌊log₂ H₀⌋ + 1 ≤ lg N` products on
+  operands `≤ N` (`cst_eH0C`), within the stated `(ln N)^{O(1)}`; a binary search over
+  `e ≤ log₂ H₀` would recompute powers and cost more. Its value is `Params.eH0` on every coin
+  sequence (`out_eH0C`).

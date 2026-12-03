@@ -86,8 +86,6 @@ class StatedStepCosts (C : ℕ) : Type where
   `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"; the paper states no separate cost
   for `T_try` (`docs/costs.md` §C). -/
   eqTtry : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- `e_{H₀}(p)` (`DescCtx.eH0C`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
-  eH0 : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
   tuned : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `Γ̃(X)` in `ℤ[X]/(f̃_ι)` in degree `d` with `B_bit`-bit coefficients (the first step of
@@ -104,7 +102,6 @@ def exact (C : ℕ) : StatedStepCosts C where
   params _ := .atBound _ _
   smoothnessBound _ := .atBound _ _
   eqTtry _ := .atBound _ _
-  eH0 _ := .atBound _ _
   tuned _ := .atBound _ _
   gammaTilde _ _ := .atBound _ _
 

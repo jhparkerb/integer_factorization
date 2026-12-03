@@ -85,6 +85,16 @@ theorem finB_crossC (e₁ e₂ : HEntry) : (crossC prim e₁ e₂).FinB := by un
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact DescCtx.finB_crossC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
+theorem finB_eH0C (p : ℕ) : (X.eH0C prim p).FinB := by
+  unfold eH0C
+  split
+  · exact Comp.finB_pure _
+  · refine Comp.finB_bind_pure (Comp.finB_iterate (fun _ s => ?_) _ _) _
+    unfold eH0Pass
+    split
+    · exact Comp.finB_pure _
+    · exact Comp.finB_bind (DetCost.finB_run _) fun _ => by split <;> exact Comp.finB_pure _
+
 theorem finB_facChecksC {_sc : StatedStepCosts prim.C} (H : List HEntry) (e : HEntry)
     (fd : List (ℕ × ℕ)) :
     (X.facChecksC prim H e fd).FinB := by
@@ -104,7 +114,7 @@ theorem finB_facChecksC {_sc : StatedStepCosts prim.C} (H : List HEntry) (e : HE
   refine Comp.finB_bind (prim.finB_prodC (fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => ?_)
     _ _) fun _ => Comp.finB_pure _
   split
-  · exact Comp.finB_bind (prim.finB_polyLogC _ _) fun _ => prim.finB_powC _ _
+  · exact Comp.finB_bind (X.finB_eH0C prim _) fun _ => prim.finB_powC _ _
   · exact Comp.finB_pure _
 
 macro_rules

@@ -410,6 +410,83 @@ theorem out_anyPair_dvd (H : List HEntry) {p : ℕ} (hp : p.Prime) (ω : ℕ →
   rw [Bool.eq_iff_iff, pairAny_eq_true_iff, decide_eq_true_iff, prime_dvd_Ranc_iff H hp]
   simp only [decide_eq_true_eq, Fin.getElem_fin]
 
+/-- The state of the loop of `eH0C` after `k` passes, for `p ≥ 2`: `(k, pᵏ, false)` while
+`k ≤ e_{H₀}(p)`, then `(e_{H₀}(p), p^{e_{H₀}(p)}, true)`. -/
+theorem foldl_eH0Pass {p : ℕ} (hp : 2 ≤ p) (k : ℕ) :
+    (List.range k).foldl (fun s _ => if s.2.2 then s else
+        if s.2.1 * (p : ℤ) ≤ (X.C.P.H0 : ℤ) then (s.1 + 1, s.2.1 * (p : ℤ), false)
+        else (s.1, s.2.1, true)) ((0 : ℕ), (1 : ℤ), false) =
+      if k ≤ X.C.P.eH0 p then (k, (p : ℤ) ^ k, false)
+      else (X.C.P.eH0 p, (p : ℤ) ^ X.C.P.eH0 p, true) := by
+  have hpe : X.C.P.eH0 p ≠ 0 → p ^ X.C.P.eH0 p ≤ X.C.P.H0 := fun h0 =>
+    Nat.findGreatest_of_ne_zero (P := fun e => p ^ e ≤ X.C.P.H0) rfl h0
+  have hgt : ¬ p ^ (X.C.P.eH0 p + 1) ≤ X.C.P.H0 := by
+    by_cases hb : X.C.P.eH0 p + 1 ≤ X.C.P.H0
+    · exact Nat.findGreatest_is_greatest (P := fun e => p ^ e ≤ X.C.P.H0)
+        (Nat.lt_succ_self _) hb
+    · intro h
+      have := Nat.lt_pow_self (n := X.C.P.eH0 p + 1) (by omega : 1 < p)
+      omega
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [List.range_succ, List.foldl_append, ih]
+    simp only [List.foldl_cons, List.foldl_nil]
+    by_cases hk : k ≤ X.C.P.eH0 p
+    · rw [if_pos hk]
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [← pow_succ]
+      by_cases hk1 : k + 1 ≤ X.C.P.eH0 p
+      · have : p ^ (k + 1) ≤ X.C.P.H0 :=
+          (Nat.pow_le_pow_right (by omega) hk1).trans (hpe (by omega))
+        rw [if_pos (by exact_mod_cast this), if_pos hk1]
+      · have hke : k = X.C.P.eH0 p := by omega
+        rw [hke, if_neg (by exact_mod_cast hgt), if_neg (by omega)]
+    · rw [if_neg hk]
+      simp only [↓reduceIte]
+      rw [if_neg (by omega)]
+
+/-- **`e_{H₀}(p)`**: `eH0C` returns `max{e : pᵉ ≤ H₀}` on every coin sequence. -/
+theorem out_eH0C (p : ℕ) (ω : ℕ → Bool) : (X.eH0C prim p).out ω = some (X.C.P.eH0 p) := by
+  unfold eH0C
+  split
+  · next hp =>
+    simp only [Comp.out, Comp.pure, Option.map_some]
+    congr 1
+    unfold Params.eH0
+    rcases Nat.eq_zero_or_pos X.C.P.H0 with h | h
+    · rw [h]; simp
+    · refine le_antisymm (Nat.le_findGreatest le_rfl ?_) (Nat.findGreatest_le _)
+      have : p ^ X.C.P.H0 ≤ 1 := by interval_cases p <;> simp [zero_pow h.ne']
+      omega
+  · next hp =>
+    push Not at hp
+    rw [Comp.out_bind, Comp.out_iterate_foldl (X.eH0Pass prim p) (fun _ s => if s.2.2 then s else
+        if s.2.1 * (p : ℤ) ≤ (X.C.P.H0 : ℤ) then (s.1 + 1, s.2.1 * (p : ℤ), false)
+        else (s.1, s.2.1, true)) (fun _ s ω' => by
+          unfold eH0Pass
+          split
+          · simp [Comp.out, Comp.pure]
+          · next h =>
+            simp only [h, Bool.false_eq_true, ↓reduceIte, Comp.out_bind, DetCost.out_run,
+              Option.bind_some]
+            split <;> rfl), Option.bind_some, X.foldl_eH0Pass hp]
+    have hsz : X.C.P.eH0 p ≤ X.C.P.H0.size := by
+      rcases Nat.eq_zero_or_pos (X.C.P.eH0 p) with h | h
+      · omega
+      · have hpe : p ^ X.C.P.eH0 p ≤ X.C.P.H0 :=
+          Nat.findGreatest_of_ne_zero (P := fun e => p ^ e ≤ X.C.P.H0) rfl h.ne'
+        have h2 : 2 ^ X.C.P.eH0 p ≤ X.C.P.H0 :=
+          (Nat.pow_le_pow_left hp _).trans hpe
+        have := Nat.lt_size_self X.C.P.H0
+        have : 2 ^ X.C.P.eH0 p < 2 ^ X.C.P.H0.size := by omega
+        exact ((Nat.pow_lt_pow_iff_right (by norm_num)).1 this).le
+    split
+    · next h =>
+      rw [le_antisymm h hsz]
+      simp [Comp.out, Comp.pure]
+    · simp [Comp.out, Comp.pure]
+
 /-- The value of the three checks "from its prime factorization" on `Δ′ = n` (Definition 4.5(2),
 PDF p. 39): the conditions (ii), (iii′) of `A_alg` (Lemma 3.6(4)) for `Δ′ = n`,
 `y* = |y*_{t,1} y*_{t,2}|`. -/
@@ -466,10 +543,8 @@ theorem out_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry) {
           constructor
           · have := hc.1; rw [sq] at this; exact_mod_cast this
           · exact_mod_cast hc.2
-        rw [if_pos hc', if_pos hc, Comp.out_bind]
-        simp only [eH0C, Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
-          Option.bind_some]
-        rw [← Comp.out, prim.out_powC]
+        rw [if_pos hc', if_pos hc, Comp.out_bind, X.out_eH0C prim, Option.bind_some,
+          prim.out_powC]
         congr 1
         push_cast
         congr 1

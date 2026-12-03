@@ -6,8 +6,10 @@ value it never computed. Their fixes were deferred until the planned v1 work was
 finding was covered by a `knownDefect` entry of the glue audit's allowlist, whose reason cited its
 class here.
 
-**All classes are fixed.** The glue audit reports 0 known defects, and its allowlist has no
-`knownDefect` entry. The mechanism stays: a new deferred v0 defect gets a section here with an
+**All V classes are fixed.** The glue audit reports 0 known defects, and its allowlist has no
+`knownDefect` entry. The class F1 (last section) is outside the glue audit's reach (it is about
+values inside charges, which the audit lists as ledger lines without auditing them) and is open
+in part. The mechanism stays: a new deferred v0 defect gets a section here with an
 HTML anchor `v-x` and `knownDefect` entries whose reasons cite it
 (`v0 defect V-X …; docs/known-defects.md#v-x`); the audit counts and lists them apart from the
 allowed findings, as a warning, on every run, and fails on an entry that covers nothing.
@@ -119,3 +121,37 @@ The glue audit now checks the first rows mechanically: every non-class projectio
 `Sized` instance, unless it returns a proof. Its blind spot: a field read by `match` or `casesOn`
 is not a projection, so the outcome types and the `match` reads of `NodeOut` and `TreeOut` stay a
 manual check (rows above).
+
+<a id="f1"></a>
+## Lemma 2.8 quantities charged as exact roundings of real numbers (F1), open in part
+
+Lemma 2.8 (PDF p. 12) states that the quantities of Definition 2.7 are computable in
+`(ln N)^{O(1)}` bit operations and space, and its proof (pp. 12–13) computes them by fixed-point
+arithmetic: `ln` by the `atanh` series with `ln 2`, binary search on cubes and fourth powers,
+rounding to `2^{−30}ℤ`, exponentials to relative error `2^{−P_log}` followed by an integer ceiling
+or floor. Definition 2.7 only asks for values in rounding windows (`Params.Spec`: `expWin`,
+dyadic errors `2^{−25}`, `2^{−20}`, `2^{−P_log}`). The code charged these quantities as single
+`(ln N)^{O(1)}` steps (`StatedStepCosts` fields `params`, `smoothnessBound`, `eqTtry`, `tuned`)
+whose values are exact roundings of real numbers: `Params.ofN` (Params/Exists.lean) takes
+`dyRound k x = ⌊x 2^k⌋/2^k` of `ln N`, `ln ln N`, `Λ_{1/3}`, … and `⌈exp x⌉`, `⌊exp x⌋` of real
+arguments, `Efun` (`E_q`) is `8⌈exp(·)⌉`, and `Tfun` is the exact `TtryLo`. An exact floor or
+ceiling of a transcendental number is computable, but no polylogarithmic bound on its cost is
+known in general (it depends on how close the number is to an integer), so the charges priced
+values that the paper's algorithm does not compute and that are not known to be computable at
+that price. The paper's algorithm returns some value in each window, which is all the proofs
+use. The same class appears outside Lemma 2.8 at `sTil` (Sec6/RadiusDraw.lean), the exact
+nearest rounding of `Ŝ(a)/Ẑ₁` inside the `radiusSearch` charge (the paper rounds the value
+"evaluated to error `2^{−5P}`", p. 30).
+
+Fixed so far:
+- `e_{H₀}(p)` (field `eH0`, removed). Its value `Params.eH0` was already exact integer arithmetic;
+  the charge is replaced by the computation `DescCtx.eH0C` (§2.1 `mul` in an overwrite loop,
+  `out_eH0C`, `cst_eH0C`: `≤ lg N` units; `docs/costs.md` §B, `docs/DEVIATIONS.md` (r)).
+
+Open: the fields `params`, `smoothnessBound`, `eqTtry`, `tuned` (and `sTil` within
+`radiusSearch`). The fix is to compute each quantity by the paper's fixed-point algorithm from the
+§2.1 primitives and make `Params.ofN`, `Efun` and `Tfun` the values that algorithm returns,
+proving `Params.ofN_spec` from its error analysis; the proof reads `Params.ofN` through
+`Params.ofN_spec`, `Params.ofN_rat_le` (which unfolds `dyRound`, Sec6/BudgetC.lean) and the
+definitional equation `(Params.ofN N).N = N`.
+
