@@ -178,12 +178,6 @@ theorem radBox_le {R : Fin (C.d + 1) → ℕ} (hRb : R ∈ C.radBox) :
 theorem Palg_nonneg (hR : RadiusParams C.P) (c : C.Vec) : 0 ≤ C.Palg c :=
   Finset.sum_nonneg fun R hRb => mul_nonneg (qR_nonneg hR hRb) (by split_ifs <;> positivity)
 
-/-- **`P_alg` lives on `L̃_N ∩ B̃`** (Lemma 4.2(2): "outputting `c̃ ∈ L̃_N ∩ B̃`"). -/
-theorem Palg_out {c : C.Vec} (hc : c ∉ C.LNBt) : C.Palg c = 0 := by
-  classical
-  refine Finset.sum_eq_zero fun R hRb => ?_
-  rw [ite_eq_right fun h => hc (C.LNR_subset_LNBt (C.radBox_le hRb).2 h), mul_zero]
-
 
 /-! ### `P_alg(c̃) = N Ẑ₁^{−(d+1)} (1 + O(L_N(2/3, −0.98))) G_Lap(c̃)` -/
 
@@ -541,13 +535,6 @@ theorem lapSampler_mass [StatedStepCosts prim.C] :
           ENNReal.ofReal_one]
 
 include hP hL hH hR in
-/-- **The capped sampler outputs only points of `L̃_N ∩ B̃`.** -/
-theorem lapSampler_some_out [StatedStepCosts prim.C] {c : C.Vec} (hc : c ∉ C.LNBt) :
-    (C.lapSampler prim).outProb (· = some c) = 0 :=
-  le_antisymm ((lapSampler_some_le prim hP hL hH hR c).trans
-    (by rw [C.Palg_out hc, ENNReal.ofReal_zero])) zero_le
-
-include hP hL hH hR in
 /-- **One radius vector's term** (PDF p. 30): with `q̃ = (1 ± W^{−2}) q̂`,
 `q̂(R) = (2R+1) π̂(R)/Ẑ₁` and `|L̃_N ∩ B_R| = (1/N) ∏(2Rᵢ+1)(1 ± L_N(2/3, −3.8))`,
 `∏ᵢ q̃(Rᵢ)/|L̃_N ∩ B_R|` is `N Ẑ₁^{−(d+1)} ∏ᵢ π̂(Rᵢ)` up to the factors
@@ -724,8 +711,8 @@ theorem Palg_near (hN : Params.LawNum C.P) {c : C.Vec} (hc : c ∈ C.LNBt) :
 
 include hP hL hH hR in
 /-- **`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`** (Lemma 4.2(2), PDF p. 29; PDF p. 30: "whence
-`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`"): both laws live on `L̃_N ∩ B̃` (`Palg_out`), and for
-every event `S ⊆ L̃_N ∩ B̃`, `|P_alg(S) − P_Lap(S)| ≤ L_N(2/3, −1/2)`, where
+`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`"): both laws live on `L̃_N ∩ B̃` (`P_alg` by its
+definition), and for every event `S ⊆ L̃_N ∩ B̃`, `|P_alg(S) − P_Lap(S)| ≤ L_N(2/3, −1/2)`, where
 `P_Lap(S) = P₀(S | L̃_N ∩ B̃)` (Definition 4.1(3)). -/
 theorem Palg_tv (hN : Params.LawNum C.P) (S : Finset C.Vec) (hS : S ⊆ C.LNBt) :
     |∑ c ∈ S, C.Palg c - C.P0 C.LNBt S| ≤ L23 C.N (-1 / 2) := by

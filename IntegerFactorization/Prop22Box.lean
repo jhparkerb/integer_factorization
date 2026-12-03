@@ -401,10 +401,6 @@ end Tiles
 noncomputable def lambdaSub (N m : ℤ) : AddSubgroup (Fin n → ℤ) :=
   (polyFormLin (n := n) N m).toAddMonoidHom.ker
 
-theorem mem_lambdaSub (N m : ℤ) (hN : 0 < N) (h : Fin n → ℤ) :
-    h ∈ lambdaSub N m ↔ InLambda N m h :=
-  mem_ker_polyFormLin N m hN h
-
 /-- `[ℤⁿ : Λₙ] = N`: `Λₙ` is the kernel of the surjection `polyForm` onto `ℤ/Nℤ`. -/
 theorem index_lambdaSub (N m : ℤ) (hn : 0 < n) : (lambdaSub (n := n) N m).index = N.toNat := by
   rw [lambdaSub, AddSubgroup.index_ker]

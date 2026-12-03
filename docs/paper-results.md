@@ -143,7 +143,7 @@ the class it belongs to, and the fix.
   (`PhaseC.drawZC_mem`).
 - **`c̃ ∈ L̃_N` only almost surely (v0), fixed.** Same class, in Lemma 4.2(2)'s sampler: the
   every-coin-sequence analysis (`SetupOKAll`, `DescHypAll`) put `c̃⁽ι⁾` in `B̃` only, and `L̃_N`
-  membership came from the sampler's law (`lapSampler_some_out`). Every proposal is
+  membership came from the sampler's law (a lemma that the capped sampler's mass outside `L̃_N ∩ B̃` is zero, since removed). Every proposal is
   `c̃₀ + B_lat k` with the reduced basis in `Λ_{d+1}` and `c̃₀` in the coset of `r_N` (PDF p. 30),
   so under Definition 4.1's hypotheses every output lies in `L̃_N` on every coin sequence
   (`PolyCtx.allOut_lapSampler_InLN`, `allOut_lapSampler_LNBt`). Definition 4.1's hypotheses hold

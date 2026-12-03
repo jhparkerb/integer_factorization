@@ -446,18 +446,6 @@ theorem allOut_latPropU (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1)
   · cases hv; exact ⟨h, u, rfl⟩
   · cases hv
 
-/-- **The uncapped lattice draw accepts only points of `B_R`** (PDF p. 30: "accepting iff
-`c̃ ∈ B_R`"), on every run that returns. -/
-theorem allOut_latDrawU [StatedStepCosts prim.C] (m r : ℕ) (R : Fin (P.d + 1) → ℕ) :
-    (latDrawU prim P m r R).AllOut fun c => ∀ i, |c i| ≤ R i := by
-  unfold latDrawU
-  refine Comp.allOut_bind_any fun st => ?_
-  rcases st with _ | ⟨b, A, η⟩
-  · intro ω v hv; simp [Comp.out, Comp.diverge] at hv
-  refine Comp.allOut_bind_any fun hK => Comp.allOut_untilLoop ?_
-  intro ω v hv c hc
-  exact (allOut_latPropU prim P hK b A r R ω v hv c hc).1
-
 end Params
 
 namespace Params

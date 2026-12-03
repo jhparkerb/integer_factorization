@@ -66,7 +66,7 @@ Documentation:
   `scripts/classical_small_cases.py`, run by hand.
 - `docs/paper-results.md`: every numbered result of the paper that the proof uses, with the Lean
   declaration stating it in the paper's form and whether the proof of `Theorem_1_1` goes through
-  it; the open rows and the queued bug fixes are listed at its end.
+  it; its end lists the open rows (none) and the bug fixes.
 
 ## Building
 
@@ -92,7 +92,7 @@ not take the hypothesis `StatedStepCosts`, the class has an instance, or a field
 anything but its one stated-cost site (`#audit_stated_costs`). `scripts/GlueAudit.lean` walks
 the code of `Factor` and fails on any computation outside a charge that its allowlist does not
 justify by a `docs/costs.md` row, a paper page or a theorem; it lists every allowed finding, and
-lists and counts apart the known defects, v0 defects whose fix is deferred. `scripts/DocRefs.lean`
+lists and counts apart the known defects, v0 defects whose fix is deferred (none at present). `scripts/DocRefs.lean`
 fails if a backticked name in `README.md`, `docs/` or a Lean comment names nothing, including
 the names inside a backticked formula, or if a name is said to be in a `.lean` file that does
 not declare it (allowlist: `scripts/docrefs-allow.txt`). `scripts/FactorMap.lean` fails if an anchor of

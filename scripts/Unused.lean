@@ -14,7 +14,7 @@ values use. The roots are:
 * the names the scripts in `scripts/` quote (``` ``X ``` and `` `X `` in their code, outside
   comments), and the names of `docs/factor-vs-paper.md`, whose anchors `scripts/FactorMap.lean`
   checks;
-* the keep-list `keep`: supporting evidence that `docs/costs.md` cites, each entry with its reason.
+* the keep-list `keep`: supporting evidence that a document cites, each entry with its reason.
 
 Instances and lemmas that a proof uses, through type-class search, `simp` or a tactic, appear in
 its term and are followed with it. Three kinds of use leave no trace in a term and are followed
@@ -55,7 +55,8 @@ structure Keep where
   name : Name
   reason : String
 
-/-- The keep-list: declarations `docs/costs.md` cites as supporting evidence. -/
+/-- The keep-list: declarations a document (`docs/costs.md`, `docs/classical-inputs.md`,
+`docs/DEVIATIONS.md`) cites as supporting evidence. -/
 def keep : List Keep := [
   ⟨`IntegerFactorization.nonempty_detPrimitives,
     "costs.md §B: each deterministic primitive charged exactly its stated bound is satisfiable"⟩,
@@ -66,7 +67,25 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.Primitives.space_lgC_basis_le,
     "costs.md §D, non-skewness row: the stated space of nonSkewC is achievable"⟩,
   ⟨`IntegerFactorization.DescCtx.descentTreeC_sb,
-    "costs.md §D, DescentTree per tree row: the tree's space"⟩]
+    "costs.md §D, DescentTree per tree row: the tree's space"⟩,
+  ⟨`IntegerFactorization.exists_artinSymbolEq,
+    "classical-inputs.md C7: `ArtinSymbolEq` has a class for every unramified prime"⟩,
+  ⟨`IntegerFactorization.ArtinSymbolEq.unique,
+    "classical-inputs.md C7: `ArtinSymbolEq` has only one class per unramified prime"⟩,
+  ⟨`IntegerFactorization.DescCtx.algNodeC_fuel_add,
+    "DEVIATIONS (l), D3: extra fuel gives the same computation: fuel branches unreachable"⟩,
+  ⟨`IntegerFactorization.DescCtx.depth_le_J,
+    "DEVIATIONS (l), D3: the root's fuel J covers every depth"⟩,
+  ⟨`IntegerFactorization.Primitives.det2_sizeReduce_swap,
+    "DEVIATIONS D3: the swapped pair is again a basis: lgPassC zero branches never taken"⟩,
+  ⟨`IntegerFactorization.DescCtx.wtC_range_node,
+    "costs.md, D1: every wtC call at a node is in Lemma 3.5(1)'s range"⟩,
+  ⟨`IntegerFactorization.DescCtx.wtC_range_root,
+    "costs.md, D1: every wtC call at the root is in Lemma 3.5(1)'s range"⟩,
+  ⟨`IntegerFactorization.Params.WtCostRange,
+    "costs.md, D1: the range of Lemma 3.5(1) that wtC_range_node and wtC_range_root state"⟩,
+  ⟨`IntegerFactorization.Params.TunedGood.wtCostRange,
+    "costs.md, D1: a good tuned pair is in Lemma 3.5(1)'s range"⟩]
 
 /-- The fixed roots. -/
 def fixedRoots : List Name :=
