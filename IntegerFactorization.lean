@@ -100,6 +100,7 @@ import IntegerFactorization.Sec6.CharCostL
 import IntegerFactorization.Sec6.CharCert
 import IntegerFactorization.Sec6.DescentTreeComp
 import IntegerFactorization.Sec6.WeightComp
+import IntegerFactorization.Sec6.FixedPointComp
 import IntegerFactorization.Sec6.WeightCost
 import IntegerFactorization.Sec6.DescentTreeValues
 import IntegerFactorization.Sec6.BoxSampler
