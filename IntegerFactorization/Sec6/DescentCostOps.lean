@@ -407,11 +407,11 @@ theorem cst_boxPropC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (hT : 1 �
     (hV : 3 * (prim.C * lg X.C.N ^ 2) ≤ V) (hV' : 3 * (prim.C * lg X.C.N) ≤ V) :
     (X.boxPropAt prim E bd).Cst V S₂ T 1 0 1 fun o => ∀ w, o = some (some w) → boxTest E w := by
   refine ⟨(X.ok_boxPropC prim E bd _ _).1, ?_, fun ω => ?_⟩
-  · refine (X.expTime_boxPropC_le prim E bd hT hK₁ hK₂).trans ?_
+  · refine (lemma_3_6_2.2.2.2 X prim E bd hT hK₁ hK₂).1.trans ?_
     simp only [Nat.cast_zero, zero_mul, add_zero, one_mul]; exact_mod_cast hV
   · obtain ⟨⟨x, q⟩, hx⟩ := Option.isSome_iff_exists.1 ((X.ok_boxPropC prim E bd _ _).2 ω)
     refine ⟨x, q, hx, X.allOut_boxPropC prim E bd ω x (by simp [Comp.out, hx]), ?_⟩
-    have := X.space_boxPropC_le prim E bd hT hK₁ hK₂ ω
+    have := (lemma_3_6_2.2.2.2 X prim E bd hT hK₁ hK₂).2 ω
     simp only [Comp.space, hx, Option.elim_some] at this
     exact le_add_right (this.trans (by exact_mod_cast (show 3 * (prim.C * lg X.C.N) ≤ 1 * V by
       omega)))

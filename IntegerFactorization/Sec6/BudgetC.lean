@@ -641,7 +641,7 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     nlinarith only [hll0]
   -- the rounded exponentials
   have hf : ∀ x ∈ [P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0,
-      P.Egcd, P.Kch, P.Mcf], x ≤ P.N := by
+      P.Egcd, P.Kch, P.Mcf, P.Tout], x ≤ P.N := by
     have hWM : P.W ≤ P.M := Nat.div_le_self _ _
     have hWc := (Params.Wcut_bounds hP hL).2
     have hSk : P.Sskew ≤ P.B := by
@@ -653,7 +653,8 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     have hΛs : Lambda13 (P.N : ℝ) ≤ ℓ / 10 ^ 6 := hΛ13_23.trans hΛ23
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl
     · omega
     · omega
     · have : P.M = 3 * P.Mpre := rfl
@@ -693,9 +694,12 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
       exact hexpN _ (log 16 + 3.1 * (P.Λ13h : ℝ)) (h.trans (by
         linarith [exp_pos (log 16 + 3.1 * (P.Λ13h : ℝ))]))
         (by linarith only [h16, hΛ13h.2, hΛs, hℓ])
+    · have h := (Params.expWin_bounds hP.Tout_win).2
+      exact hexpN _ (2 * (P.Λ13h : ℝ)) (h.trans (by
+        linarith [exp_pos (2 * (P.Λ13h : ℝ))])) (by linarith only [hΛ13h.2, hΛs, hℓ])
   -- the derived scalars
   have hd : ∀ x ∈ [P.d, P.r0, P.Q0, P.J, P.Plog, P.ucap, P.Lgrid, P.Λ0, P.M, P.W, P.prec,
-      P.Tel, P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P, Primitives.Tout P],
+      P.Tel, P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P],
       x ≤ P.N := by
     have hWM : P.W ≤ P.M := Nat.div_le_self _ _
     have hdl : (P.d : ℝ) ≤ 2 * (ℓ + 1) := by
@@ -712,7 +716,7 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
     intro x hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl
+      rfl | rfl | rfl | rfl
     · exact hlgN _ (by omega)
     · obtain ⟨-, h⟩ := Params.r0_bounds (P := P) (by
         have : (0 : ℝ) ≤ P.Υh := by linarith
@@ -792,11 +796,6 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
         (by positivity)
       have e : (Lch P : ℝ) = 4 * (⌈(P.L1h + 1) ^ 2⌉₊ : ℕ) + 40 := by simp [Lch]
       exact small _ (by rw [e]; linarith only [hc, hq2, hℓ3, hℓ1])
-    · have e : (Primitives.Tout P : ℝ) = (⌈Real.exp (2 * (P.Λ13h : ℝ))⌉₊ : ℕ) := rfl
-      have hc := ceil_real_le (x := Real.exp (2 * (P.Λ13h : ℝ))) (y := Real.exp (2 * (P.Λ13h : ℝ)))
-        le_rfl (exp_pos _).le
-      exact hexpN _ (2 * (P.Λ13h : ℝ)) (by
-        rw [e]; linarith [exp_pos (2 * (P.Λ13h : ℝ))]) (by linarith only [hΛ13h.2, hΛs, hℓ])
   have hY : ∀ j, P.Y j ≤ P.N := fun j => (Params.Y_le_Q0 hP hL j).trans (by omega)
   have hb := Params.storedBits_le hr hf hd hY
   have hb' : ((P.storedBits : ℕ) : ℝ) ≤ (P.J + 50) * (P.N.size + 1) + 5 := by exact_mod_cast hb

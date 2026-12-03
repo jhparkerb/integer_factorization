@@ -89,17 +89,23 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   descent trees of Step 3(c) run for `A_m` then `B_m`, each in increasing order (`trialC`,
   `Sec6/PhaseTrialC.lean`), and a node's children run on side `ι` before side `ι′`, each in
   increasing prime order (`algNodeC`, `descentTreeC`, `Sec6/DescentTreeComp.lean`).
-- **(l) Loop bounds that only make Lean's recursion terminate (no deviation for large `N`).** The
+- **(l) Loop bounds that only make Lean's recursion terminate (no deviation).** The
   paper's loops run until done. The code bounds some by a count:
   - `AlgNode`'s depth by `J` (`algNodeC`; children lie at least two buckets deeper and are spawned
     only for `j ≤ J − 3`, so the depth is at most `⌊(J − 1)/2⌋ + 1`, as in the proof of Lemma
-    4.6(1), PDF p. 39) and the bucket search by `J` passes (`bucketC`): never reached for large
-    `N` (`algNodeC_fail`, `out_bucketC_bucket`, under `Spec` and `LargeN`). For the finitely many
-    `N > N_alg` below that threshold no theorem shows it; there the paper's own analysis also
-    holds only up to a constant (PDF p. 48: calls with `N₂ ≤ N₀` "cost at most `C_time`"), and the
-    output of `Factor` is exact on every coin sequence regardless (`allOut_factorC`);
+    4.6(1), PDF p. 39) and the bucket search by `J` passes (`bucketC`): never reached, for every
+    `N > N_alg`. `SingleSplit` runs its phases only under `ParamsValid` (`singleSplitC`), whose
+    ladder `B = Y_J < ⋯ < Y_0 = Q₀` puts every `q ∈ (B, Q₀]` in exactly one bucket, which the
+    `J` passes find (`out_bucketC_of_valid`); once the fuel covers the depth budget
+    `(J − j(q) + 1)/2`, more fuel gives the same computation (`algNodeC_fuel_succ`,
+    `algNodeC_fuel_add`), and the root's fuel `J` covers it (`depth_le_J`)
+    (`Sec6/FuelValid.lean`);
   - the strip `Δ_t/q^{v_q(Δ_t)}` by `Δ_t` passes (`stripC`, `out_stripC`);
-  - Lagrange–Gauss by `‖w₁‖² + ‖w₂‖² + 1` passes (`lgC`, `out_lgAuxC`);
+  - Lagrange–Gauss by `‖w₁‖² + ‖w₂‖² + 1` passes (`lgC`, `out_lgAuxC`); its halts at `w₁ = 0`
+    and at `w₂′ = 0`, which the paper's loop does not have, are never taken on a basis: the pass
+    is then the paper's step and the swapped pair is again a basis (`lgPassC_basis`,
+    `det2_sizeReduce_swap`), and Step 3(b) starts on the basis `(N, 0), (z, 1)`
+    (`det2_lgOut_basis`);
   - the base case, the strip of `2^{v₂(N)}` and the perfect-power extraction by `lg N` passes
     (`baseFold_spec`, `out_strip2C`, `out_ppExtC`).
 - **(m) A timeout inside `DescentTree` rejects the trial instead of restarting the phase (no

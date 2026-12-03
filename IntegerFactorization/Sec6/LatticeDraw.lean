@@ -617,66 +617,6 @@ theorem fiber_card (hn : 0 < n) (hN : 0 < N) (hL : LeftInv N b A)
 
 end Algebra
 
-/-! ### `⌈√X⌉` by binary search (pure values) -/
-
-/-- Binary search for the least `k` with `X ≤ k²` in `(lo, hi]` (`fuel` only for termination). -/
-def csqrtV (X : ℤ) : ℕ → ℤ → ℤ → ℤ
-  | 0, _, hi => hi
-  | f + 1, lo, hi => if hi ≤ lo + 1 then hi else
-      if X ≤ ((lo + hi) / 2) * ((lo + hi) / 2) then csqrtV X f lo ((lo + hi) / 2)
-      else csqrtV X f ((lo + hi) / 2) hi
-
-theorem csqrtV_spec (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), 0 ≤ lo → lo < hi → lo * lo < X →
-    X ≤ hi * hi → hi - lo ≤ f + 1 →
-    1 ≤ csqrtV X f lo hi ∧ (csqrtV X f lo hi - 1) * (csqrtV X f lo hi - 1) < X ∧
-      X ≤ csqrtV X f lo hi * csqrtV X f lo hi
-  | 0, lo, hi, h0, hlt, hlo, hhi, hf => by
-    simp only [csqrtV]
-    have : hi = lo + 1 := by omega
-    subst this
-    refine ⟨by omega, by simpa using hlo, hhi⟩
-  | f + 1, lo, hi, h0, hlt, hlo, hhi, hf => by
-    simp only [csqrtV]
-    split_ifs with h1 h2
-    · have : hi = lo + 1 := by omega
-      subst this
-      refine ⟨by omega, by simpa using hlo, hhi⟩
-    · exact csqrtV_spec X f lo _ h0 (by omega) hlo h2 (by omega)
-    · exact csqrtV_spec X f _ hi (by omega) (by omega) (by exact lt_of_not_ge h2) hhi
-        (by omega)
-
-/-- One step of the binary search on the bracket `(lo, hi)` (kept once `hi ≤ lo + 1`). -/
-def csqrtStep (X : ℤ) (s : ℤ × ℤ) : ℤ × ℤ :=
-  if s.2 ≤ s.1 + 1 then s else
-    if X ≤ ((s.1 + s.2) / 2) * ((s.1 + s.2) / 2) then (s.1, (s.1 + s.2) / 2)
-    else ((s.1 + s.2) / 2, s.2)
-
-theorem foldl_csqrtStep_fixed (X : ℤ) {s : ℤ × ℤ} (hs : s.2 ≤ s.1 + 1) :
-    ∀ f : ℕ, (List.replicate f ()).foldl (fun s _ => csqrtStep X s) s = s
-  | 0 => rfl
-  | f + 1 => by
-    rw [List.replicate_succ, List.foldl_cons]
-    rw [show csqrtStep X s = s from ite_eq_left hs]
-    exact foldl_csqrtStep_fixed X hs f
-
-/-- `f` steps of the binary search compute `csqrtV`. -/
-theorem csqrtV_foldl (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ),
-    ((List.replicate f ()).foldl (fun s _ => csqrtStep X s) (lo, hi)).2 = csqrtV X f lo hi
-  | 0, _, _ => rfl
-  | f + 1, lo, hi => by
-    rw [List.replicate_succ, List.foldl_cons, csqrtV]
-    by_cases h1 : hi ≤ lo + 1
-    · rw [ite_eq_left h1, show csqrtStep X (lo, hi) = (lo, hi) from ite_eq_left h1,
-        foldl_csqrtStep_fixed X h1]
-    · rw [ite_eq_right h1]
-      by_cases h2 : X ≤ (lo + hi) / 2 * ((lo + hi) / 2)
-      · rw [ite_eq_left h2, show csqrtStep X (lo, hi) = (lo, (lo + hi) / 2) by
-          simp only [csqrtStep]; rw [ite_eq_right h1, ite_eq_left h2]]
-        exact csqrtV_foldl X f _ _
-      · rw [ite_eq_right h2, show csqrtStep X (lo, hi) = ((lo + hi) / 2, hi) by
-          simp only [csqrtStep]; rw [ite_eq_right h1, ite_eq_right h2]]
-        exact csqrtV_foldl X f _ _
-
 /-- `X = (d+1)² 2^{d+2} G²`. -/
 def etaX (d G : ℕ) : ℤ := ((d : ℤ) + 1) * ((d : ℤ) + 1) * 2 ^ (d + 2) * ((G : ℤ) * G)
 
@@ -956,50 +896,6 @@ theorem out_pow2C : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.pow2C k).out ω = s
 
 theorem meas_pow2C : ∀ k : ℕ, (prim.pow2C k).Meas :=
   fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
-
-/-- One pass of the binary search for `⌈√X⌉` on the bracket `(lo, hi)`: `mid = (lo + hi) div 2`
-by `add` and `divmod`, `mid²` by `mul` (§2.1), and the bracket becomes `(lo, mid)` or `(mid, hi)`;
-a finished bracket (`hi ≤ lo + 1`) is kept, at no cost. The comparisons `hi ≤ lo + 1` and
-`X ≤ mid²` are not charged (the paper charges no comparison). -/
-noncomputable def csqrtPass (X : ℤ) (_ : Unit) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
-  if s.2 ≤ s.1 + 1 then Comp.pure s else
-  (prim.add s.1 s.2).run >>=ᶜ fun t => (prim.divmod t 2 (by norm_num)).run >>=ᶜ fun qr =>
-  (prim.mul qr.1 qr.1).run >>=ᶜ fun sq =>
-    Comp.pure (if X ≤ sq then (s.1, qr.1) else (qr.1, s.2))
-
-/-- The binary search for `⌈√X⌉` with at most `f` passes, as an overwrite loop (`Comp.iterate`)
-whose state, the bracket `(lo, hi)`, is overwritten at each pass (`csqrtPass`); the result is the
-final `hi`. The loop counter is not charged. -/
-noncomputable def csqrtC (X : ℤ) (f : ℕ) (lo hi : ℤ) : Comp ℤ :=
-  Comp.iterate (prim.csqrtPass X) (List.replicate f ()) (lo, hi) >>=ᶜ fun s => Comp.pure s.2
-
-theorem out_csqrtPass (X : ℤ) (u : Unit) (s : ℤ × ℤ) (ω : ℕ → Bool) :
-    (prim.csqrtPass X u s).out ω = some (csqrtStep X s) := by
-  unfold csqrtPass csqrtStep
-  by_cases h1 : s.2 ≤ s.1 + 1
-  · rw [ite_eq_left h1, ite_eq_left h1]; rfl
-  · rw [ite_eq_right h1, ite_eq_right h1]
-    simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
-    rfl
-
-theorem meas_csqrtPass (X : ℤ) (u : Unit) (s : ℤ × ℤ) : (prim.csqrtPass X u s).Meas := by
-  unfold csqrtPass
-  split_ifs
-  · exact Comp.meas_pure _
-  · exact Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_bind (DetCost.meas_run _)
-      fun _ => Comp.meas_bind (DetCost.meas_run _) fun _ => Comp.meas_pure _
-
-theorem out_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ) (ω : ℕ → Bool),
-    (prim.csqrtC X f lo hi).out ω = some (csqrtV X f lo hi) := by
-  intro f lo hi ω
-  rw [csqrtC, Comp.out_bind,
-    Comp.out_iterate_foldl _ (fun _ s => csqrtStep X s) (prim.out_csqrtPass X), Option.bind_some,
-    ← csqrtV_foldl X f lo hi]
-  rfl
-
-theorem meas_csqrtC (X : ℤ) : ∀ (f : ℕ) (lo hi : ℤ), (prim.csqrtC X f lo hi).Meas :=
-  fun _ _ _ => Comp.meas_bind (Comp.meas_iterate _ (prim.meas_csqrtPass X) _ _) fun _ =>
-    Comp.meas_pure _
 
 /-- `η_{d+1} := ⌈(d+1) 2^{(d+2)/2} G⌉` (PDF p. 30), computed as `⌈√X⌉`, `X = (d+1)² 2^{d+2} G²`
 (the paper states no cost for it, so its §2.1 arithmetic is charged at §2.1 cost; the

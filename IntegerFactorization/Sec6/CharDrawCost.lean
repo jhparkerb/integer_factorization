@@ -251,7 +251,7 @@ theorem detB_chBoundsC (P : Params) :
 `≤ e` and space `≤ S` (`ebnd_chProp`). -/
 theorem ebnd_chDrawAt (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
     {e : ℝ≥0∞} {S : ℕ} (hp : (prim.chPropAt P (Tcz P) (repZ f)).EBnd e S (fun _ => True)) :
-    (prim.chDrawAt P f).EBnd (e * ∑ k ∈ Finset.range (Tout P),
+    (prim.chDrawAt P f).EBnd (e * ∑ k ∈ Finset.range (P.Tout),
         (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some none) ^ k)
       (2 * lg P.xch + 4 + S) (fun o => ∀ x, o = some x → Sized.bits x ≤ 2 * lg P.xch + 2) := by
   have hp' := (hp.and_out (fun ω o h => prim.chProp_out P (Tcz P) f hf hdeg ω o h)).mono le_rfl
@@ -261,7 +261,7 @@ theorem ebnd_chDrawAt (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.nat
       · show 1 + (1 + 0) ≤ _; omega
       · show 1 + (1 + Sized.bits x) ≤ _; have := bits_IchF_le hx; omega
   unfold chDrawAt
-  exact ((Comp.ebnd_capLoop (Tout P) hp' (by omega)).and_out fun ω o h =>
+  exact ((Comp.ebnd_capLoop (P.Tout) hp' (by omega)).and_out fun ω o h =>
     prim.chDrawAt_out P f hf hdeg ω o h).mono le_rfl le_rfl
     fun o h x hx => by
       rcases h.2 with rfl | ⟨y, hy, rfl⟩
@@ -274,7 +274,7 @@ theorem ebnd_chDrawAt (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.nat
 theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDegree)
     {e : ℝ≥0∞} {S : ℕ} (hp : (prim.chPropAt P (Tcz P) (repZ f)).EBnd e S (fun _ => True)) :
     (prim.chDraw P f).EBnd (((lg P.xch + 1) * (prim.C * (lg P.xch + 1) ^ 2) : ℕ) +
-        e * ∑ k ∈ Finset.range (Tout P),
+        e * ∑ k ∈ Finset.range (P.Tout),
           (prim.chPropAt P (Tcz P) (repZ f)).outProb (· = some none) ^ k)
       (2 * (lg P.xch + 1) + 2 + prim.C * (lg P.xch + 1) + (2 * lg P.xch + 4 + S))
       (fun o => ∀ x, o = some x → Sized.bits x ≤ 2 * lg P.xch + 2) := by
@@ -305,7 +305,7 @@ theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDe
       Sized.bits ((if P.Kch = 0 then (0 : ℤ) else 2 ^ (P.Kch - 1)) + 1) ≤ _
     omega
   unfold chDraw
-  have := hE.bind (f := fun b : ℤ × ℤ => Comp.capLoop (Tout P)
+  have := hE.bind (f := fun b : ℤ × ℤ => Comp.capLoop (P.Tout)
       (prim.chProp P (Tcz P) (repZ f) b.1.toNat b.2.toNat))
     (fun _ => Comp.meas_capLoop (prim.meas_chProp P _ _ _ _) _) (b := 2 * (P.Kch + 2) + 2)
     (fun x hx => by
@@ -323,7 +323,7 @@ theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDe
 x_ch/(4 ln x_ch)`). -/
 theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → ∀ prim : Primitives,
-      ∑ k ∈ Finset.range (Tout P),
+      ∑ k ∈ Finset.range (P.Tout),
           (prim.chPropAt P (Tcz P) (repZ F.ftil)).outProb (· = some none) ^ k ≤
         ENNReal.ofReal (16 * P.d * Real.log P.xch) := by
   refine ((xch_div_four_log_le_card_Ich hC).and char_field_facts).mono
@@ -339,7 +339,7 @@ theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
   have hrc := prim.chProp_reject_add_le P (Tcz P) F.ftil hf hdeg hdd hK hd h1
   have hqt : q * q' ≠ ⊤ := ENNReal.mul_ne_top (prim.q_ne_top _ _ hK h1) (prim.q_ne_top _ _ hd h1)
   have hct : (I.card : ℝ≥0∞) * (q * q') ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hqt
-  have hgeo : ∑ k ∈ Finset.range (Tout P), r ^ k ≤ (1 - r)⁻¹ :=
+  have hgeo : ∑ k ∈ Finset.range (P.Tout), r ^ k ≤ (1 - r)⁻¹ :=
     (Summable.sum_le_tsum _ (fun _ _ => zero_le) ENNReal.summable).trans_eq
       (ENNReal.tsum_geometric r)
   have h1r : (I.card : ℝ≥0∞) * (q * q') ≤ 1 - r :=
@@ -370,7 +370,7 @@ theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
       ENNReal.toReal_natCast]
     exact ENNReal.ofReal_le_ofReal hreal
   have hpos : 0 < 16 * (P.d : ℝ) * Real.log P.xch := by positivity
-  calc ∑ k ∈ Finset.range (Tout P), r ^ k ≤ (1 - r)⁻¹ := hgeo
+  calc ∑ k ∈ Finset.range (P.Tout), r ^ k ≤ (1 - r)⁻¹ := hgeo
     _ ≤ ((I.card : ℝ≥0∞) * (q * q'))⁻¹ := ENNReal.inv_le_inv.2 h1r
     _ ≤ (ENNReal.ofReal (1 / (16 * P.d * Real.log P.xch)))⁻¹ := ENNReal.inv_le_inv.2 hlow
     _ = ENNReal.ofReal (16 * P.d * Real.log P.xch) := by

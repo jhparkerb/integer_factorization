@@ -1,3 +1,4 @@
+import IntegerFactorization.PrimSteps
 import IntegerFactorization.Capped
 import IntegerFactorization.Sec6.Caps
 import IntegerFactorization.Sec4.Level0
@@ -25,57 +26,6 @@ namespace IntegerFactorization
 
 open MeasureTheory
 open scoped ENNReal _root_.IntegerFactorization.Comp
-
-namespace Primitives
-
-variable (prim : Primitives)
-
-/-- A capped uniform draw on `{0, …, K − 1}` (`T ≥ 1` attempts; a `T = 0` cap times out). -/
-noncomputable def drawU (K T : ℕ) : Comp (Option ℕ) :=
-  if h : 1 ≤ K ∧ 1 ≤ T then (prim.uniformCapped K T h.1 h.2).1 else Comp.pure none
-
-theorem meas_drawU (K T : ℕ) : (prim.drawU K T).Meas := by
-  unfold drawU
-  split_ifs with h
-  · exact (prim.uniformCapped K T h.1 h.2).2.1.1
-  · exact Comp.meas_pure _
-
-theorem drawU_eq (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
-    prim.drawU K T = (prim.uniformCapped K T hK hT).1 := by
-  unfold drawU; rw [dite_eq_left_of_eq_true (eq_true ⟨hK, hT⟩)]
-
-theorem returns_drawU (K T : ℕ) : (prim.drawU K T).Returns := by
-  unfold drawU
-  split_ifs with h
-  · intro ω
-    obtain ⟨v, hv, -⟩ := (prim.uniformCapped K T h.1 h.2).2.1.2.2 ω
-    simp only [Comp.out, Option.map_eq_some_iff] at hv
-    obtain ⟨p, hp, -⟩ := hv
-    rw [hp]; rfl
-  · intro ω; rfl
-
-/-- **A capped uniform draw on `{0, …, K − 1}` returns only values `< K`**, on every coin
-sequence (§2.1, PDF p. 8: "repeat until `u < K`"; the support clause of
-`Primitives.uniformCapped`). -/
-theorem drawU_lt (K T : ℕ) : ∀ ω u, (prim.drawU K T).out ω = some (some u) → u < K := by
-  intro ω u ho
-  unfold drawU at ho
-  split_ifs at ho with h
-  · exact (prim.uniformCapped K T h.1 h.2).2.2.2.2.1 ω u ho
-  · cases ho
-
-/-- Binding the capped uniform draw: average the continuation over `none` (probability `f`) and
-`some k`, `k < K` (probability `(1 − f)/K` each). -/
-theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
-    {g : Option ℕ → Comp β} (hg : ∀ o, (g o).Meas) (Q : β → Prop) :
-    (prim.drawU K T >>=ᶜ g).outProb Q =
-      (g none).outProb Q * failProb (prim.uniformCapped K T hK hT).1 +
-        ∑ k ∈ Finset.range K, (g (some k)).outProb Q *
-          ((1 - failProb (prim.uniformCapped K T hK hT).1) / K) := by
-  rw [drawU_eq prim K T hK hT, Comp.outProb_bind_out (prim.uniformCapped K T hK hT).2.1.1 hg,
-    prim.lintegral_uniform K T hK hT]
-
-end Primitives
 
 namespace Params
 
@@ -447,36 +397,6 @@ operations". For the `G_box` draw: each proposal is two capped uniform draws on 
 (§2.1: expected `O(log₂(K+1))`), two additions and the test (§2.1 `O(n²)`), operands `≤ N²`
 (`2G + 1 ≤ √N`, `Params.two_G_le`), so expected `≤ 10 C (lg N)²` (`expTime_gboxProp_le`); at most
 `T_G ≤ 10⁴ (lg N)²` proposals (`TGbox_le`, `Comp.expTime_capLoop_le`): `expTime_gboxDraw_le`. -/
-
-namespace Primitives
-
-variable (prim : Primitives)
-
-/-- Expected time across the capped uniform draw: the draw's `C lg K` plus a bound `B` on the
-continuation at a timeout and at every value `k < K`. -/
-theorem expTime_drawU_bind_le {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
-    {g : Option ℕ → Comp β} (hg : ∀ o, (g o).Meas) {B : ℝ≥0∞}
-    (hB : ∀ o, (∀ k, o = some k → k < K) → (g o).expTime ≤ B) :
-    (prim.drawU K T >>=ᶜ g).expTime ≤ ((prim.C * lg K : ℕ) : ℝ≥0∞) + B := by
-  obtain ⟨⟨hm, he, -⟩, -, -⟩ := (prim.uniformCapped K T hK hT).2
-  rw [drawU_eq prim K T hK hT, Comp.expTime_bind hm hg]
-  refine add_le_add he ?_
-  rw [Comp.lintegral_elim_fst _ (fun o => (g o).expTime), prim.lintegral_uniform K T hK hT]
-  set f := failProb (prim.uniformCapped K T hK hT).1
-  have hK0 : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show K ≠ 0 by omega)
-  calc (g none).expTime * f + ∑ k ∈ Finset.range K, (g (some k)).expTime * ((1 - f) / K)
-      ≤ B * f + ∑ _k ∈ Finset.range K, B * ((1 - f) / K) := by
-        gcongr with k hk
-        · exact hB none (fun _ h => by cases h)
-        · exact hB (some k) (fun j h => by cases h; exact Finset.mem_range.1 hk)
-    _ = B * (f + (1 - f)) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_left_comm,
-          ENNReal.mul_div_cancel hK0 (ENNReal.natCast_ne_top K), mul_add]
-    _ ≤ B := by
-        have hf : f ≤ 1 := prob_le_one
-        rw [add_tsub_cancel_of_le hf, mul_one]
-
-end Primitives
 
 namespace Params
 

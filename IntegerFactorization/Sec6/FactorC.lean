@@ -273,20 +273,21 @@ theorem bits_list_rat_le {N : ℕ} (l : List ℚ) (h : ∀ q ∈ l, q.num.natAbs
 /-- **The bits of the Definition 2.7 record held by `SingleSplit(N)`** while its phase loop runs
 (Definition 6.1, PDF p. 45: "Compute the parameters of Definition 2.7 and test `ParamsValid(N)`",
 then the phases read them): `N`; the seven dyadic approximations `L̂₁, L̂₂, Λ̂_{1/3}, Λ̂_{2/3}, Υ̂`,
-`L̂₁^{1/4}`, `κ̂₀` (numerator and denominator); the thirteen rounded exponentials `B, G, M_pre,
-K_ξ, W_cut, S_skew, M_bins, M_wed, H₀, K₀, E_gcd, K_ch, M_cf`; the scalars computed once from
+`L̂₁^{1/4}`, `κ̂₀` (numerator and denominator); the fourteen rounded exponentials `B, G, M_pre,
+K_ξ, W_cut, S_skew, M_bins, M_wed, H₀, K₀, E_gcd, K_ch, M_cf, T_out` (`T_out = ⌈exp(2Λ̂_{1/3})⌉`,
+pp. 41, 45); the scalars computed once from
 them, `d, r₀, Q₀, J, P_log, u_cap, L_grid, Λ₀, M, W`, the precision `P = ⌈8 ln̂(M)⌉` of the Laplace
 sampler (p. 30) and the caps `⌈10(L̂₁+1)²⌉`, `⌈10³(L̂₁+1)²⌉`, `⌈10⁴(L̂₁+1)³⌉`,
-`⌈20d(L̂₁+1)²⌉` (twice), `L_ch`, `⌈exp(2Λ̂_{1/3})⌉` (pp. 38, 41, 45); and the ladder
+`⌈20d(L̂₁+1)²⌉` (twice), `L_ch` (pp. 38, 41, 45); and the ladder
 `Y₀, …, Y_J`. The function fields (`ln̂`, `E_q`, the tuned grid, `T_try`) are evaluated on demand
 and charged where they are used. -/
 noncomputable def Params.storedBits (P : Params) : ℕ :=
   Sized.bits P.N +
     Sized.bits ([P.L1h, P.L2h, P.Λ13h, P.Λ23h, P.Υh, P.L1qh, P.κ0h].map fun q => (q.num, q.den)) +
     Sized.bits [P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0, P.Egcd,
-      P.Kch, P.Mcf] +
+      P.Kch, P.Mcf, P.Tout] +
     Sized.bits [P.d, P.r0, P.Q0, P.J, P.Plog, P.ucap, P.Lgrid, P.Λ0, P.M, P.W, P.prec, P.Tel,
-      P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P, Primitives.Tout P] +
+      P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P] +
     Sized.bits ((List.range (P.J + 1)).map P.Y)
 
 /-- `Sized` for a parameter record: the bits it holds, `Params.storedBits` (as for a setup,
@@ -299,9 +300,9 @@ theorem Params.storedBits_le {P : Params}
     (hr : ∀ q ∈ [P.L1h, P.L2h, P.Λ13h, P.Λ23h, P.Υh, P.L1qh, P.κ0h],
       q.num.natAbs ≤ P.N ∧ q.den ≤ P.N)
     (hf : ∀ x ∈ [P.B, P.G, P.Mpre, P.Kξ, P.Wcut, P.Sskew, P.Mbins, P.Mwed, P.H0, P.K0, P.Egcd,
-      P.Kch, P.Mcf], x ≤ P.N)
+      P.Kch, P.Mcf, P.Tout], x ≤ P.N)
     (hd : ∀ x ∈ [P.d, P.r0, P.Q0, P.J, P.Plog, P.ucap, P.Lgrid, P.Λ0, P.M, P.W, P.prec, P.Tel,
-      P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P, Primitives.Tout P], x ≤ P.N)
+      P.TGbox, P.Tbox, PhaseC.Th0 P, Primitives.Tcz P, Lch P], x ≤ P.N)
     (hY : ∀ j, P.Y j ≤ P.N) :
     P.storedBits ≤ (P.J + 50) * (P.N.size + 1) + 5 := by
   have h1 := bits_list_rat_le _ hr

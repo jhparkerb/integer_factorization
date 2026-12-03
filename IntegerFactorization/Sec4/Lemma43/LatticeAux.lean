@@ -1403,7 +1403,7 @@ theorem box_skew_prim_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧
         ¬ P.NonSkewed q ((w.1 : ZMod q) * (w.2 : ZMod q)⁻¹).val).card : ℝ) ≤
       (P.Efun q : ℝ) ^ 2 * exp (-28 * P.llN ^ 2) := by
-  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2.1
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually
     (Φ := fun P => LargeN P.N ∧ C * L13 P.N (-1 / 2) ≤ exp (-29 * P.llN ^ 2) ∧
       (log (P.N : ℝ) + 1) ^ 1 ≤ exp (0.01 * Lambda13 P.N)) (by
@@ -1461,7 +1461,7 @@ theorem box_skew_prim_card : EvParams fun P => ∀ q s, P.LocalSetting q s →
     intro r hrm
     obtain ⟨hrr, hns⟩ := Finset.mem_filter.1 hrm
     have hrq : r < q := Finset.mem_range.1 hrr
-    obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
+    obtain ⟨-, -, h, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q r hqp hBq hq2 hrq hns
     have h' : -(C * L13 (P.N : ℝ) (-1 / 2)) ≤ ((P.latBoxPrim q r).card : ℝ) / Y - 1 :=
       (abs_le.1 h).1
     have hdiv : 1 - c ≤ ((P.latBoxPrim q r).card : ℝ) / Y := by

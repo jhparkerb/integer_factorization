@@ -1,4 +1,4 @@
-import IntegerFactorization.Sec3.LatticeBox
+import IntegerFactorization.Sec3.Lemma362
 
 /-!
 # Lemma 3.6(4) — composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`
@@ -284,7 +284,7 @@ theorem Params.omega_Sbad_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 /-- `|Λ_{q,r_q} ∩ B_q|_{prim} ≥ L_N(1/3, 3.99)` for non-skewed `(q, r_q)` (from L3.6(2)). -/
 theorem Params.latBoxPrim_card_ge : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.B < q →
     q ≤ P.Q0 → rq < q → P.NonSkewed q rq → L13 P.N 3.99 ≤ (P.latBoxPrim q rq).card := by
-  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2.1
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => 100 ≤ Lambda13 P.N ∧
       C * L13 P.N (-1 / 2) ≤ 1 / 2 ∧ 10 ^ 7 * exp 4 * L13 P.N 3.99 ≤ L13 P.N 4) (by
     filter_upwards [eventually_Lambda13_ge 100,
@@ -297,7 +297,7 @@ theorem Params.latBoxPrim_card_ge : EvParams fun P => ∀ q rq : ℕ, q.Prime �
     rw [e]; simpa using hC)
   refine ⟨max N₁ N₂, fun P hP hN q rq hqp hBq hqQ hrq hns => ?_⟩
   obtain ⟨hΛ, hC, hK⟩ := h2 P hP (le_trans (le_max_right _ _) hN)
-  obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q rq hqp hBq hqQ hrq hns
+  obtain ⟨-, -, h, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q rq hqp hBq hqQ hrq hns
   have hΛh := abs_le.1 hP.Λ13h_near
   set L := (P.Λ13h : ℝ)
   set E := (P.Efun q : ℝ)
@@ -767,7 +767,7 @@ theorem Params.Mwed_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 theorem Params.latBoxPrim_card_ge_E : EvParams fun P => ∀ q rq : ℕ, q.Prime → P.B < q →
     q ≤ P.Q0 → rq < q → P.NonSkewed q rq →
     (P.Efun q : ℝ) ^ 2 / (110 * q) ≤ (P.latBoxPrim q rq).card := by
-  obtain ⟨C, N₁, h1⟩ := card_latBox_bounds_of_nonSkewed
+  obtain ⟨C, N₁, h1⟩ := lemma_3_6_2.1
   obtain ⟨N₂, h2⟩ := EvParams.of_eventually (Φ := fun P => C * L13 P.N (-1 / 2) ≤ 1 / 2) (by
     filter_upwards [eventually_polylog_L13_le C 0 (ε := 1 / 2) (η := 1 / 2) (by norm_num)
       (by norm_num)] with N hC P hPN _
@@ -776,7 +776,7 @@ theorem Params.latBoxPrim_card_ge_E : EvParams fun P => ∀ q rq : ℕ, q.Prime 
     rw [e]; simpa using hC)
   refine ⟨max N₁ N₂, fun P hP hN q rq hqp hBq hqQ hrq hns => ?_⟩
   have hC := h2 P hP (le_trans (le_max_right _ _) hN)
-  obtain ⟨-, -, h⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q rq hqp hBq hqQ hrq hns
+  obtain ⟨-, -, h, -⟩ := h1 P hP (le_trans (le_max_left _ _) hN) q rq hqp hBq hqQ hrq hns
   have hq0 : (0 : ℝ) < q := by exact_mod_cast hqp.pos
   have hE0 : (0 : ℝ) ≤ (P.Efun q : ℝ) := Nat.cast_nonneg _
   have hpi : π ^ 2 < 10 := by nlinarith [pi_lt_d2, pi_pos]

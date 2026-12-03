@@ -1,5 +1,5 @@
 import IntegerFactorization.Sec6.CostFrameC
-import IntegerFactorization.Sec6.BoxCost
+import IntegerFactorization.Sec6.BoxSampler
 import IntegerFactorization.Sec6.LapSamplerCost
 
 /-!

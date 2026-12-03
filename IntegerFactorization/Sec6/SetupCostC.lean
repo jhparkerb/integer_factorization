@@ -210,6 +210,8 @@ structure SetupFacts : Prop where
     (charsC prim P (C.ftil c)).TB (ENNReal.ofReal (L13 P.N 7 / 2)) (fun _ => True)
   form : (∀ p, p.Prime → p ∣ P.N → P.B < p) → FormStmt P
   bnd : ∀ C : PolyCtx, C.P = P → C.Hyp → ∀ c ∈ C.LNBt, ∀ i, |C.coeff c i| ≤ 2 * (P.M : ℤ)
+  /-- Lemma 4.2(2) (`lemma_4_2_2`). -/
+  samplers : ∀ [StatedStepCosts prim.C] (C : PolyCtx), C.P = P → C.Hyp → C.PalgSamplers prim
 
 variable {prim P}
 
@@ -354,13 +356,6 @@ theorem sb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
       (Sized.bits c₁ + Sized.bits c₂)) ≤ b1 prim.C P.d (lg P.N)
     unfold b1; omega
 
-/-- The Lemma 4.2(2) facts of Step 1's context on every output of the `G_box` draw. -/
-theorem lapFacts_ctx (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g)
-    (h : Polynomial (ZMod 3)) : (ctxOf P g h).LapFacts :=
-  PolyCtx.lapFacts_of hF.spec hF.large (show g.1 ≤ P.N by have := hF.GN; have := hg.2.2.1; omega)
-    (show g.2 ≤ P.N by have := hF.GN; have := hg.2.2.2.1; omega)
-    (fun i => show (h.coeff i).val < 3 from ZMod.val_lt _) hF.rad
-
 /-- The space of one Lemma 4.2(2) draw. -/
 def lapS (K L : ℕ) : ℕ := 2 ^ 20 * (K + 1) ^ 2 * L ^ (K + 8)
 
@@ -375,7 +370,7 @@ theorem gbox_of_GQ {g : ℕ × ℕ} (hg : GQ P g) : g ∈ P.Gbox := by
   exact ⟨⟨⟨h1, h3⟩, h2, h4⟩, h5, h6⟩
 
 /-- One Lemma 4.2(2) draw on every coin sequence: space, the bound `‖c̃‖_∞ ≤ W_max`, the bits
-of the outcome, and `c̃ ∈ L̃_N ∩ B̃` (`allOut_lapSampler_LNBt`; Definition 4.1's hypotheses from
+of the outcome, and `c̃ ∈ L̃_N ∩ B̃` (`lemma_4_2_2`; Definition 4.1's hypotheses from
 the `G_box` and `irredF3` draws, `hyp_ctxOf`). -/
 theorem sb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p) {g : ℕ × ℕ} (hg : GQ P g)
@@ -384,9 +379,8 @@ theorem sb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P)
       (∀ c, o = some c → ∀ i, |c i| ≤ (P.Wm : ℤ)) ∧
         (Sized.bits o : ℕ∞) ≤ (lapB P.d (lg P.N) : ℕ) ∧
         ∀ c, o = some c → c ∈ (ctxOf P g h).LNBt := by
-  have hl := PolyCtx.allOut_lapSampler_LNBt prim (C := ctxOf P g h) hF.spec hF.large
-    (hyp_ctxOf P hB (gbox_of_GQ hg) hh) hF.Wm
-  refine ((PolyCtx.sb_lapSampler prim (lapFacts_ctx hF hg h)).and_allOut hl).mono le_rfl
+  have hl := hF.samplers (ctxOf P g h) rfl (hyp_ctxOf P hB (gbox_of_GQ hg) hh)
+  refine ((PolyCtx.sb_lapSampler prim hl).and_allOut hl.cap_out).mono le_rfl
     fun o ho => ⟨ho.1, ?_, ho.2⟩
   norm_cast
   rcases o with _ | c
@@ -856,17 +850,15 @@ theorem tb_gatesC (hF : SetupFacts prim P) {g : ℕ × ℕ} (hg : GQ P g) (hgb :
   exact ⟨hgb, hh, hl₁, hl₂, hg, hc₁, hc₂, e₁, e₂⟩
 
 /-- One Lemma 4.2(2) draw, time, with `c̃ ∈ L̃_N ∩ B̃` and `‖c̃‖_∞ ≤ W_max` on every coin
-sequence (`allOut_lapSampler_LNBt`, `allOut_lapSampler`). -/
+sequence (`lemma_4_2_2`, `allOut_lapSampler`). -/
 theorem tb_lap [StatedStepCosts prim.C] (hF : SetupFacts prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {g : ℕ × ℕ} (hgb : g ∈ P.Gbox) {h : Polynomial (ZMod 3)} (hh : h ∈ IrredF3 P.d) :
     ((ctxOf P g h).lapSampler prim).TB ((lapT prim.C (lg P.N) : ℕ) : ℝ≥0∞) fun o =>
       ∀ c, o = some c → c ∈ (ctxOf P g h).LNBt ∧ ∀ i, |c i| ≤ (P.Wm : ℤ) :=
-  ((PolyCtx.tb_lapSampler prim (C := ctxOf P g h) hF.spec hF.large (hyp_ctxOf P hB hgb hh)
-    hF.rad).and_aeOut (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler_LNBt prim
-      (C := ctxOf P g h) hF.spec hF.large (hyp_ctxOf P hB hgb hh) hF.Wm))).and_aeOut
+  (PolyCtx.tb_lapSampler prim (hF.samplers (ctxOf P g h) rfl (hyp_ctxOf P hB hgb hh))).and_aeOut
     (Comp.aeOut_of_allOut (PolyCtx.allOut_lapSampler prim _)) |>.mono le_rfl
-    fun _ ho c hc => ⟨ho.1.2 c hc, ho.2 c hc⟩
+    fun _ ho c hc => ⟨ho.1 c hc, ho.2 c hc⟩
 
 theorem tb_lap2C [StatedStepCosts prim.C] (hF : SetupFacts prim P)
     (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
@@ -1105,12 +1097,12 @@ theorem two_G_le_N (hP : P.Spec) (hL : LargeN P.N) : 2 * P.G ≤ P.N := by
 
 /-- **The parameter facts of Steps 1–2 hold for every large `N`.** -/
 theorem ev_setupFacts (hC : ClassicalInputs) (prim : Primitives) : EvParams (SetupFacts prim) := by
-  refine ((((((Params.evLargeN.and Params.radius_params).and Params.ev_Wm_le).and
+  refine (((((((Params.evLargeN.and Params.radius_params).and Params.ev_Wm_le).and
     Params.ev_W_M).and (sb_charsC prim)).and (tb_charsC prim hC)).and
-    ((formStmt_of_B_lt hC).and abs_coeff_le_two_M)).mono
-    fun P hP ⟨⟨⟨⟨⟨⟨hL, hR⟩, hWm⟩, hWM, _⟩, hS⟩, hT⟩, hf, hb⟩ =>
+    ((formStmt_of_B_lt hC).and abs_coeff_le_two_M)).and lemma_4_2_2).mono
+    fun P hP ⟨⟨⟨⟨⟨⟨⟨hL, hR⟩, hWm⟩, hWM, _⟩, hS⟩, hT⟩, hf, hb⟩, hl⟩ =>
       ⟨hP, hL, hR, two_G_le_N hP hL, hWm, hWM, two_M_le hP hL, d_two_le_lg hP hL,
-        three_le_d hP hL, hS, hT, hf, hb⟩
+        three_le_d hP hL, hS, hT, hf, hb, hl prim⟩
 
 /-! ### Numerics of Steps 1–2 (PDF pp. 47–49) -/
 

@@ -1,3 +1,4 @@
+import IntegerFactorization.Sec3.Lemma362
 import IntegerFactorization.Sec6.Descent
 import IntegerFactorization.Sec6.LatticeDraw
 import IntegerFactorization.Sec6.LapSampler
@@ -22,10 +23,11 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
     algorithm tests non-skewness in `O((ln N)³)` time and `O(ln N)` space" (Lemma 3.6(2), PDF
     p. 24; proof p. 25: "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` … to obtain a
     reduced basis `(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space, and test
-    non-skewness"): `nonSkewC`, one charge returning the bit and `(v₁, v₂)`;
+    non-skewness"): `nonSkewC` (`Sec3/Lemma362.lean`), one charge returning the bit and
+    `(v₁, v₂)`;
   - one proposal of the box sampler, "taking `O((ln N)²)` time and deterministic `O(ln N)` space
-    per proposal" (Lemma 3.6(2), PDF p. 24): `boxPtC` (the proposal's two coordinate draws are
-    the §2.1 capped uniform primitive);
+    per proposal" (Lemma 3.6(2), PDF p. 24): `boxPtC` (`Sec3/Lemma362.lean`; the proposal's two
+    coordinate draws are the §2.1 capped uniform primitive);
   - "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in
     `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12), and "given
     the complete prime factorization of `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is
@@ -129,29 +131,6 @@ namespace Params
 noncomputable def Tbox (P : Params) : ℕ := ⌈10 ^ 4 * ((P.L1h : ℝ) + 1) ^ 3⌉₊
 
 end Params
-
-/-! ### `Ok`: measurable and returning a value -/
-
-namespace Comp
-
-/-- A computation that is measurable and returns a value on every coin sequence. -/
-def Ok {α : Type} (c : Comp α) : Prop := c.Meas ∧ c.Returns
-
-theorem Ok.meas {α : Type} {c : Comp α} (h : c.Ok) : c.Meas := h.1
-
-theorem ok_pure {α : Type} (a : α) : (Comp.pure a).Ok := ⟨meas_pure a, fun _ => rfl⟩
-
-theorem ok_charge {α : Type} (t s : ℕ∞) (a : α) : (Comp.charge t s a).Ok :=
-  ⟨meas_charge _ _ _, fun _ => rfl⟩
-
-theorem ok_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc : c.Ok)
-    (hf : ∀ x, (f x).Ok) : (c >>=ᶜ f).Ok :=
-  ⟨meas_bind hc.1 fun x => (hf x).1, returns_bind hc.2 fun x => (hf x).2⟩
-
-end Comp
-
-theorem DetCost.ok_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) : k.run.Ok :=
-  ⟨k.meas_run, k.returns_run⟩
 
 /-! ### Uncharged helpers
 
@@ -352,10 +331,6 @@ namespace Primitives
 
 variable (prim : Primitives)
 
-theorem ok_subC (a b : ℤ) : (prim.subC a b).Ok := DetCost.ok_run _
-
-theorem ok_drawU (K T : ℕ) : (prim.drawU K T).Ok := ⟨prim.meas_drawU K T, prim.returns_drawU K T⟩
-
 theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.returns_powC a k⟩
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
@@ -371,24 +346,6 @@ noncomputable def polyLogC {α : Type} {N : ℕ}
 theorem ok_polyLogC {α : Type} {N : ℕ}
     (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) :
     (prim.polyLogC k v).Ok := Comp.ok_charge _ _ _
-
-/-- `(a div b, a mod b)` (`Int.ediv`, `Int.emod`) by the §2.1 `divmod` (§2.1, PDF p. 7:
-"division with remainder … in `O(n²)` bit operations and `O(n)` space"); `b = 0` returns
-`(0, a)` (Lean's `a / 0`, `a % 0`). The zero test of `b` is not charged. -/
-noncomputable def divC (a b : ℤ) : Comp (ℤ × ℤ) :=
-  if h : b = 0 then Comp.pure (0, a) else (prim.divmod a b h).run
-
-theorem ok_divC (a b : ℤ) : (prim.divC a b).Ok := by
-  unfold divC
-  split
-  · exact Comp.ok_pure _
-  · exact DetCost.ok_run _
-
-theorem out_divC (a b : ℤ) (ω : ℕ → Bool) : (prim.divC a b).out ω = some (a / b, a % b) := by
-  unfold divC
-  by_cases h : b = 0
-  · subst h; simp [Comp.out, Comp.pure]
-  · simp [h, DetCost.out_run]
 
 /-- `p ∣ n`: `n mod p` by `divC`, then the (uncharged) zero test of the remainder. -/
 noncomputable def dvdC (p n : ℤ) : Comp Bool :=
@@ -425,25 +382,6 @@ noncomputable def resC (a b : ℤ) (p : ℕ) : Comp ℕ :=
 theorem ok_resC (a b : ℤ) (p : ℕ) : (prim.resC a b p).Ok :=
   Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind (prim.ok_divC _ _) fun _ => Comp.ok_pure _
-
-/-- `⌊√X⌋` for `X ≥ 1`: `c = ⌈√X⌉` by the binary search `csqrtC` (lower end `0`), then `c²`
-(`mul`) and, if `c² > X`, `c − 1` (subtraction); `X ≤ 0` gives `0`. The comparisons are not
-charged. The paper states no cost for this step. -/
-noncomputable def fsqrtC (X : ℤ) : Comp ℤ :=
-  if X ≤ 0 then Comp.pure 0 else
-    prim.csqrtC X X.toNat 0 X >>=ᶜ fun c => (prim.mul c c).run >>=ᶜ fun c2 =>
-      if c2 ≤ X then Comp.pure c else prim.subC c 1
-
-theorem ok_fsqrtC (X : ℤ) : (prim.fsqrtC X).Ok := by
-  unfold fsqrtC
-  split
-  · exact Comp.ok_pure _
-  · refine Comp.ok_bind ⟨prim.meas_csqrtC _ _ _ _,
-      Comp.returns_of_out (prim.out_csqrtC _ _ _ _)⟩ fun _ => ?_
-    refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
-    split
-    · exact Comp.ok_pure _
-    · exact prim.ok_subC _ _
 
 /-- A capped `Bernoulli(P/Q)` coin (§2.1, cap `T`). The `dite` only supplies `P ≤ Q`, `1 ≤ Q`,
 `1 ≤ T` to the primitive. -/
@@ -582,23 +520,6 @@ theorem ok_factorPosC (hfac : ∀ m, (fac m).Ok) (m : ℤ) : (factorPosC fac m).
   · exact Comp.ok_pure _
   · exact hfac _
 
-/-- The non-skewness test of Lemma 3.6(2) together with the reduced basis it computes, at the
-cost the paper states. Lemma 3.6(2) (PDF p. 24): "A deterministic algorithm tests non-skewness in
-`O((ln N)³)` time and `O(ln N)` space." Its proof (PDF p. 25): "Apply Proposition 2.3(1) to the
-basis `(q, 0), (r_q, 1)` of `Λ_{q,r_q}` to obtain a reduced basis `(v₁, v₂)` in deterministic
-`O((ln N)³)` time and `O(ln N)` space, and test non-skewness by checking
-`‖v₁‖₂² S_skew² ≥ q`." One charge, the field `nonSkew` of `StatedStepCosts` (within
-`C · (lg N)³` time and `C · lg N` space), returns the test's bit and the reduced basis `(v₁, v₂)`
-(reused by the sampler, as in the proof). -/
-noncomputable def nonSkewC [sc : StatedStepCosts prim.C] (q rq : ℕ) :
-    Comp (Bool × ((ℤ × ℤ) × (ℤ × ℤ))) :=
-  haveI := Classical.dec (X.C.P.NonSkewed q rq)
-  Comp.charge (sc.nonSkew X.C.N).time (sc.nonSkew X.C.N).space
-    (decide (X.C.P.NonSkewed q rq), lagrangeGauss ((q : ℤ), 0) ((rq : ℤ), 1))
-
-theorem ok_nonSkewC [StatedStepCosts prim.C]
-    (q rq : ℕ) : (X.nonSkewC prim q rq).Ok := Comp.ok_charge _ _ _
-
 /-- `⌊½√N⌋`: `⌊√N⌋` (`fsqrtC`) then `divC` by `2`. -/
 noncomputable def sqrtHalfC : Comp ℤ :=
   prim.fsqrtC X.C.N >>=ᶜ fun s => prim.divC s 2 >>=ᶜ fun qr => Comp.pure qr.1
@@ -607,82 +528,10 @@ theorem ok_sqrtHalfC : (X.sqrtHalfC prim).Ok :=
   Comp.ok_bind (prim.ok_fsqrtC _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
     Comp.ok_pure _
 
-/-! #### The draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` (Lemma 3.6(2), PDF pp. 24–25) -/
+/-! #### The draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` (Definition 4.5, PDF p. 38)
 
-/-- The sampler's data: the reduced basis `(v₁, v₂)` and `(K₁, K₂)`. -/
-abbrev BoxData := ((ℤ × ℤ) × (ℤ × ℤ)) × (ℤ × ℤ)
-
-/-- `K = ⌊2E_q/‖v‖₂⌋ = ⌊√⌊4E_q²/‖v‖²⌋⌋` (proof of Lemma 3.6(2), PDF p. 25: "putting
-`K_i := ⌊2E_q/‖v_i‖₂⌋ ≥ 1`"). The paper states no cost for this step, so its §2.1 arithmetic is
-charged at §2.1 cost: `‖v‖²` (two `mul`, one `add`), `4E_q²` (two `mul`), the quotient (`divC`),
-the integer square root (`fsqrtC`). -/
-noncomputable def kC (E : ℤ) (v : ℤ × ℤ) : Comp ℤ :=
-  (prim.mul v.1 v.1).run >>=ᶜ fun a => (prim.mul v.2 v.2).run >>=ᶜ fun b =>
-  (prim.add a b).run >>=ᶜ fun n => (prim.mul 4 E).run >>=ᶜ fun e4 =>
-  (prim.mul e4 E).run >>=ᶜ fun e2 => prim.divC e2 n >>=ᶜ fun qr => prim.fsqrtC qr.1
-
-theorem ok_kC (E : ℤ) (v : ℤ × ℤ) : (kC prim E v).Ok :=
-  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
-    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
-    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_divC _ _) fun _ =>
-    prim.ok_fsqrtC _
-
-/-- The sampler's setup from the reduced basis `v = (v₁, v₂)` that `nonSkewC` returned (no
-second reduction: the proof of Lemma 3.6(2), PDF p. 25, reuses it): `K₁, K₂`. -/
-noncomputable def boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : Comp BoxData :=
-  kC prim E v.1 >>=ᶜ fun K₁ => kC prim E v.2 >>=ᶜ fun K₂ => Comp.pure (v, (K₁, K₂))
-
-theorem ok_boxSetupC (v : (ℤ × ℤ) × (ℤ × ℤ)) (E : ℤ) : (boxSetupC prim v E).Ok :=
-  Comp.ok_bind (ok_kC prim _ _) fun _ => Comp.ok_bind (ok_kC prim _ _) fun _ => Comp.ok_pure _
-
-/-- The deterministic part of one proposal, within the cost the paper states per proposal. Lemma
-3.6(2) (PDF p. 24): "an exact rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)` with
-per-proposal acceptance probability `≥ 1/825`, taking `O((ln N)²)` time and deterministic
-`O(ln N)` space per proposal." From the draws `u₁, u₂`: `x_i = u_i − K_i`, the point
-`(a, b) = x₁v₁ + x₂v₂`, accepted iff `(a, b) ∈ B_q = (ℤ ∩ [¾E_q, E_q]) × (ℤ ∩ [⅛E_q, ¼E_q])`
-(Definition 2.7(4), PDF p. 11). One charge, the field `boxPoint` of `StatedStepCosts` (within
-`C · (lg N)²` time and `C · lg N` space). -/
-noncomputable def boxPtC [sc : StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) (u₁ u₂ : ℕ) :
-    Comp (Option (Option (ℤ × ℤ))) :=
-  let x₁ : ℤ := (u₁ : ℤ) - bd.2.1
-  let x₂ : ℤ := (u₂ : ℤ) - bd.2.2
-  let a : ℤ := x₁ * bd.1.1.1 + x₂ * bd.1.2.1
-  let b : ℤ := x₁ * bd.1.1.2 + x₂ * bd.1.2.2
-  Comp.charge (sc.boxPoint X.C.N).time (sc.boxPoint X.C.N).space
-    (if 3 * E ≤ 4 * a ∧ a ≤ E ∧ E ≤ 8 * b ∧ 4 * b ≤ E then some (some (a, b)) else some none)
-
-theorem ok_boxPtC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
-    (u₁ u₂ : ℕ) : (X.boxPtC prim E bd u₁ u₂).Ok :=
-  Comp.ok_charge _ _ _
-
-/-- One proposal (proof of Lemma 3.6(2), PDF p. 25: "Drawing `(x₁, x₂) ∼ Unif([−K₁, K₁] ×
-[−K₂, K₂])` and accepting iff `x₁v₁ + x₂v₂ ∈ B_q` yields the exact rejection sampler"): the two
-coordinate draws `u_i` uniform on `{0, …, 2K_i}` are the §2.1 capped uniform primitive (cap
-`⌈10(L̂₁+1)²⌉`; a timeout is `none`); the rest of the proposal is `boxPtC`, within the stated
-per-proposal cost. -/
-noncomputable def boxPropC [StatedStepCosts prim.C] (E : ℤ)
-    (bd : BoxData) (k₁ k₂ : ℕ) : Comp (Option (Option (ℤ × ℤ))) :=
-  prim.drawU k₁ X.C.P.Tel >>=ᶜ fun o₁ => match o₁ with
-  | none => Comp.pure none
-  | some u₁ => prim.drawU k₂ X.C.P.Tel >>=ᶜ fun o₂ => match o₂ with
-    | none => Comp.pure none
-    | some u₂ => X.boxPtC prim E bd u₁ u₂
-
-/-- The proposal at the draw bounds `2K_i + 1` that `boxDrawC` computes. -/
-noncomputable abbrev boxPropAt [StatedStepCosts prim.C] (E : ℤ)
-    (bd : BoxData) : Comp (Option (Option (ℤ × ℤ))) :=
-  X.boxPropC prim E bd (2 * bd.2.1.toNat + 1) (2 * bd.2.2.toNat + 1)
-
-theorem ok_boxPropC [StatedStepCosts prim.C] (E : ℤ)
-    (bd : BoxData) (k₁ k₂ : ℕ) : (X.boxPropC prim E bd k₁ k₂).Ok := by
-  unfold boxPropC
-  refine Comp.ok_bind (prim.ok_drawU _ _) fun o₁ => ?_
-  rcases o₁ with _ | u₁
-  · exact Comp.ok_pure _
-  · refine Comp.ok_bind (prim.ok_drawU _ _) fun o₂ => ?_
-    rcases o₂ with _ | u₂
-    · exact Comp.ok_pure _
-    · exact X.ok_boxPtC prim _ _ _ _
+The proposals of Lemma 3.6(2)'s exact rejection sampler (`boxPropC`, `Sec3/Lemma362.lean`) in a
+loop capped at `⌈10⁴(L̂₁+1)³⌉` proposals. -/
 
 /-- The draw bound `2K + 1` (`K ≥ 0` read as a natural number) by two §2.1 operations, `mul` and
 `add`; the paper states no cost for it, so it is charged at §2.1 cost. -/
@@ -739,9 +588,12 @@ def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).pro
 /-- `w̃_{y,u}(n)` as a reduced fraction `(numerator, denominator)`, computed from the prime
 factorization `fl` of `n` (`n = facVal fl`): "Given the complete prime factorization of
 `n ∈ [1, N]`, the exact reduced fraction `w̃_{y₁,u₀}(n)` is deterministically computable in
-`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 3.5(1), PDF p. 18). The step
-reads only `y`, `u` and the factorization; it is charged `(ln N)^{O(1)}`, the field `wTilde` of
-`StatedStepCosts`. -/
+`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space (and this holds for all `y₁ ≥ 2^{100}`
+and `10 ≤ u₀ ≤ u_cap`)" (Lemma 3.5(1), PDF p. 18). The step reads only `y`, `u` and the
+factorization; it is charged `(ln N)^{O(1)}`, the field `wTilde` of `StatedStepCosts`. For
+`N ≥ N₀` every call gets `y ≥ 2^{100}`, `10 ≤ u ≤ u_cap` (`wtC_range_node`, `wtC_range_root`,
+from Lemma 2.8(4)); below `N₀` that range is not known to hold, and the call is made as the paper
+makes it, with no test (`Sec6/WtCostRange.lean`). -/
 noncomputable def wtC [sc : StatedStepCosts prim.C] (y u : ℕ) (fl : List (ℕ × ℕ)) :
     Comp (ℕ × ℕ) :=
   prim.polyLogC (sc.wTilde X.C.N) ((wt y u (facVal fl)).num.toNat, (wt y u (facVal fl)).den)

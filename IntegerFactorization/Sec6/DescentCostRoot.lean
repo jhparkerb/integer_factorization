@@ -278,11 +278,11 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     have := bits_int_le (l v.2.2 (by omega))
     show (Sized.bits v.1.1 + Sized.bits v.1.2) + (Sized.bits v.2.1 + Sized.bits v.2.2) ≤ _
     omega
-  have hnt := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).time_le
-  have hns := (StatedStepCosts.nonSkew (C := prim.C) X.C.N).space_le
-  unfold nonSkewC
-  refine (cst_charge (V := V) (S₂ := S₂) (T := T) _ _ _ (a := 1) (n := 1) (by
-    have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
+  -- the test, at the cost Lemma 3.6(2) states
+  obtain ⟨bns, -, hdet⟩ := (lemma_3_6_2.2.1 q₀ rr hq0).2 X prim
+  refine (DetB.cst (V := V) (S₂ := S₂) (T := T) (X.ok_nonSkewC prim _ _).1
+    ⟨fun ω => (hdet ω).1, fun ω => (hdet ω).2.1, fun ω => (hdet ω).2.2⟩ (a := 1) (n := 1)
+    (by have := hS.ns; omega) (by have := hS.three_mul_C_mul_lg_le; omega)).bind_det_sub (m := 1)
     (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by unfold descA; omega) (by unfold descN; omega)
     (by unfold descN; omega)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any fun t ht => by cases ht
