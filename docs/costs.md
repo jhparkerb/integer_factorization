@@ -150,7 +150,26 @@ length.
 | Non-skewness test and reduced basis | `Sec3/Lemma362.lean` `nonSkewC`, `nonSkewTestC` | p. 24, Lemma 3.6(2): "A deterministic algorithm tests non-skewness in `O((ln N)³)` time and `O(ln N)` space"; p. 25 (proof): "Apply Proposition 2.3(1) to the basis `(q, 0), (r_q, 1)` … to obtain a reduced basis `(v₁, v₂)` in deterministic `O((ln N)³)` time and `O(ln N)` space, and test non-skewness by checking `‖v₁‖₂² S_skew² ≥ q`" | Lagrange–Gauss `lgC` on `(q, 0), (r_q, 1)`, then `‖v₁‖₂²` (`nsqC`), `S_skew²` and the product (`mul`), compared with `q` (uncharged; `q ≤ S_skew` and `S_skew = 0` are decided by the comparison alone, `nonSkewed_of_le_Sskew`). Value: `DescCtx.out_nonSkewC` (the bit `NonSkewed q r_q`, by `nonSkewed_iff_le_nsq_mul`, and `lagrangeGauss((q,0),(r_q,1))`). `DescCtx.detB_nonSkewC`, for `r_q < q ≤ N`: time `≤ 6075 C (lg N)³`, space `≤ (8C + 100) lg N` (test alone: `DescCtx.detB_nonSkewTestC`, `≤ 11 C (lg N)²`; `≤ (2C + 11) lg N`) |
 | One box proposal | `Sec3/Lemma362.lean` `boxPropC`, `boxPtC` | p. 24, Lemma 3.6(2): "an exact rejection sampler draws from `Unif(Λ_{q,r_q} ∩ B_q)` with per-proposal acceptance probability `≥ 1/825`, taking `O((ln N)²)` time and deterministic `O(ln N)` space per proposal" | the bounds `2K_i + 1` by `mul` and `add` (`boxBoundC`, once per `boxDrawC`, before the capped loop); the two coordinate draws (§2.1 `uniformCapped`); then `boxPtC`: `x_i = u_i − K_i` (`subC`), `a`, `b` (`ipC`), `3E_q`, `4a`, `8b`, `4b` (`mul`), the test uncharged. `DescCtx.detB_boxPtC` (time `≤ 192 C (lg N)²`, space `≤ 4C lg N + 8(4 lg N + 1)`, for `2K_i + 1 ≤ N`, `|E_q| ≤ N`, `N ≥ 2`, `BoxDataBounded N`); whole proposal: `DescCtx.expTime_boxPropC_le` (expected `≤ 194 C (lg N)²`), `DescCtx.space_boxPropC_le` (`≤ (4C + 46) lg N`) |
 
-## C. Paper silent — §2.1 arithmetic at §2.1 cost unless noted
+## C. Computed from §2.1 primitives — charged what the primitives cost
+
+Each row is a step the algorithm computes from §2.1 primitives (`mul`, `add`, `divmod`, `xgcd`,
+`modpow`, `subC`, `powC`, the overwrite loop `Comp.iterate`, …), so it is charged exactly what
+they cost and no field of `StatedStepCosts` charges it. The paper's own position differs by row:
+
+- **The paper states a cost for the step**, and the code derives a bound from the primitives: the
+  row quotes the statement (binary search, `A_adj`, `w̃_{y,u}`, the enumeration of `F_ι(B)`,
+  `Γ̃(X) mod f̃`, trial division). The proved bound is then compared with it where the row says so
+  (§D for the totals).
+- **The paper states a cost only for the procedure the step belongs to** (Lemma 5.2: `O(d³ B_bit²)`
+  time and `O(d² B_bit)` space, p. 43, for the `B_bit` … final rows; the character sampler of
+  Lemma 5.1(3), pp. 42 and 48, for the `𝔽_ℓ[X]` and character rows; Proposition 2.3(1), p. 50,
+  for the Lagrange–Gauss ordering row). The step's own cost is its primitives', inside that total.
+- **The paper states no cost** (the "Pages checked" column lists what was read): the primitives'
+  cost is the only charge.
+
+One row is not a computation: `T_try(q)` (`eqTtryC`) is charged through the stated-cost field
+`eqTtry` (a `C·(lg N)^C` bound, as for `E_q`, §B's Lemma 2.8 row); it stays here because the paper
+states no cost for `T_try` itself (D(g)).
 
 | Step | File / def | Pages checked | Current charge |
 |---|---|---|---|
@@ -164,7 +183,7 @@ length.
 | `m_N`, `r_N` | LapSampler `mNC`, `rNC`, `modC`, `powC`, `hornC`, `f0C` | 28 | `xgcd`, `mul`, `add`, `divmod` |
 | `g_i = G + u_i`; test `gcd(g₀,g₁) = gcd(g₀g₁,3N) = 1` | GboxDraw `gboxPair`, `gboxCheck` | 32, 45 | `add`; `xgcd`, `mul` |
 | All `𝔽_ℓ[X]` arithmetic (reduction, sum, difference, product, division, gcd, power, derivative, `∏(X − s)`) | FlPolyComp | 41–42 | `add`, `mul`, `divmod`, `xgcd` on coefficients |
-| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | `C·(lg N)^C` (Lemma 2.8's cost, as for `E_q`) |
+| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | not a computation: the field `eqTtry`, `C·(lg N)^C` (Lemma 2.8's cost, as for `E_q`; the paper states no cost for `T_try` itself) |
 | `K_i = ⌊2E_q/‖v_i‖⌋` | Lemma362 `kC` | 25 | `mul`, `add`, `divmod`, square-root search |
 | "Order the input basis so `‖w₁‖₂ ≤ ‖w₂‖₂`" (proof of Prop. 2.3(1)) | `Sec6/LagrangeGaussComp.lean` `nsqC`, `lgC` | 50 | `‖w₁‖₂²`, `‖w₂‖₂²` by two `mul` and one `add` each; the comparison and the swap uncharged |
 | `⌊½√N⌋` | DescentTreeComp `sqrtHalfC`, PrimSteps `fsqrtC` | 38 | `mul`, `add`, `divmod`, `subC` |
