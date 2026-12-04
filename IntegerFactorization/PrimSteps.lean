@@ -374,10 +374,13 @@ theorem DetB.mono {c : Comp α} {v : α} {t s t' s' : ℕ} (h : DetB c v t s) (h
   ⟨h.out, fun ω => (h.time ω).trans (by exact_mod_cast ht),
     fun ω => (h.space ω).trans (by exact_mod_cast hs)⟩
 
+/-- The value of a deterministic step may be replaced by an equal one. -/
+theorem DetB.of_eq {c : Comp α} {v w : α} {t s : ℕ} (h : DetB c v t s) (e : v = w) :
+    DetB c w t s := e ▸ h
+
 theorem DetB.of_out {c : Comp α} {v w : α} {t s : ℕ} (h : DetB c v t s)
-    (hw : ∀ ω, c.out ω = some w) : DetB c w t s := by
-  have : v = w := Option.some.inj ((h.out fun _ => false).symm.trans (hw fun _ => false))
-  subst this; exact h
+    (hw : ∀ ω, c.out ω = some w) : DetB c w t s :=
+  h.of_eq (Option.some.inj ((h.out fun _ => false).symm.trans (hw fun _ => false)))
 
 theorem detB_pure (a : α) : DetB (pure a) a 0 0 :=
   ⟨fun _ => rfl, fun _ => by simp [time, pure], fun _ => by simp [space, pure]⟩

@@ -72,9 +72,6 @@ theorem DetB.iterate_range_T {σ : Type} [Sized σ]
     refine ⟨by simpa [show x + (n + 1) = x + 1 + n by omega] using ih1, ?_⟩
     simpa using DetB.iterate_cons' hd hS ih2
 
-theorem DetB.of_eq {α : Type} {c : Comp α} {v w : α} {t s : ℕ} (h : DetB c v t s) (e : v = w) :
-    DetB c w t s := e ▸ h
-
 end Comp
 
 namespace HenselSqrt
