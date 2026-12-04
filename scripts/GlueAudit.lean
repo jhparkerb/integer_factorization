@@ -22,7 +22,9 @@ entries (a K-finding, a cost built outside the trusted base of item 3), the `kno
 (deferred v0 defects, counted apart) and any `.all` entry (a class of `docs/costs.md` §A at every
 site); the reason texts (`rMove`, `rTest`, …) are defined here too, once each. An attribute
 whose reason key is not in `reasonKeys` is an error, and a stale attribute is reported like a
-stale central entry.
+stale central entry. Each reason also declares the ops its text describes (`reasonScope`), and an
+attribute naming a reason outside that scope is an error: a reason is prose, and this keeps the
+prose from being stretched to an operation it does not describe while its text goes unread.
 
 Walk. From the roots (`Factor`, and `prim.sqrtC`, which `Factor` runs in the normal form
 `Phase.sqrtChargeC`), each project definition reached in a data position is walked: its body
@@ -72,9 +74,10 @@ as a warning, on every run; a known-defect entry that covers nothing is stale li
 The audit fails on a finding, K-finding, oracle or ledger line that no entry covers, on an entry
 that covers nothing (stale), on a `stored` or `setupStored` entry that is not stored, on a reason
 that cites no `docs/costs.md` row or PDF page (for a known defect: that names no class, or cites
-no anchor of `docs/known-defects.md`, or one of another class), on a missing root and on zero
-sites walked. It prints the ledger, the free-closed helpers, every allowed
-finding with its reason and every known defect with its class.
+no anchor of `docs/known-defects.md`, or one of another class), on an op outside its reason's
+declared scope (`reasonScope`), on a missing root and on zero sites walked. It prints the ledger,
+the free-closed helpers, every allowed finding with its reason and every known defect with its
+class.
 
 Known blind spots:
 * data inside types and implicit arguments is treated as ghost (`DetCost.run`'s `{v}` is fixed
@@ -805,9 +808,16 @@ def rMove : String :=
   "data movement: reading, writing, copying, reindexing stored lists, tuples, options and \
   representations (costs.md §A, data movement)"
 def rCount : String :=
-  "counting and index arithmetic: loop and bucket indices, list lengths, bit lengths, all \
-  below lg N + 1 (costs.md §A, loop control)"
-def rTest : String := "comparison, equality or zero test (costs.md §A)"
+  "counting, index and loop-bound arithmetic: loop and bucket indices, list lengths, bit \
+  lengths, the degree of a stored polynomial, small multiples of the stored precision P (4P, \
+  5P, 6P, up to 54 lg N since P ≤ 9 lg N) and the list of passes a loop runs over (List.range, \
+  List.range', oddList: its length is the number of passes, up to the trial-division bound). \
+  Each is a loop bound, index, pass count or exponent, never an operand of a charged step \
+  (costs.md §A, loop control)"
+def rTest : String :=
+  "a comparison, equality or zero test, or a loop of them over stored data (a pivot search over \
+  a row, a ∀ over a stored list or over a basis, the equality of two stored lists); the loop of \
+  m tests is dominated by the m charges of the same priced step (costs.md §A, comparisons)"
 def rNeg : String := "absolute value or negation: a sign test and a negation (costs.md §A)"
 def rSign : String :=
   "parity (the last bit), a multiplication by a sign ±1, a product of signs (costs.md §A, \
@@ -868,6 +878,89 @@ def reasonKeys : List (Name × String) :=
     (`rIndex, rIndex), (`rFuel, rFuel), (`rHalve, rHalve), (`rNorm, rNorm), (`rPolyEq, rPolyEq),
     (`rSort, rSort), (`rQuot, rQuot), (`rBbit, rBbit), (`rFinal, rFinal), (`rK, rK),
     (`rRelShape, rRelShape), (`rFlist, rFlist)]
+
+open IntegerFactorization in
+/-- The ops each reason's text names, by reason key: a `@[glue_allow op key]` whose `op` is not
+among `key`'s ops is an error. A reason is prose, and the prose says which operations the step
+performs; this table binds the prose to the ops the attributes use it for, so that a reason
+cannot be stretched to an operation it does not describe while its text goes unread. Every key of
+`reasonKeys` has a row; a row may not be empty.
+
+(The check exists because `rCount` had been stretched that way: its text claimed every value was
+"below `lg N + 1`" while its users had grown to include `4P`, `5P`, `6P` — up to `54 lg N` — and
+whole pass lists of a loop.) -/
+def reasonScope : List (Name × List String) :=
+  [(`rMove, [op ``AdjElim.initSt, op ``Comp.listToFin, op ``czNext, op ``czPlace,
+      opAt ``DFunLike.coe ``Int, op ``Fin.cast, op ``FlPoly.repZ, op ``FlPoly.toPolyR,
+      op ``Function.update, op ``Gauss.firstThree, opAt ``GetElem.getElem ``Nat,
+      opAt ``HAdd.hAdd ``Nat, opAt ``HAppend.hAppend ``List, opAt ``HMul.hMul ``Nat,
+      op ``LatDraw.stdBasis, op ``List.drop, op ``List.dropLast, op ``List.filter,
+      op ``List.flatMap, op ``List.get, op ``List.getD, op ``List.getLastD, op ``List.headD,
+      op ``List.map, op ``List.ofFn, op ``List.replicate, op ``List.reverse, op ``List.tail,
+      op ``List.zip, op ``Option.bind, op ``Option.getD, op ``Option.join, op ``Option.map,
+      op ``PhaseC.accList, op ``PhaseC.ctxOf, op ``PhaseC.relOf, op ``PhaseC.storedV,
+      op ``PhaseC.tList, op ``Phase.pairs, op ``Phase.rsOf, op ``ZMod.val, op ``ZPoly.coeffsFZ,
+      op ``ZPoly.pad]),
+    (`rCount, [opAt ``HAdd.hAdd ``Nat, opAt ``HMul.hMul ``Nat, opAt ``HSub.hSub ``Nat, op ``lg,
+      op ``List.length, op ``List.range, op ``List.range', op ``oddList,
+      op ``Polynomial.natDegree]),
+    (`rTest, [op ``AdjElim.pivotRow, op ``AdjElim.readRow, op ``Finset.decidableMem,
+      op ``forall_prop_decidable, op ``instDecidableEqFin, op ``instDecidableEqList,
+      op ``instDecidableEqProd, op ``instDecidableEqSide, op ``List.decidableBAll,
+      op ``Nat.decidableForallFin]),
+    (`rNeg, [op ``abs, opAt ``Neg.neg ``Prod]),
+    (`rSign, [op ``AdjElim.pivSign, opAt ``HMod.hMod ``Nat, opAt ``HMul.hMul ``Int,
+      opAt ``Int.cast ``ZMod, op ``List.prod, op ``PhaseC.cdExponentTerms, op ``PhaseC.expGTerms,
+      op ``Phase.sideList]),
+    (`rBit, [op ``ZMod.decidableEq]),
+    (`rRecord, [op ``Gauss.recordCol]),
+    (`rUnit, [op ``instDecidableEqFin, op ``Pi.single]),
+    (`rConst, [opAt ``HPow.hPow ``Int, op ``Nalg, op ``Phase.lambdas]),
+    (`rLin, [opAt ``HAdd.hAdd ``Int, opAt ``HAdd.hAdd ``Nat, opAt ``HDiv.hDiv ``Int,
+      opAt ``HMul.hMul ``Int, opAt ``HSub.hSub ``Nat, opAt ``Min.min ``Nat]),
+    (`rIndex, [opAt ``HAdd.hAdd ``Int]),
+    (`rFuel, [opAt ``HAdd.hAdd ``Nat, op ``Nat.size]),
+    (`rHalve, [opAt ``HMod.hMod ``Nat, op ``Primitives.powExps]),
+    (`rNorm, [op ``FlPoly.normV]),
+    (`rPolyEq, [op ``instDecidableEqList]),
+    (`rSort, [op ``List.insertionSort, op ``Primitives.groupL]),
+    (`rQuot, [opAt ``HDiv.hDiv ``Nat]),
+    (`rBbit, [op ``Nat.size]),
+    (`rFinal, [opAt ``HPow.hPow ``Int]),
+    (`rK, [opAt ``HPow.hPow ``Int]),
+    (`rRelShape, [op ``PhaseC.instDecidableRelShape]),
+    (`rFlist, [op ``FormField.flist])]
+
+open IntegerFactorization.AuditAttr in
+/-- The `@[glue_allow op key]` records whose op is outside the scope `reasonScope` gives `key`
+(`site | op | key`), and the keys of `reasonKeys` with no scope row or an empty one. -/
+def scopeViolations (allows : Array AllowEntry) : List String × List Name := Id.run do
+  let mut out : List String := []
+  for a in allows do
+    if reasonKeys.lookup a.reason |>.isSome then
+      match reasonScope.lookup a.reason with
+      | some ops => unless ops.contains a.op do
+          out := s!"{a.site} | {a.op} | {a.reason}" :: out
+      | none => pure ()
+  let missing := (reasonKeys.map (·.1)).filter fun k =>
+    match reasonScope.lookup k with
+    | some ops => ops.isEmpty
+    | none => true
+  return (out.reverse, missing)
+
+open IntegerFactorization.AuditAttr in
+/-- Self-test of `scopeViolations`: an op the reason's scope names passes, one it does not is
+reported, and every key of `reasonKeys` has a nonempty scope row. -/
+elab "#scope_selftest" : command => do
+  let (bad, missing) := scopeViolations
+    #[⟨`a, op ``IntegerFactorization.lg, `rCount⟩, ⟨`b, "Nat.gcd", `rCount⟩]
+  if bad == [s!"b | Nat.gcd | rCount"] && missing.isEmpty then
+    logInfo "reason scope self-test: an op in the reason's scope passes, one outside it is \
+      reported, every reason key has a scope"
+  else
+    logError m!"reason scope self-test failed: reported {bad}, keys with no scope {missing}"
+
+#scope_selftest
 
 open IntegerFactorization.AuditAttr in
 /-- The entries the attributes on the sites record: a `@[glue_allow op key]` on the site `s` is the
@@ -1055,6 +1148,13 @@ def runAudit (roots : List Name) (central : List Entry) : CommandElabM Unit := d
   unless unknown.isEmpty do
     logError m!"{unknown.length} @[glue_allow] attributes name a reason key not in `reasonKeys` \
       (site | op | key):\n{"\n".intercalate unknown}"
+  let (outOfScope, noScope) := scopeViolations (IntegerFactorization.AuditAttr.allowRecords env)
+  unless noScope.isEmpty do
+    logError m!"reason keys with no scope row in `reasonScope`: {noScope}"
+  unless outOfScope.isEmpty do
+    logError m!"{outOfScope.length} @[glue_allow] attributes name a reason whose text does not \
+      describe their op (site | op | key); read the reason and say what is true of the op, or \
+      use another reason:\n{"\n".intercalate outOfScope}"
   let S ← liftTermElabM storedConsts
   for e in allow do
     if let .stored h _ := e then
@@ -1069,7 +1169,8 @@ def runAudit (roots : List Name) (central : List Entry) : CommandElabM Unit := d
   unless v.badReason.isEmpty do
     logError m!"entries whose reason cites no costs.md row or PDF page, or (known defects) names \
       no class or cites no section of {knownDoc}: {v.badReason}"
-  if v.uncovered.isEmpty && v.stale.isEmpty && v.badReason.isEmpty && unknown.isEmpty then
+  if v.uncovered.isEmpty && v.stale.isEmpty && v.badReason.isEmpty && unknown.isEmpty &&
+      outOfScope.isEmpty && noScope.isEmpty then
     logInfo m!"glue audit: 0 unexplained findings, 0 stale entries; {allowed.size} allowed \
       findings, {v.known.size} known defects"
 
