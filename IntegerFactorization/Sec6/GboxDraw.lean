@@ -458,8 +458,8 @@ theorem time_gboxCheck_le {g₀ g₁ : ℕ} (h₀ : g₀ ≤ P.N) (h₁ : g₁ �
       _ = 4 * (prim.C * L ^ 2) := by ring
   unfold gboxCheck
   refine (time_run_bind_le (prim.xgcd _ _).cost (fun ω₁ =>
-    time_run_bind_le (prim.mul _ _) (fun ω₂ =>
-    time_run_bind_le (prim.mul _ _) (fun ω₃ =>
+    time_run_bind_le (prim.mulSq _ _) (fun ω₂ =>
+    time_run_bind_le (prim.mulSq _ _) (fun ω₃ =>
     time_run_bind_le (prim.xgcd _ _).cost (t₂ := 0)
       (fun _ => by simp [Comp.time, Comp.pure]) ω₃) ω₂) ω₁) ω).trans ?_
   have m3' : prim.C * max (ilg ((g₀ * g₁ : ℕ) : ℤ)) (ilg ((3 * P.N : ℕ) : ℤ)) ^ 2 ≤

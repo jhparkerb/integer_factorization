@@ -267,7 +267,7 @@ theorem bnd_mulModC {x y : ℤ} (hx : x.natAbs ≤ p) (hy : y.natAbs ≤ p) :
     (prim.mulModC p x y).Bnd (2 * prim.uT p) (2 * prim.uS p) (Ent p) := by
   have hxy : (x * y).natAbs ≤ p ^ 2 := by
     rw [Int.natAbs_mul, sq]; exact Nat.mul_le_mul hx hy
-  obtain ⟨h1, hb⟩ := prim.bnd_prim (prim.mul x y)
+  obtain ⟨h1, hb⟩ := prim.bnd_prim (prim.mulSq x y)
     (prim.ilg_le_kap p (natAbs_sq_of p hx)) (prim.ilg_le_kap p (natAbs_sq_of p hy))
   refine (h1.bind fun z hz => ⟨by subst hz; exact hb,
     by subst hz; exact prim.bnd_modPC _ (prim.ilg_le_kap p hxy)⟩).mono (by omega) (by omega)

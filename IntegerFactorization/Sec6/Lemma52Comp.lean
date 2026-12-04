@@ -326,7 +326,7 @@ theorem detB_powSqPass (x : ℤ) (m : ℕ) :
     have hm1 : 1 ≤ m := by omega
     have hE : 1 ≤ m * ilg x := Nat.mul_pos hm1 (one_le_ilg x)
     have f1 := fits_pow_ilg x (k := m / 2) (Nat.div_le_self _ _) hm1
-    have h1 := prim.detB_prim2 hE f1 f1 (prim.mul (x ^ (m / 2)) (x ^ (m / 2)))
+    have h1 := prim.detB_prim2_mul hE f1 f1
     have e2 : x ^ (m / 2) * x ^ (m / 2) = x ^ (2 * (m / 2)) := by rw [← pow_add]; ring_nf
     have f2 : Fits (m * ilg x) (x ^ (m / 2) * x ^ (m / 2)) := by
       rw [e2]; exact fits_pow_ilg x (by omega) hm1
@@ -338,7 +338,7 @@ theorem detB_powSqPass (x : ℤ) (m : ℕ) :
       · exact max_le (by omega) (by omega)
     · simp only [hev, ↓reduceIte]
       have fx : Fits (m * ilg x) x := by simpa using fits_pow_ilg x (k := 1) hm1 hm1
-      have h2 := prim.detB_prim2 hE f2 fx (prim.mul (x ^ (m / 2) * x ^ (m / 2)) x)
+      have h2 := prim.detB_prim2_mul hE f2 fx
       refine ((h1.bind h2).of_eq ?_).mono (by omega) ?_
       · rw [e2, ← pow_succ]; congr 1; omega
       · exact max_le (by omega) (by omega)
@@ -496,17 +496,17 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
   have hmdm : m ≤ d * m := Nat.le_mul_of_pos_left _ (by omega)
   have h2M : 2 * M ≤ 2 * d * M := hXM
   -- the steps
-  have s1 := prim.detB_prim2_of_natAbs_le (a := 2) (b := d) hE hQE (by simp; omega) (by simp; omega)
-    (prim.mul 2 d)
-  have s2 := prim.detB_prim2_of_natAbs_le (a := 2 * d) (b := M) hE hQE
-    (by simp [Int.natAbs_mul]; omega) (by simp; omega) (prim.mul (2 * d) M)
-  have s3 := prim.detB_prim2_of_natAbs_le (a := 4) (b := d) hE hQE (by simp; omega) (by simp; omega)
-    (prim.mul 4 d)
-  have s4 := prim.detB_prim2_of_natAbs_le (a := 4 * d) (b := d) hE hQE
+  have s1 := prim.detB_prim2_mul_of_natAbs_le (a := 2) (b := d) hE hQE (by simp; omega)
+    (by simp; omega)
+  have s2 := prim.detB_prim2_mul_of_natAbs_le (a := 2 * d) (b := M) hE hQE
+    (by simp [Int.natAbs_mul]; omega) (by simp; omega)
+  have s3 := prim.detB_prim2_mul_of_natAbs_le (a := 4) (b := d) hE hQE (by simp; omega)
+    (by simp; omega)
+  have s4 := prim.detB_prim2_mul_of_natAbs_le (a := 4 * d) (b := d) hE hQE
       (by simp [Int.natAbs_mul]; omega)
-    (by simp; omega) (prim.mul (4 * d) d)
-  have s5 := prim.detB_prim2_of_natAbs_le (a := 4 * d * d) (b := d) hE hQE
-    (by simp [Int.natAbs_mul]; omega) (by simp; omega) (prim.mul (4 * d * d) d)
+    (by simp; omega)
+  have s5 := prim.detB_prim2_mul_of_natAbs_le (a := 4 * d * d) (b := d) hE hQE
+    (by simp [Int.natAbs_mul]; omega) (by simp; omega)
   have he3 : (4 * (d : ℤ) * d * d).toNat = 4 * d ^ 3 := by
     rw [show (4 * (d : ℤ) * d * d) = ((4 * d ^ 3 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
   have hXabs : (2 * (d : ℤ) * M).natAbs = 2 * d * M := by simp [Int.natAbs_mul]
@@ -521,17 +521,16 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
       have hN1 : 1 ≤ N := by omega
       have hNQ : 2 * N ≤ Q := (Nat.le_self_pow hm _).trans hBnQ
       have hNabs : (2 * (N : ℤ)).natAbs = 2 * N := by simp [Int.natAbs_mul]
-      have t1 := prim.detB_prim2_of_natAbs_le (a := 2) (b := N) hE hQE (by simp; omega)
+      have t1 := prim.detB_prim2_mul_of_natAbs_le (a := 2) (b := N) hE hQE (by simp; omega)
           (by simp; omega)
-        (prim.mul 2 N)
       have t2 := prim.detB_powSqC_le (x := 2 * N) (e := m) (by push_cast; omega)
         (by rw [hNabs]; omega) (by rw [hNabs]; omega) hE
       have hb := bits_le_of_fits (fits_of_le hQE (by rw [hNabs]; exact hNQ))
       exact (t1.bind t2).mono (by nlinarith) (max_le (by nlinarith) (by omega))
-  have s8 := prim.detB_prim2_of_natAbs_le (a := 2) (b := M) hE hQE (by simp; omega) (by simp; omega)
-    (prim.mul 2 M)
-  have s9 := prim.detB_prim2_of_natAbs_le (a := d) (b := m) hE hQE (by simp; omega) (by simp; omega)
-    (prim.mul d m)
+  have s8 := prim.detB_prim2_mul_of_natAbs_le (a := 2) (b := M) hE hQE (by simp; omega)
+    (by simp; omega)
+  have s9 := prim.detB_prim2_mul_of_natAbs_le (a := d) (b := m) hE hQE (by simp; omega)
+    (by simp; omega)
   have hdmt : ((d : ℤ) * m).toNat = d * m := by
     rw [show ((d : ℤ) * m) = ((d * m : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
   have hMabs : (2 * (M : ℤ)).natAbs = 2 * M := by simp [Int.natAbs_mul]
@@ -544,12 +543,11 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
   have hBnv : Bn = (((2 * N) ^ m : ℕ) : ℤ) := by rw [hBndef]; push_cast; ring
   have hCmv : Cm = (((2 * M) ^ (d * m) : ℕ) : ℤ) := by rw [hCmdef, hdmt]; push_cast; ring
   have hQv : A * Bn * Cm = (Q : ℤ) := by rw [hAv, hBnv, hCmv, hQdef, HenselSqrt.Qv]; push_cast; ring
-  have s11 := prim.detB_prim2_of_natAbs_le (a := A) (b := Bn) hE hQE
+  have s11 := prim.detB_prim2_mul_of_natAbs_le (a := A) (b := Bn) hE hQE
     (by rw [hAv]; exact natAbs_cast_le hAQ) (by rw [hBnv]; exact natAbs_cast_le hBnQ)
-    (prim.mul A Bn)
-  have s12 := prim.detB_prim2_of_natAbs_le (a := A * Bn) (b := Cm) hE hQE
+  have s12 := prim.detB_prim2_mul_of_natAbs_le (a := A * Bn) (b := Cm) hE hQE
     (by rw [hAv, hBnv]; push_cast; exact natAbs_cast_le (by exact_mod_cast hABQ))
-    (by rw [hCmv]; exact natAbs_cast_le hCmQ) (prim.mul (A * Bn) Cm)
+    (by rw [hCmv]; exact natAbs_cast_le hCmQ)
   have s13 : DetB (prim.subC (A * Bn * Cm) 1) (A * Bn * Cm - 1) (prim.C * E ^ 2) (prim.C * E) :=
     (prim.detB_prim2_of_natAbs_le (a := A * Bn * Cm) (b := -1) hE hQE
         (by rw [hQv]; exact natAbs_cast_le le_rfl)
@@ -950,8 +948,7 @@ theorem detB_kC (B : ℕ) :
           have hl : (HenselSqrt.pow3Table y).getLastD 0 = 3 ^ 2 ^ y :=
             HenselSqrt.getLastD_pow3Table y
           have hf : Fits (2 ^ (y + 1)) ((HenselSqrt.pow3Table y).getLastD 0) := hl ▸ hfit y
-          have h1 := prim.detB_prim2 (Nat.one_le_two_pow) hf hf
-            (prim.mul ((HenselSqrt.pow3Table y).getLastD 0) ((HenselSqrt.pow3Table y).getLastD 0))
+          have h1 := prim.detB_prim2_mul (Nat.one_le_two_pow) hf hf
           have hb : Sized.bits ((3 : ℤ) ^ 2 ^ y * (3 : ℤ) ^ 2 ^ y) ≤ 2 ^ (y + 2) + 1 := by
             have := hfit (y + 1)
             rw [← pow_two, ← pow_mul, show 2 ^ y * 2 = 2 ^ (y + 1) by ring]

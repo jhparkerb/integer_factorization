@@ -557,11 +557,11 @@ theorem time_nsqC_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) (�
       _ = 4 * (prim.C * lg B ^ 2) := by ring
   unfold nsqC
   refine (Comp.time_bind_le (t₂ := ((5 * (prim.C * lg B ^ 2) : ℕ) : ℕ∞))
-    (fun ω => (prim.mul w.1 w.1).time_run ω) (fun _ a ha ω' => ?_) ω).trans ?_
+    (fun ω => (prim.mulSq w.1 w.1).time_run ω) (fun _ a ha ω' => ?_) ω).trans ?_
   · rw [DetCost.out_run, Option.some.injEq] at ha
     subst ha
     refine (Comp.time_bind_le (t₂ := ((4 * (prim.C * lg B ^ 2) : ℕ) : ℕ∞))
-      (fun ω => (prim.mul w.2 w.2).time_run ω) (fun _ b hb ω'' => ?_) ω').trans ?_
+      (fun ω => (prim.mulSq w.2 w.2).time_run ω) (fun _ b hb ω'' => ?_) ω').trans ?_
     · rw [DetCost.out_run, Option.some.injEq] at hb
       subst hb
       exact ((prim.add _ _).time_run ω'').trans (by exact_mod_cast t3)
@@ -590,7 +590,7 @@ theorem space_nsqC_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) (
   have hC : prim.C * lg B ≤ 2 * (prim.C * lg B) := by omega
   have e : (2 * prim.C + 4) * lg B + 2 = 2 * (prim.C * lg B) + 4 * lg B + 2 := by ring
   unfold nsqC
-  refine Comp.space_bind_le (fun ω => ((prim.mul w.1 w.1).space_run ω).trans
+  refine Comp.space_bind_le (fun ω => ((prim.mulSq w.1 w.1).space_run ω).trans
     (by exact_mod_cast (by omega : prim.C * max (ilg w.1) (ilg w.1) ≤ (2 * prim.C + 4) * lg B + 2)))
     (fun _ a ha ω' => ?_) ω
   rw [DetCost.out_run, Option.some.injEq] at ha
@@ -598,7 +598,7 @@ theorem space_nsqC_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) (
   have ba := bsq w.1 l3
   have hin : ((prim.mul w.2 w.2).run >>=ᶜ fun b => (prim.add (w.1 * w.1) b).run).space ω' ≤
       ((2 * (prim.C * lg B) + (2 * lg B + 1) : ℕ) : ℕ∞) := by
-    refine Comp.space_bind_le (fun ω => ((prim.mul w.2 w.2).space_run ω).trans
+    refine Comp.space_bind_le (fun ω => ((prim.mulSq w.2 w.2).space_run ω).trans
       (by exact_mod_cast (by omega : prim.C * max (ilg w.2) (ilg w.2) ≤
         2 * (prim.C * lg B) + (2 * lg B + 1)))) (fun _ b hb ω'' => ?_) ω'
     rw [DetCost.out_run, Option.some.injEq] at hb
@@ -665,9 +665,9 @@ theorem detB_ipC {v w : ℤ × ℤ} {B : ℕ} (hv : v.1.natAbs ≤ B ∧ v.2.nat
   have b1 := bits_le_of_le_cube (show (v.1 * w.1).natAbs ≤ 8 * B ^ 3 by omega)
   have b2 := bits_le_of_le_cube (show (v.2 * w.2).natAbs ≤ 8 * B ^ 3 by omega)
   unfold ipC
-  exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mul v.1 w.1)).bind_le
+  exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq v.1 w.1)).bind_le
     (t₂ := 32 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + (4 * lg B + 1))
-    ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mul v.2 w.2)).bind_le
+    ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq v.2 w.2)).bind_le
       (t₂ := 16 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B))
       (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.add (v.1 * w.1) (v.2 * w.2)))
       (by omega) (by omega)) (by omega) (by omega)
@@ -699,11 +699,11 @@ theorem detB_roundDivC {p q : ℤ} {B : ℕ} (hB : 1 ≤ B) (hp : p.natAbs ≤ 2
   have bqr : Sized.bits ((2 * p + q) / (2 * q), (2 * p + q) % (2 * q)) ≤ 2 * (4 * lg B + 1) := by
     show Sized.bits ((2 * p + q) / (2 * q)) + Sized.bits ((2 * p + q) % (2 * q)) ≤ _; omega
   unfold roundDivC
-  exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mul 2 p)).bind_le
+  exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq 2 p)).bind_le
     (t₂ := 48 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 4 * (4 * lg B + 1))
     ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.add (2 * p) q)).bind_le
       (t₂ := 32 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 3 * (4 * lg B + 1))
-      ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mul 2 q)).bind_le
+      ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq 2 q)).bind_le
         (t₂ := 16 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 2 * (4 * lg B + 1))
         ((prim.detB_divC_cube (B := B) (by omega) (by omega)).bind_le (t₂ := 0) (s₂ := 0)
           (Comp.detB_pure ((2 * p + q) / (2 * q))) (by omega) (by omega))
@@ -729,9 +729,9 @@ theorem detB_subSmulC {k : ℤ} {w₁ w₂ : ℤ × ℤ} {B : ℕ} (hB : 1 ≤ B
   have h : Comp.DetB (prim.subSmulC k w₁ w₂) (w₂.1 - k * w₁.1, w₂.2 - k * w₁.2)
       (64 * (prim.C * lg B ^ 2)) (4 * (prim.C * lg B) + 4 * (4 * lg B + 1)) := by
     unfold subSmulC
-    exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mul k w₁.1)).bind_le
+    exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq k w₁.1)).bind_le
       (t₂ := 48 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 3 * (4 * lg B + 1))
-      ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mul k w₁.2)).bind_le
+      ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq k w₁.2)).bind_le
         (t₂ := 32 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 2 * (4 * lg B + 1))
         ((prim.detB_subC_cube (B := B) (by omega) (by omega)).bind_le
           (t₂ := 16 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + (4 * lg B + 1))

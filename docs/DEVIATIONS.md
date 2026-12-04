@@ -185,3 +185,28 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   `⌈(8/7) A · expDy 3 (−κ Λ̂_{1/3})⌉`, which lies in the window of (g) (`ttryVal_win`,
   `Params/Values.lean`). `E_q` and `T_try` are derived parameters of the record (`Params.Efun`,
   `Params.Tfun`), computed from `P_log`, `L̂₁` and `Λ̂_{1/3}` as the algorithm computes them.
+- **(t) `mul` is charged the unbalanced schoolbook bound (a stronger hypothesis, no weakening).**
+  §2.1 (PDF p. 7) states `O(n²)` bit operations for multiplication "on `n`-bit integers" and says
+  nothing about a product of a large and a small integer. `DetPrimitives.mul a b` is charged time
+  `C · ilg a · ilg b`, the schoolbook count of digit products (Shoup, *A Computational
+  Introduction to Number Theory and Algebra*, 2nd ed., Thm 3.3(ii): `O(len a · len b)`, the
+  reference already cited for `mul` in `docs/costs.md` and `Model/PrimitivesWitness.lean`), which
+  is §2.1's `O(n²)` when both operands have `n` bits; the space is unchanged. The charge is at
+  most the balanced one (`mulCost_le_sq`: `C · ilg a · ilg b ≤ C · max (ilg a) (ilg b) ^ 2`), so
+  `Primitives` is a stronger hypothesis than before and no bound of any lemma or of
+  `Theorem_1_1` changed: the steps whose operands share one bound are charged through
+  `DetPrimitives.mulSq`, the field loosened to the balanced bound. It is needed because the
+  paper's own counts are unbalanced products: the proof of Lemma 5.2 (p. 44) computes `Γ̃(X)`
+  sequentially in `ℤ[X]/(f̃_ι)`, where "Each linear-factor update multiplies `O(d)` coefficients
+  of `O(B_bit)` bits by `O(ln N + d ln M)`-bit integers, taking total time `O(d³B²_bit)`"; with
+  `m` updates and `m · s ≤ B_bit` that total needs a `B`-bit × `s`-bit product at `O(B · s)`,
+  while the balanced charge gives `Θ(d · m · B²)`, above the stated bound whenever `m ≫ d²` (in
+  `Factor`, `m ≈ R_tot = L_N(1/3, ~18)`). With this charge §2.1's parenthetical
+  `O(n log n)` [8] (Harvey–van der Hoeven) is not needed: the `Γ̃` count is the one count of the
+  paper stated for products of operands of different sizes (the counts of pp. 12–13, 18–19,
+  24–25, 30, 38–39, 41–42 and 45–50 are `(ln N)^{O(1)}`, or are stated for operands under one
+  bound, so the balanced charge reproduces them), and the unbalanced schoolbook bound reproduces
+  it, so no count this development reproduces needs fast multiplication. Under the balanced
+  charge the parenthetical would have been needed (`d B² log B ≤ d³B²` eventually), which is why
+  the `mul` docstring's earlier "its parenthetical `O(n log n)` [8] is not needed" was wrong
+  before this change.

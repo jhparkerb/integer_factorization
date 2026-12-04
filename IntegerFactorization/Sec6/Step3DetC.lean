@@ -109,7 +109,7 @@ theorem bnd_add {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (hb
 theorem bnd_mul {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
     (prim.mul a b).run.Bnd (prim.C * E ^ 2) (prim.C * E)
       (fun x => x = a * b ∧ Sized.bits x ≤ prim.C * E) :=
-  bnd_dc _ (prim.cost_le hE ha hb).1 (prim.cost_le hE ha hb).2
+  bnd_dc (prim.mulSq a b) (prim.cost_le hE ha hb).1 (prim.cost_le hE ha hb).2
 
 theorem bnd_subC {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
     (prim.subC a b).Bnd (prim.C * E ^ 2) (prim.C * E)

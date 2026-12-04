@@ -215,6 +215,14 @@ theorem detB_prim2 {α : Type} [Sized α] {v : α} {a b : ℤ} (hE : 1 ≤ E) (h
   exact (k.detB).mono (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hm 2))
     (Nat.mul_le_mul_left _ hm)
 
+/-- **`mul` on operands that fit in `E` bits**: the §2.1 charge `prim.C * E ^ 2`, `prim.C * E`.
+The field `mul` is charged the unbalanced `prim.C * ilg a * ilg b`, so this is `detB_prim2`
+applied to `prim.mulSq` (`mulCost_le_sq`); it is stated for `(prim.mul a b).run`, the computation
+the steps actually run, so that composing it needs no unfolding. -/
+theorem detB_prim2_mul {a b : ℤ} (hE : 1 ≤ E) (ha : Fits E a) (hb : Fits E b) :
+    Comp.DetB (prim.mul a b).run (a * b) (prim.C * E ^ 2) (prim.C * E) :=
+  prim.detB_prim2 hE ha hb (prim.mulSq a b)
+
 theorem detB_mod3C (n : ℕ) {a : ℤ} (hE : 1 ≤ E) (ha : Fits E a) (h3 : Fits E (3 ^ n)) :
     Comp.DetB (prim.mod3C (3 ^ n) a) (a % 3 ^ n) (prim.C * E ^ 2) (prim.C * E + 2 * (E + 1)) := by
   have hq : Fits E (a / 3 ^ n) := by
@@ -243,7 +251,7 @@ theorem fits_mod {n : ℕ} (h3 : Fits E (3 ^ n)) (a : ℤ) : Fits E (a % 3 ^ n) 
 theorem detB_mulMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy : Fits E y)
     (hxy : Fits E (x * y)) (h3 : Fits E (3 ^ n)) :
     Comp.DetB (prim.mulMod3C (3 ^ n) x y) (mulV n x y) (prim.zU E) (prim.zW E) := by
-  refine ((prim.detB_prim2 hE hx hy (prim.mul x y)).bind
+  refine ((prim.detB_prim2_mul hE hx hy).bind
     (prim.detB_mod3C n hE hxy h3)).mono ?_ ?_
   · unfold zU; nlinarith
   · have := bits_le_of_fits hxy
@@ -268,7 +276,7 @@ theorem detB_subMulMod3C (n : ℕ) {t s c : ℤ} (hE : 1 ≤ E) (ht : Fits E t) 
   have hn : Fits E (-(t * c)) := by unfold Fits at *; rwa [Int.natAbs_neg]
   have hsub : Comp.DetB (prim.subC s (t * c)) (s - t * c) (prim.C * E ^ 2) (prim.C * E) := by
     exact prim.detB_prim2 hE hs hn (prim.add s (-(t * c)))
-  refine ((prim.detB_prim2 hE ht hc (prim.mul t c)).bind
+  refine ((prim.detB_prim2_mul hE ht hc).bind
     (hsub.bind (prim.detB_mod3C n hE hd h3))).mono ?_ ?_
   · unfold zU; nlinarith
   · have h1 := bits_le_of_fits htc

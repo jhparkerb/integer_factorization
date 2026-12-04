@@ -22,8 +22,10 @@ paper's page, the standard reference, the bound on the result's bits that `fits`
 
 * `add`: `C M²`; `C M` (§2.1, PDF p. 7). V. Shoup, *A Computational Introduction to Number
   Theory and Algebra*, 2nd ed., Thm 3.3(i): `O(len a + len b)`. Bits `≤ M + 2`; `C ≥ 3`.
-* `mul`: `C M²`; `C M` (§2.1, PDF p. 7). Shoup, Thm 3.3(ii): `O(len a · len b)`. Bits
-  `≤ 2M + 1`; `C ≥ 3`.
+* `mul`: `C · ilg a · ilg b`; `C M` (§2.1, PDF p. 7, read for operands of unequal length:
+  Shoup, Thm 3.3(ii), `O(len a · len b)`, which is §2.1's `O(n²)` when both operands have `n`
+  bits). The time is at most the balanced `C M²` (`mulCost_le_sq`; `DetPrimitives.mulSq` is the
+  field loosened to it). Bits `≤ 2M + 1`; `C ≥ 3` (only the space, unchanged, enters `fits`).
 * `divmod`: `C M²`; `C M` (§2.1, PDF p. 7). Shoup, Thm 3.3(iii): `O(len b · len q)`. Bits
   `≤ 2M + 2`; `C ≥ 4`.
 * `xgcd`: `C M²`; `C M` (§2.1, PDF p. 7). Shoup, Thm 4.4: `O(len a · len b)`; the coefficients
@@ -114,9 +116,10 @@ def add (C : ℕ) (hC : 3 ≤ C) (a b : ℤ) :
     have := one_le_max_ilg a b
     nlinarith)
 
-/-- Multiplication, charged its stated bounds (`C ≥ 3`). -/
+/-- Multiplication, charged its stated bounds (`C ≥ 3`): the unbalanced schoolbook time
+`C · ilg a · ilg b`, the same space as before. -/
 def mul (C : ℕ) (hC : 3 ≤ C) (a b : ℤ) :
-    DetCost (a * b) (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b)) :=
+    DetCost (a * b) (C * ilg a * ilg b) (C * max (ilg a) (ilg b)) :=
   DetCost.full _ _ _ (by
     show (a * b).natAbs.size + 1 ≤ _
     have := natAbs_mul_size_le a b

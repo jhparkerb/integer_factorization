@@ -381,7 +381,7 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
               rw [Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast]
               have := Nat.size_le.2 (lt_trans hkkN hNE)
               omega
-            refine ⟨_, DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.mul _ _).detB (detB_pure _) ?_ ?_⟩
+            refine ⟨_, DetB.bind_le (t₂ := 0) (s₂ := 0) (prim.mulSq _ _).detB (detB_pure _) ?_ ?_⟩
             · have : prim.C * max (ilg (kk : ℤ)) (ilg (k' : ℤ)) ^ 2 ≤ prim.C * E ^ 2 :=
                 Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le l1 l2) 2)
               omega

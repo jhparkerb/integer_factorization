@@ -646,7 +646,7 @@ theorem ebnd_chPrime (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (ℓ :
     exact_mod_cast (show Tcz * (prim.C * lg ℓ + 140 * n ^ 3 * lg m * prim.uT ℓ) +
       37 * n ^ 3 * prim.uT ℓ ≤ E9 by rw [hE9]; gcongr)
   unfold chPrime
-  have hmul := prim.bnd_primM (prim.mul 2 P.N) hm2 hmN
+  have hmul := prim.bnd_primM (prim.mulSq 2 P.N) hm2 hmN
   refine (step (E' := E0) (S' := S0) (b := prim.C * Λ) hmul.1 (DetCost.meas_run _)
     (fun _ => by meas_tac)
     fun n2 hn2 =>

@@ -460,6 +460,16 @@ theorem space_run (ω : ℕ → Bool) : k.run.space ω ≤ s := by
   simp only [run, Comp.space, Comp.charge, Option.elim_some]
   exact_mod_cast k.space_le
 
+/-- A cost within `t`, `s` is a cost within any larger bounds, with the same `time` and `space`
+(so `k.le ht hs` and `k` have the same `run`, up to unfolding). Loosening a charge to a bound the
+paper or a caller states is this step. -/
+def le {t' s' : ℕ} (ht : t ≤ t') (hs : s ≤ s') : DetCost v t' s' where
+  time := k.time
+  space := k.space
+  time_le := k.time_le.trans ht
+  space_le := k.space_le.trans hs
+  fits := k.fits.trans hs
+
 end DetCost
 
 /-- A non-unique deterministic primitive as a computation. -/
@@ -606,6 +616,15 @@ def ReducedBasis {n : ℕ} (b : Fin n → Fin n → ℤ) : Prop :=
 def IrredF3 (d : ℕ) : Set (Polynomial (ZMod 3)) :=
   {h | h.Monic ∧ Irreducible h ∧ h.natDegree = d}
 
+/-- The unbalanced schoolbook charge of `DetPrimitives.mul` is at most the balanced one of §2.1's
+`O(n²)`: `C · ilg a · ilg b ≤ C · max (ilg a) (ilg b) ^ 2`. Every bound derived from the balanced
+charge therefore still holds for the field (`DetPrimitives.mulSq` is the field loosened by this
+lemma, so a repair is one step). -/
+theorem mulCost_le_sq (C : ℕ) (a b : ℤ) :
+    C * ilg a * ilg b ≤ C * max (ilg a) (ilg b) ^ 2 := by
+  rw [mul_assoc, sq]
+  exact Nat.mul_le_mul_left _ (Nat.mul_le_mul (le_max_left _ _) (le_max_right _ _))
+
 /-- The deterministic primitives of §2.1 (PDF pp. 7–8), the bitwise XOR of stored `𝔽₂` vectors
 (`xorVec`: not in the §2.1 list, costed by Definition 2.1's transition count, PDF p. 7), and the
 one constant `C` of every `O(·)` there: each returns the correct value within its stated cost
@@ -623,10 +642,24 @@ structure DetPrimitives where
   /-- Addition of `n`-bit integers: `O(n²)` bit operations, `O(n)` space. -/
   add : (a b : ℤ) → DetCost (a + b)
       (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
-  /-- Multiplication of `n`-bit integers: `O(n²)` bit operations, `O(n)` space (the paper's
-  bound; its parenthetical `O(n log n)` [8] is not needed). -/
+  /-- Multiplication: `C · ilg a · ilg b` bit operations, `O(n)` space. The time is the
+  **unbalanced** schoolbook bound `O(len a · len b)` (V. Shoup, *A Computational Introduction to
+  Number Theory and Algebra*, 2nd ed., Thm 3.3(ii)), read from §2.1's "`O(n²)` on `n`-bit
+  integers" (PDF p. 7), which states only the balanced case: `ilg a · ilg b` is the
+  schoolbook count of digit products, and on operands of a common length `n` it is the `O(n²)`
+  of §2.1. It is at most the balanced charge (`mulCost_le_sq`:
+  `C · ilg a · ilg b ≤ C · max (ilg a) (ilg b) ^ 2`, and `prim.mulSq` is `prim.mul` loosened to
+  it), so this field is the stronger hypothesis and every bound derived from the balanced charge
+  still holds. The paper's own counts are unbalanced products: p. 44 (proof of Lemma 5.2) has
+  each linear-factor update multiply `O(d)` coefficients of `O(B_bit)` bits by
+  `O(ln N + d ln M)`-bit integers "taking total time `O(d³B²_bit)`", which needs a
+  `B`-bit × `s`-bit product at `O(B · s)` and fails under the balanced charge.
+  §2.1's parenthetical `O(n log n)` [8] is not needed, and the reason is this charge: the one
+  count that the balanced charge could not reproduce (the `Γ̃` count above) is reproduced by the
+  unbalanced schoolbook bound, so no count this development reproduces needs fast
+  multiplication. -/
   mul : (a b : ℤ) → DetCost (a * b)
-      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
+      (C * ilg a * ilg b) (C * max (ilg a) (ilg b))
   /-- Division with remainder (`Int.ediv`/`Int.emod`, `0 ≤ r < |b|`): `O(n²)`, `O(n)` space. -/
   divmod : (a b : ℤ) → b ≠ 0 → DetCost (a / b, a % b)
       (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
@@ -665,6 +698,16 @@ structure DetPrimitives where
   of tape cells visited"): a multitape machine XORs two `n`-bit strings in one pass over them,
   writing the `n` result cells (`docs/costs.md` §B). -/
   xorVec : {n : ℕ} → (u v : Fin n → ZMod 2) → DetCost (u + v) (C * n) (C * n)
+
+/-- **Multiplication charged the balanced bound** `C · max (ilg a) (ilg b) ^ 2`: the field
+`mul` (the unbalanced schoolbook charge `C · ilg a · ilg b`) loosened by `mulCost_le_sq`. Its
+`time` and `space` are those of `mul`, so it runs the same computation (`DetCost.le`); it is what
+every step whose operands share one bound `E` needs, and every such cost proof uses it in place of
+`mul`. Only a count that multiplies a large operand by a small one (p. 44, the `Γ̃` count of
+Lemma 5.2) needs the field itself. -/
+def DetPrimitives.mulSq (prim : DetPrimitives) (a b : ℤ) :
+    DetCost (a * b) (prim.C * max (ilg a) (ilg b) ^ 2) (prim.C * max (ilg a) (ilg b)) :=
+  (prim.mul a b).le (mulCost_le_sq prim.C a b) le_rfl
 
 /-- The §2.1 primitives (PDF pp. 7–8): the deterministic ones (`DetPrimitives`) and the three
 samplers, each with the cost the paper states for it, with the same constant `C`. The samplers

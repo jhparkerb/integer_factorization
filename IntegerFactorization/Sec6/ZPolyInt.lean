@@ -264,6 +264,12 @@ theorem detB_prim2_of_natAbs_le {α : Type} [Sized α] {v : α} {a b : ℤ} {E A
     DetB k.run v (prim.C * E ^ 2) (prim.C * E) :=
   prim.detB_prim2 hE (fits_of_le hA ha) (fits_of_le hA hb) k
 
+/-- **`mul` on operands with `|a|, |b| ≤ A < 2^E`** (`detB_prim2_mul` through `fits_of_le`). -/
+theorem detB_prim2_mul_of_natAbs_le {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA : A < 2 ^ E)
+    (ha : a.natAbs ≤ A) (hb : b.natAbs ≤ A) :
+    DetB (prim.mul a b).run (a * b) (prim.C * E ^ 2) (prim.C * E) :=
+  prim.detB_prim2_mul hE (fits_of_le hA ha) (fits_of_le hA hb)
+
 /-- **Product over `ℤ`** of lists of `≤ L` entries of absolute value `≤ A`, with
 `L A² < 2^E`: `|a|` passes of `≤ 3L` calls. -/
 theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L)
@@ -295,7 +301,7 @@ theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L
             (by nlinarith)), by rw [length_mulZPassV]; omega⟩,
         (3 * L + 2) * (E + 1) + 2 + prim.C * E, ?_, ?_⟩
       · have h1 := detB_flMapC (E := E) (g := (x * ·)) b fun y hy =>
-          ⟨prim.detB_prim2_of_natAbs_le hE (lt_of_le_of_lt hAA hAE) hx (hb y hy) (prim.mul x y),
+          ⟨prim.detB_prim2_mul_of_natAbs_le hE (lt_of_le_of_lt hAA hAE) hx (hb y hy),
             fits_of_le hAE (by
               rw [Int.natAbs_mul]
               calc x.natAbs * y.natAbs ≤ A * A := Nat.mul_le_mul hx (hb y hy)
@@ -338,7 +344,7 @@ theorem detB_subMulC {t s c : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA : A < 2 ^ E) (
   have h2 : DetB (prim.subC s (t * c)) (s - t * c) (prim.C * E ^ 2) (prim.C * E) :=
     (prim.detB_prim2_of_natAbs_le hE hA hs hn (prim.add s (-(t * c)))).of_out (prim.out_subC s
         (t * c))
-  refine ((prim.detB_prim2_of_natAbs_le hE hA ht hc (prim.mul t c)).bind h2).mono (by omega) ?_
+  refine ((prim.detB_prim2_mul_of_natAbs_le hE hA ht hc).bind h2).mono (by omega) ?_
   have := bits_le_of_fits (fits_of_le hA htc)
   exact max_le (by omega) (by omega)
 

@@ -635,12 +635,12 @@ theorem detB_nonSkewTestC {q N : ℕ} {v₁ : ℤ × ℤ} (hq : q ≤ N) (hv : n
     (fun ω => prim.space_nsqC_le hv ω)
   have dS : Comp.DetB (prim.mul (S : ℤ) (S : ℤ)).run ((S : ℤ) * S) (prim.C * lg N ^ 2)
       (prim.C * lg N) :=
-    (prim.mul _ _).detB.mono (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le il1 il1) 2))
+    (prim.mulSq _ _).detB.mono (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (max_le il1 il1) 2))
       (Nat.mul_le_mul_left _ (max_le il1 il1))
   have dm : Comp.DetB (prim.mul (nsq v₁) ((S : ℤ) * S)).run (nsq v₁ * ((S : ℤ) * S))
       (4 * (prim.C * lg N ^ 2)) (2 * (prim.C * lg N)) := by
     have hmx := max_le (il2 _ hnN) (il2 _ hSS)
-    refine (prim.mul _ _).detB.mono ?_ ?_
+    refine (prim.mulSq _ _).detB.mono ?_ ?_
     · calc prim.C * max (ilg (nsq v₁)) (ilg ((S : ℤ) * S)) ^ 2 ≤ prim.C * (2 * lg N) ^ 2 :=
             Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hmx 2)
         _ = 4 * (prim.C * lg N ^ 2) := by ring
@@ -955,10 +955,10 @@ theorem detB_boxPtC {N : ℕ} {E : ℤ} {bd : BoxData} {u₁ u₂ : ℕ} (hN : 2
   have eight : ((8 : ℤ)).natAbs ≤ 8 * N ^ 3 := by norm_num; linarith
   have ha8 := ha.trans (by linarith : 2 * N ^ 2 ≤ 8 * N ^ 3)
   have hb8 := hb'.trans (by linarith : 2 * N ^ 2 ≤ 8 * N ^ 3)
-  have d5 := prim.detB_prim_cube three hE8 (prim.mul 3 E)
-  have d6 := prim.detB_prim_cube four ha8 (prim.mul 4 _)
-  have d7 := prim.detB_prim_cube eight hb8 (prim.mul 8 _)
-  have d8 := prim.detB_prim_cube four hb8 (prim.mul 4 _)
+  have d5 := prim.detB_prim_cube three hE8 (prim.mulSq 3 E)
+  have d6 := prim.detB_prim_cube four ha8 (prim.mulSq 4 _)
+  have d7 := prim.detB_prim_cube eight hb8 (prim.mulSq 8 _)
+  have d8 := prim.detB_prim_cube four hb8 (prim.mulSq 4 _)
   clear * - d1 d2 d3 d4 d5 d6 d7 d8 bx₁ bx₂ ba bb b3 b4a b8 b4b
   have h := d1.bind_le (t₂ := 176 * (prim.C * lg N ^ 2))
       (s₂ := 4 * (prim.C * lg N) + 7 * (4 * lg N + 1))
