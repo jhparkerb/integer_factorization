@@ -4,6 +4,7 @@ public import IntegerFactorization.Sec6.TreeLocalCBase
 public import IntegerFactorization.Sec6.CharSampler
 public import IntegerFactorization.Sec6.CharTuple
 public import IntegerFactorization.Sec6.Phase
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -138,6 +139,7 @@ def cfN (C : PolyCtx) (c : C.Vec) (i : ℕ) : ℤ :=
 /-- One Horner pass of `fdC` for the index `i` (`1 ≤ i ≤ d − 1`, from the top down) on the state
 `(acc, pw)`, `pw = c_d^{d−1−i}`: the coefficient `i c_i pw` of `X^{i−1}` in `f̃′` (two §2.1
 `mul`), `acc ← acc · x + i c_i pw` (`mul`, `add`), `pw ← pw · c_d` (`mul`). -/
+@[glue_allow HAdd.hAdd@Int rIndex, glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def fdPass (C : PolyCtx) (c : C.Vec) (x : ℤ) (k : ℕ) (st : ℤ × ℤ) :
     Comp (ℤ × ℤ) :=
   (prim.mul (cfN C c (k + 1)) st.2).run >>=ᶜ fun a => (prim.mul ((k : ℤ) + 1) a).run >>=ᶜ fun b =>
@@ -147,12 +149,14 @@ noncomputable def fdPass (C : PolyCtx) (c : C.Vec) (x : ℤ) (k : ℕ) (st : ℤ
 /-- `f̃′_ι(x) = d x^{d−1} + ∑_{1 ≤ i < d} i c_i c_d^{d−1−i} x^{i−1}` by Horner from the leading
 coefficient `d` (the overwrite loop `fdPass` over `i = d − 1, …, 1`; the loop counter is not
 charged). -/
+@[glue_allow HSub.hSub@Nat rCount, glue_allow List.reverse rMove]
 noncomputable def fdC (C : PolyCtx) (c : C.Vec) (x : ℤ) : Comp ℤ :=
   Comp.iterate (fdPass prim C c x) (List.range (C.d - 1)).reverse ((C.d : ℤ), 1) >>=ᶜ fun st =>
     Comp.pure st.1
 
 /-- The value `g₁^{d−1} f̃′_ι(c_{ι,d} m_N)` of Step 1 by §2.1 primitives: `m_N` (`mNC`),
 `x = c_{ι,d} m_N` (`mul`), `f̃′_ι(x)` (`fdC`), `g₁^{d−1}` (`powC`), their product (`mul`). -/
+@[glue_allow HSub.hSub@Nat rCount]
 noncomputable def gateValC (C : PolyCtx) (c : C.Vec) : Comp ℤ :=
   C.mNC prim >>=ᶜ fun m => (prim.mul (C.cd c) m).run >>=ᶜ fun x => fdC prim C c x >>=ᶜ fun v =>
     prim.powC C.g₁ (C.d - 1) >>=ᶜ fun gp => (prim.mul gp v).run
@@ -160,6 +164,7 @@ noncomputable def gateValC (C : PolyCtx) (c : C.Vec) : Comp ℤ :=
 /-- One pass of `coeffC` on the index `i`: `c_i = c̄_i + 3 c̃_i` (§2.1 `mul`, `add`), appended;
 `c̄_i` is the stored `h̄_i` for `i < d` and `top = M + 3W + 1` for `i = d` (the comparison
 `i < d` is not charged). -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def coeffPass (C : PolyCtx) (c : C.Vec) (top : ℤ) (i : Fin (C.d + 1))
     (acc : List ℤ) : Comp (List ℤ) :=
   (prim.mul 3 (c i)).run >>=ᶜ fun t =>
@@ -170,6 +175,7 @@ noncomputable def coeffPass (C : PolyCtx) (c : C.Vec) (top : ℤ) (i : Fin (C.d 
 `c̄ = (h̄₀, …, h̄_{d−1}, M + 3W + 1)`; Definition 6.1 Step 1, PDF p. 45: "Set `f_ι := f_{c̃⁽ι⁾}`"):
 `M + 3W + 1` by `mul`, `add`, `add`, then one `coeffPass` per index `i = 0, …, d`. The setup
 stores the result (`Setup.storedBits`), and later steps read it as `PolyCtx.coeff`. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def coeffC (C : PolyCtx) (c : C.Vec) : Comp (List ℤ) :=
   (prim.mul 3 (C.P.W : ℤ)).run >>=ᶜ fun w3 => (prim.add (C.P.M : ℤ) w3).run >>=ᶜ fun a =>
   (prim.add a 1).run >>=ᶜ fun top =>
@@ -186,6 +192,7 @@ noncomputable def ftilPass (C : PolyCtx) (c : C.Vec) (k : ℕ) (st : List ℤ ×
 ∑_{i<d} c_i c_d^{d−1−i} X^i`): the overwrite loop `ftilPass` over `k = d − 1, …, 0`, from the
 stored `c⁽ι⁾` (the loop counter is not charged). The setup stores the result
 (`Setup.storedBits`), and later steps read it as `PolyCtx.ftil`. -/
+@[glue_allow List.reverse rMove]
 noncomputable def ftilC (C : PolyCtx) (c : C.Vec) : Comp (List ℤ) :=
   Comp.iterate (ftilPass prim C c) (List.range C.d).reverse ([], 1) >>=ᶜ fun st =>
     Comp.pure st.1
@@ -204,6 +211,7 @@ noncomputable def gateSideC (C : PolyCtx) (c : C.Vec) : Comp (DOut Bool) :=
 abbrev S1 := ((ℕ × ℕ) × Polynomial (ZMod 3)) × ((Fin (P.d + 1) → ℤ) × (Fin (P.d + 1) → ℤ))
 
 /-- **Step 1** of Definition 6.1 (PDF p. 45). -/
+@[glue_allow PhaseC.ctxOf rMove]
 noncomputable def step1C [StatedStepCosts prim.C] : Comp (DOut (S1 P)) :=
   P.gboxDraw prim >>=ᶜ fun og => match og with
   | none => Comp.pure .fail
@@ -257,17 +265,20 @@ noncomputable def primeByTrialC (n : ℕ) : Comp Bool :=
 
 /-- One pass of `primesUpToC` on the candidate `n`: `n` is appended when it is prime
 (`primeByTrialC`). -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def primesUpToPass (n : ℕ) (acc : List ℕ) : Comp (List ℕ) :=
   primeByTrialC prim n >>=ᶜ fun b => Comp.pure (if b then acc ++ [n] else acc)
 
 /-- **The primes `p ≤ B` by trial division**, increasing (Definition 6.1 Step 2, PDF p. 45:
 "Enumerate all primes `p ≤ B` by trial division"): `primesUpToPass` for `n = 0, …, B`. -/
+@[glue_allow HAdd.hAdd@Nat rLin]
 noncomputable def primesUpToC (B : ℕ) : Comp (List ℕ) :=
   Comp.iterate (primesUpToPass prim) (List.range (B + 1)) []
 
 /-- One pass of `ftilModC` for the index `k` (from `d − 1` down) on `(acc, pw)`,
 `pw ≡ c_d^{d−1−k} (mod p)`: the coefficient `c_k pw mod p` of `X^k` in `f̃ mod p` (§2.1 `mul`,
 `divmod`) appended, `pw ← pw c_d mod p` (`mul`, `divmod`). -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def ftilModPass (C : PolyCtx) (c : C.Vec) (p k : ℕ) (st : List ℤ × ℤ) :
     Comp (List ℤ × ℤ) :=
   (prim.mul (cfN C c k) st.2).run >>=ᶜ fun a => prim.modC a p >>=ᶜ fun a' =>
@@ -277,6 +288,7 @@ noncomputable def ftilModPass (C : PolyCtx) (c : C.Vec) (p k : ℕ) (st : List �
 /-- **The lower coefficients of `f̃_ι` reduced mod `p`**, from `X^{d−1}` down to `X^0`: the
 residues of `c_k c_d^{d−1−k}` (Section 4), from the stored `c⁽ι⁾` (the overwrite loop
 `ftilModPass` over `k = d − 1, …, 0`; the loop counter is not charged). -/
+@[glue_allow List.reverse rMove]
 noncomputable def ftilModC (C : PolyCtx) (c : C.Vec) (p : ℕ) : Comp (List ℤ) :=
   Comp.iterate (ftilModPass prim C c p) (List.range C.d).reverse ([], 1) >>=ᶜ fun st =>
     Comp.pure st.1
@@ -294,6 +306,7 @@ noncomputable def ftilEvalModC (p : ℕ) (a : List ℤ) (s : ℕ) : Comp ℤ :=
 
 /-- One pass of the root search mod `p` on the residue `s`: `f̃_ι(s) mod p` (`ftilEvalModC`), and
 `(p, s)` is appended when it is `0` (the zero test is not charged). -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def fbRootPass (p : ℕ) (a : List ℤ) (s : ℕ) (acc : List (ℕ × ℕ)) :
     Comp (List (ℕ × ℕ)) :=
   ftilEvalModC prim p a s >>=ᶜ fun v => Comp.pure (if v = 0 then acc ++ [(p, s)] else acc)
@@ -360,6 +373,7 @@ abbrev SetupData (P : Params) :=
   Setup P × ((ℕ × ℕ) × (List ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)))
 
 /-- **Step 2** of Definition 6.1 (PDF p. 45) on Step 1's data. -/
+@[glue_allow List.length rCount, glue_allow PhaseC.ctxOf rMove]
 noncomputable def step2C (s : S1 P) : Comp (DOut (SetupData P)) :=
   let C := ctxOf P s.1.1 s.1.2
   let c₁ : C.Vec := s.2.1

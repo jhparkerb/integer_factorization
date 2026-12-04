@@ -5,6 +5,7 @@ public import IntegerFactorization.Sec6.Descent
 public import IntegerFactorization.Sec6.LatticeDraw
 public import IntegerFactorization.Sec6.LapSampler
 public import IntegerFactorization.Sec6.WeightComp
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -151,6 +152,7 @@ arguments charge. -/
 namespace Comp
 
 /-- `|x|` (not charged: the paper charges no sign test or negation). -/
+@[glue_allow abs rNeg]
 def absC (x : ℤ) : Comp ℤ := Comp.pure |x|
 
 theorem ok_absC (x : ℤ) : (absC x).Ok := ok_pure _
@@ -309,6 +311,7 @@ theorem ok_bindDC {α β : Type} [Sized α] {c : Comp (DOut α)} {f : α → Com
 /-- One pass of `seqC` from the loop's state: while every earlier `body` succeeded (`ok acc`,
 `acc` the results so far), run `body x` and append its result; a `FAIL` or `SPLIT` is kept, at no
 cost. -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def seqPass {γ β : Type} [Sized β] (body : γ → Comp (DOut (List β))) (x : γ) :
     DOut (List β) → Comp (DOut (List β))
   | .ok acc => bindDC (body x) fun r => Comp.pure (.ok (acc ++ r))
@@ -348,6 +351,9 @@ theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a 
 quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`:
 `tunedC`, `eqTtryC` (this file), `paramsC`, `paramBC` (`Sec6/FactorC.lean`);
 `#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
+@[glue_ledger "parameter"
+  "the (ln N)^{O(1)} charge wrapper; the charged values are its callers' ledger lines (costs.md \
+    §B)"]
 noncomputable def polyLogC {α : Type} {N : ℕ}
     (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) : Comp α :=
   Comp.charge k.time k.space v
@@ -424,6 +430,7 @@ theorem ok_prodC {γ : Type} {term : γ → Comp ℤ} (h : ∀ x, (term x).Ok) :
 
 /-- One pass of `vcapC` on the state `(Y, m, done)`: unless done, `divC Y p`; if `p ∣ Y`, the
 state becomes `(Y/p, m + 1, false)`, else `done` is set. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def vcapPass (p : ℤ) (_ : Unit) (s : ℤ × ℕ × Bool) : Comp (ℤ × ℕ × Bool) :=
   if s.2.2 then Comp.pure s else
     prim.divC s.1 p >>=ᶜ fun qr =>
@@ -483,6 +490,7 @@ noncomputable def hornerPass (cf : ℕ → ℤ) (a b : ℤ) (i : ℕ) (s : ℤ �
 /-- Homogeneous Horner for `f(a, b) = ∑ᵢ cf(i) aⁱ b^{d−i}`, from the top coefficient down: the
 overwrite loop `hornerPass` over `i = k − 1, …, 0` on the state `(acc, bp)` (the loop counter is
 not charged); the result is `acc` of the final state. Start: `hornerC cf a b d (cf d) 1`. -/
+@[glue_allow List.reverse rMove]
 noncomputable def hornerC (cf : ℕ → ℤ) (a b : ℤ) (k : ℕ) (acc bp : ℤ) : Comp ℤ :=
   Comp.iterate (prim.hornerPass cf a b) (List.range k).reverse (acc, bp) >>=ᶜ fun s =>
     Comp.pure s.1
@@ -586,6 +594,9 @@ theorem outProb_boxDrawC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
 
 /-- "`v_p(n) ≤ 1` for all `p ∈ P(y)`" (`P(y) = {p prime : y/2 < p ≤ y}`), over the
 factorization of `n`: comparisons only, not charged (the paper charges no comparison). -/
+@[glue_allow HDiv.hDiv@Int rLin,
+  glue_allow List.decidableBAll rTest,
+  glue_allow forall_prop_decidable rTest]
 noncomputable def sqfreeDyC (y : ℤ) (fac' : List (ℕ × ℕ)) : Comp Bool :=
   Comp.pure (decide (∀ pe ∈ fac', y / 2 < (pe.1 : ℤ) → (pe.1 : ℤ) ≤ y → (pe.2 : ℤ) ≤ 1))
 
@@ -597,12 +608,17 @@ def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).pro
 /-- `(y*(X*, Y_k), u₀(X*, Y_k))` for the rational scale `X* = num/den` (Definition 2.7(3),
 Lemma 2.8, PDF pp. 11–12): charged `(ln N)^{O(1)}`, the field `tuned` of `StatedStepCosts`;
 returned as `(u₀, y*)`. -/
+@[stated_cost tuned,
+  glue_ledger "IntegerFactorization.Params.tuned" "field tuned (costs.md §B, E_q … row)"]
 noncomputable def tunedC [sc : StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
   prim.polyLogC (sc.tuned X.C.N) (X.C.P.tuned ((num : ℚ) / den) k)
 
 /-- `E_q` (Definition 2.7(4)) and `T_try(q, κ)` (Definition 4.5), evaluated on demand: charged
 `(ln N)^{O(1)}`, the field `eqTtry` of `StatedStepCosts` (Lemma 2.8; `T_try` see the module
 docstring). -/
+@[stated_cost eqTtry,
+  glue_ledger "(IntegerFactorization.Params.Efun, IntegerFactorization.Params.Ttry)"
+  "field eqTtry (costs.md §B, E_q … row)"]
 noncomputable def eqTtryC [sc : StatedStepCosts prim.C] (q : ℕ) (κ : ℝ) : Comp (ℕ × ℕ) :=
   prim.polyLogC (sc.eqTtry X.C.N) (X.C.P.Efun q, X.C.P.Ttry q κ)
 
@@ -610,6 +626,7 @@ noncomputable def eqTtryC [sc : StatedStepCosts prim.C] (q : ℕ) (κ : ℝ) : C
 product `pᵉ · p` (§2.1 `mul`); if it is `≤ H₀` (comparison, not charged) the state becomes
 `(e + 1, pᵉ⁺¹, false)` (the counter `e + 1` is loop control), otherwise `done` is set and the
 state is kept through the remaining passes. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def eH0Pass (p : ℕ) (_ : ℕ) (s : ℕ × ℤ × Bool) : Comp (ℕ × ℤ × Bool) :=
   if s.2.2 then Comp.pure s else
     (prim.mul s.2.1 p).run >>=ᶜ fun x =>
@@ -623,6 +640,7 @@ multiplication compute … `e_{H₀}(p)`"). By multiplication: the overwrite loo
 `⌊log₂ H₀⌋ + 1` passes, so the loop runs over the bit length of the stored `H₀` (termination fuel,
 loop control). For `p ≤ 1` every `e ≤ H₀` qualifies and the value is `H₀` (a comparison; `eH0C`
 is called only on primes). Value `out_eH0C`. -/
+@[glue_allow Nat.size rFuel]
 noncomputable def eH0C (p : ℕ) : Comp ℕ :=
   if p ≤ 1 then Comp.pure X.C.P.H0 else
     Comp.iterate (X.eH0Pass prim p) (List.range X.C.P.H0.size) (0, 1, false) >>=ᶜ fun s =>
@@ -651,6 +669,7 @@ theorem out_rangeC (s n : ℤ) (ω : ℕ → Bool) :
   `y_r, y_a ≥ 2¹⁰⁰`; `w̃_{y_r,u_r}(n_rat) > 0` and `v_p(n_rat) ≤ 1` for `p ∈ P(y_r)`;
   `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact `Bernoulli(p_acc)` coin (`FAIL` on timeout).
 The tests and comparisons are not charged (the paper charges none). -/
+@[glue_allow HPow.hPow@Int rConst]
 noncomputable def rootTrialC [StatedStepCosts prim.C] (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     Comp (TrialStep RootAccTuple) :=
   let P := X.C.P
@@ -743,6 +762,7 @@ noncomputable def ancCheckC [StatedStepCosts prim.C] (s : ℤ) (q : ℕ) (E : �
 
 /-- One trial of `AlgNode(ι, q, r_q; H)` in bucket `j` (the three bullets of Definition 4.5(2)).
 The tests and comparisons are not charged (the paper charges none). -/
+@[glue_allow HAdd.hAdd@Nat rCount, glue_allow HPow.hPow@Int rConst]
 noncomputable def nodeTrialC [StatedStepCosts prim.C] (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
     (bd : BoxData)
     (H : List HEntry) : Comp (TrialStep NodeAccTuple) :=
@@ -776,6 +796,7 @@ noncomputable def nodeTrialC [StatedStepCosts prim.C] (s : ℤ) (ι : Side) (j q
 
 /-- One pass of `bucketC` on the state `(j, found)`: unless found, `j` is the bucket if
 `Y_{j+1} < q`, else the state becomes `(j + 1, false)` (comparisons, not charged). -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def bucketPass (q : ℕ) (_ : Unit) (s : ℕ × Bool) : Comp (ℕ × Bool) :=
   Comp.pure (if s.2 then s else
     if (X.C.P.Y (s.1 + 1) : ℤ) < (q : ℤ) then (s.1, true) else (s.1 + 1, false))
@@ -807,6 +828,7 @@ theorem ok_childGateC {β : Type} (p : ℕ) (w : ℤ × ℤ) {call : Comp (DOut 
 /-- The child filter on a factorization entry `(p, e)` of `C_s` (Definition 4.5(2), PDF p. 39:
 "each prime `p′ ∈ (B, y(j)]` dividing `C_s` with `p′ ∤ c_{s,d}` and `v_{p′}(C_s)` odd"):
 `B < p ≤ y` and `e` odd are uncharged tests; `p ∤ c_{s,d}` by `dvdC` (a §2.1 division). -/
+@[glue_allow HMod.hMod@Nat rSign]
 noncomputable def childOkC (y : ℕ) (cd : ℤ) (pe : ℕ × ℕ) : Comp Bool :=
   if (X.C.P.B : ℤ) < (pe.1 : ℤ) ∧ (pe.1 : ℤ) ≤ (y : ℤ) then
     prim.dvdC pe.1 cd >>=ᶜ fun t₃ => if t₃ then Comp.pure false else
@@ -844,6 +866,9 @@ non-skewness (with the reduced basis, `nonSkewC`), `q ∤ y*_{t,ι′}`,
 the trials; on acceptance, if `j ≤ J − 3`, the children on side `ι` (sign `−σ_par`, not charged)
 then side `ι′` (sign `σ_par`), primes in the order of the factorization. `fuel` bounds the depth
 for Lean only. -/
+@[glue_allow HAdd.hAdd@Nat rCount,
+  glue_allow HAppend.hAppend@List rMove,
+  glue_allow instDecidableEqSide rTest]
 noncomputable def algNodeC [StatedStepCosts prim.C] (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry → ℤ →
     Comp (DOut (List NodeOut))
   | 0, _, _, _, _, _ => Comp.pure .fail

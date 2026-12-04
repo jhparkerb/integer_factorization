@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.ZPolyInt
 public import IntegerFactorization.Sec5.Lemma52Bounds
 public import IntegerFactorization.StatedStepCosts
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -127,11 +128,13 @@ open _root_.IntegerFactorization.Comp
 /-- One pass of square-and-multiply for the exponent prefix `m`: from `x^{⌊m/2⌋}`, square (§2.1
 `mul`) and, for odd `m`, multiply by `x`; the pass for `m = 0` does nothing (the prefix is the loop
 counter, not charged). -/
+@[glue_allow HMod.hMod@Nat rHalve]
 noncomputable def powSqPass (x : ℤ) (m : ℕ) (acc : ℤ) : Comp ℤ :=
   if m = 0 then Comp.pure acc else
     (prim.mul acc acc).run >>=ᶜ fun a2 => if m % 2 = 0 then Comp.pure a2 else (prim.mul a2 x).run
 
 /-- **`xᵉ`** by square-and-multiply: an overwrite loop over the prefixes of `e` (`powExps`). -/
+@[glue_allow HAdd.hAdd@Nat rFuel, glue_allow Primitives.powExps rHalve]
 noncomputable def powSqC (x : ℤ) (e : ℕ) : Comp ℤ :=
   Comp.iterate (prim.powSqPass x) (powExps e (e + 1)) 1
 
@@ -141,6 +144,7 @@ noncomputable def powSqC (x : ℤ) (e : ℕ) : Comp ℤ :=
 silent on computing it): `Q = (2dM)^{4d³}(2N)^{M_fac}(2M)^{d M_fac}` by §2.1 multiplications
 (`(2N)^{M_fac} = 1` when `M_fac = 0`, a test not charged), then the bit length of `Q − 1` (one §2.1
 subtraction; reading the bit length is not charged). -/
+@[glue_allow Nat.size rBbit]
 noncomputable def bbitC (d M N m : ℕ) : Comp ℕ :=
   (prim.mul 2 d).run >>=ᶜ fun d2 => (prim.mul d2 M).run >>=ᶜ fun X =>
   (prim.mul 4 d).run >>=ᶜ fun e1 => (prim.mul e1 d).run >>=ᶜ fun e2 =>
@@ -155,6 +159,7 @@ noncomputable def bbitC (d M N m : ℕ) : Comp ℕ :=
 /-- **Initialization in `𝔽_{3^d}^×`** (PDF p. 43) on the stored `f̃` (`fl`: its `d` lower
 coefficients) and `Γ̃ mod f̃` (`Γl`): `h₀ = f̃ mod 3`, `α₀ = Γ̃ mod (3, h₀)`, the Euler check, and
 `(β₀, γ₀)`; `none` is `NOT_SQUARE`. -/
+@[glue_allow HAppend.hAppend@List rMove, glue_allow instDecidableEqList rTest]
 noncomputable def initC (fl Γl : List ℤ) (d : ℕ) : Comp (Option (List ℤ × List ℤ)) :=
   prim.flRedC 3 (fl ++ [1]) >>=ᶜ fun h0 => prim.flRedC 3 Γl >>=ᶜ fun α0 =>
   prim.powC 3 d >>=ᶜ fun q => prim.subC q 1 >>=ᶜ fun q1 =>
@@ -172,6 +177,10 @@ noncomputable def initC (fl Γl : List ℤ) (d : ℕ) : Comp (Option (List ℤ �
 /-- One pass of the search for `K`, on the table `[3^{2^0}, …, 3^{2^k}]` and `k`: while
 `P = 3^{2^k} ≤ 2^{B+2}` (its last entry; comparison not charged), square `P` (§2.1 `mul`), append
 the square to the table and count (the counter is not charged). -/
+@[glue_allow HAdd.hAdd@Nat rCount,
+  glue_allow HAppend.hAppend@List rMove,
+  glue_allow HPow.hPow@Int rK,
+  glue_allow List.getLastD rMove]
 noncomputable def kPass (B : ℕ) (_ : ℕ) (s : List ℤ × ℕ) : Comp (List ℤ × ℕ) :=
   if 2 ^ (B + 2) < s.1.getLastD 0 then Comp.pure s else
     (prim.mul (s.1.getLastD 0) (s.1.getLastD 0)).run >>=ᶜ fun P => Comp.pure (s.1 ++ [P], s.2 + 1)
@@ -179,6 +188,7 @@ noncomputable def kPass (B : ℕ) (_ : ℕ) (s : List ℤ × ℕ) : Comp (List �
 /-- **`K`, minimal with `3^{2^K} > 2^{B+2}`** (PDF p. 43): an overwrite loop of `B + 2` passes
 (`K ≤ B + 2`, so the bound is never reached). Returns the table `[3^{2^0}, …, 3^{2^K}]` of the
 moduli of the later steps (`pow3Table K`), and `K`. -/
+@[glue_allow HAdd.hAdd@Nat rFuel]
 noncomputable def kC (B : ℕ) : Comp (List ℤ × ℕ) :=
   Comp.iterate (prim.kPass B) (List.range (B + 2)) ([3], 0)
 
@@ -187,6 +197,7 @@ noncomputable def kC (B : ℕ) : Comp (List ℤ × ℕ) :=
 /-- One pass of the chain: from the table whose first entry is `(f̃, Γ̃ mod f̃) mod 3^{2^{k+1}}`,
 prepend the entry mod `3^{2^k}` (coefficientwise §2.1 divisions; the modulus is the entry `k` of
 the table `pw` of `kC`). -/
+@[glue_allow List.getD rMove, glue_allow List.headD rMove]
 noncomputable def chainPass (pw : List ℤ) (k : ℕ) (tbl : List (List ℤ × List ℤ)) :
     Comp (List (List ℤ × List ℤ)) :=
   prim.zRedC (pw.getD k 0) (tbl.headD ([], [])).1 >>=ᶜ fun f0 =>
@@ -195,6 +206,7 @@ noncomputable def chainPass (pw : List ℤ) (k : ℕ) (tbl : List (List ℤ × L
 /-- **The table `(f̃ mod 3^{2^k}, (Γ̃ mod f̃) mod 3^{2^k})`, `k = 0, …, K`**: reduce mod
 `3^{2^K}`, then an overwrite loop over `k = K−1, …, 0` (the moduli read from the table `pw` of
 `kC`). -/
+@[glue_allow List.getD rMove, glue_allow List.reverse rMove]
 noncomputable def chainC (pw : List ℤ) (K : ℕ) (fl Γl : List ℤ) : Comp (List (List ℤ × List ℤ)) :=
   prim.zRedC (pw.getD K 0) fl >>=ᶜ fun fK => prim.zRedC (pw.getD K 0) Γl >>=ᶜ fun gK =>
   Comp.iterate (prim.chainPass pw) (List.range K).reverse [(fK, gK)]
@@ -206,6 +218,7 @@ noncomputable def chainC (pw : List ℤ) (K : ℕ) (fl Γl : List ℤ) : Comp (L
 `β_{k+1} := (β_k + (Γ_K − β_k²)γ_{k+1}) mod (3^{2^{k+1}}, f̃)`, with the table entries `k`
 and `k + 1` for `f̃` and `Γ_K`, and the entries `k` and `k + 1` of the table `pw` of `kC` for the
 moduli `3^{2^k}` and `3^{2^{k+1}}`. -/
+@[glue_allow HAdd.hAdd@Nat rCount, glue_allow List.getD rMove]
 noncomputable def newtonPassC (pw : List ℤ) (tbl : List (List ℤ × List ℤ)) (k : ℕ)
     (s : List ℤ × List ℤ) : Comp (List ℤ × List ℤ) :=
   prim.zMulC (pw.getD k 0) s.1 s.2 >>=ᶜ fun t1 => prim.zLinC (pw.getD k 0) 2 [2] t1 >>=ᶜ fun t2 =>
@@ -228,6 +241,13 @@ noncomputable def newtonC (pw : List ℤ) (tbl : List (List ℤ × List ℤ)) (K
 /-- **The final test** (PDF p. 44) on `β_K` (residue mod `P = 3^N`, `N = 2^K`, the last entry of
 the table of `kC`): `β̂`, `β̂² mod f̃` over `ℤ`, and the (uncharged) tests `β̂² ≡ Γ̃ (mod f̃)` and
 `|b̂_j| ≤ 2^B`. -/
+@[glue_allow FlPoly.toPolyR rMove,
+  glue_allow HPow.hPow@Int rFinal,
+  glue_allow List.decidableBAll rTest,
+  glue_allow List.length rCount,
+  glue_allow ZPoly.pad rMove,
+  glue_allow abs rNeg,
+  glue_allow instDecidableEqList rTest]
 noncomputable def finalC (P : ℤ) (B : ℕ) (fl Γl βK : List ℤ) : Comp (Option ℤ[X]) :=
   prim.balListC P βK >>=ᶜ fun βh => prim.zMulZC βh βh >>=ᶜ fun sq =>
   prim.zRemZC fl sq >>=ᶜ fun r =>
@@ -258,6 +278,10 @@ open _root_.IntegerFactorization.Comp
 
 /-- **The algorithm of Lemma 5.2** (PDF pp. 43–44) on the form field `F` (it reads `f̃_ι`), `N`,
 `M` and the `M_fac = m` pairs `ab`: steps 1–7 of the file docstring. `none` is `NOT_SQUARE`. -/
+@[stated_cost gammaTilde,
+  glue_ledger "IntegerFactorization.FormField.Γlist" "field gammaTilde (costs.md §B, Γ̃(X) row)",
+  glue_allow FormField.flist rFlist,
+  glue_allow List.getD rMove]
 noncomputable def sqrtC [sc : StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
   Comp.charge (sc.gammaTilde F.d (FormField.Bbit F.d M N m)).time

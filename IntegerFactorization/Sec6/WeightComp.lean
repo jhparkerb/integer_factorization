@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.RadiusDraw
 public import IntegerFactorization.Sec3.WeightMultinomial
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -96,6 +97,7 @@ noncomputable def factC (e : ℕ) : Comp ℤ := Comp.iterate prim.factPass (List
 p. 19): `p > y` records `P⁺(n) > y`; `p ≤ y/2` multiplies `M_sm` by `p^e` (`powC`, `mul`);
 `y/2 < p ≤ y` (`p ∈ P(y)`) adds `e` to `E` (`add`) and multiplies `∏ e_q!` by `e!` (`factC`,
 `mul`). The comparisons are not charged. -/
+@[glue_allow HDiv.hDiv@Int rLin]
 noncomputable def wtPass (y : ℕ) (pe : ℕ × ℕ) (s : ℤ × ℤ × ℤ × Bool) :
     Comp (ℤ × ℤ × ℤ × Bool) :=
   if (y : ℤ) < pe.1 then Comp.pure (s.1, s.2.1, s.2.2.1, false)
@@ -111,6 +113,7 @@ the reduced fraction `(numerator, denominator)`: one pass `wtPass` per entry of 
 `mul`, `E + 1` by `add` and `4u ∏ e_q!` by `mul` (§2.1, once each), and the result `0` if
 `P⁺(n) > y`; `1/∏ e_q!` if `M_sm = 1` and `E = 4u`; `1/(4u ∏ e_q!)` if `M_sm ≠ 1`,
 `M_sm ∈ I(y)` and `E + 1 = 4u`; `0` otherwise. The tests are not charged. -/
+@[glue_allow HDiv.hDiv@Int rLin]
 noncomputable def wtC (y u : ℕ) (fl : List (ℕ × ℕ)) : Comp (ℕ × ℕ) :=
   Comp.iterate (prim.wtPass y) fl (1, 0, 1, true) >>=ᶜ fun s =>
   (prim.mul 4 u).run >>=ᶜ fun fu => (prim.add s.2.1 1).run >>=ᶜ fun e₁ =>

@@ -4,6 +4,7 @@ public import IntegerFactorization.Sec6.FlPolyComp
 public import IntegerFactorization.Sec6.GboxDraw
 public import IntegerFactorization.Sec6.LatticeDraw
 public import IntegerFactorization.Sec5.SamplerAlgebra
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -77,6 +78,7 @@ noncomputable def czSplitC (m : ℕ) (g₁ : List ℤ) (u : ℕ) : Comp (List �
 /-- **One pass of the Cantor–Zassenhaus loop** (PDF p. 42), the draw `u ∼ Unif(𝔽_ℓ)` capped at
 `T` attempts (PDF p. 45). A timed-out draw gives `none`; with no factor of degree `≥ 2` left the
 pass does nothing (no cost). -/
+@[glue_allow czNext rMove]
 noncomputable def czPass (T m : ℕ) (_ : Unit) : Option CZState → Comp (Option CZState)
   | none => Comp.pure none
   | some ([], lin) => Comp.pure (some ([], lin))
@@ -89,6 +91,7 @@ noncomputable def czPass (T m : ℕ) (_ : Unit) : Option CZState → Comp (Optio
 /-- After the passes: the roots `−a mod ℓ` of the linear factors `X + a` (`negModC`), sorted,
 and the check by multiplication `∏(X − s_m) = g` (PDF p. 42, "verified zero-error by
 multiplication"). Factors of degree `≥ 2` left, or a failed check, give `none`. -/
+@[glue_allow List.headD rMove, glue_allow List.insertionSort rSort, glue_allow List.map rMove]
 noncomputable def czFinishC (g : List ℤ) : Option CZState → Comp (Option (List ℕ))
   | some ([], lin) => flMapC (prim.negModC p) (lin.map fun f => f.headD 0) >>=ᶜ fun rs =>
       prim.flProdLinC p (((rs.map Int.toNat).insertionSort (· ≤ ·)).map (Nat.cast : ℕ → ℤ)) >>=ᶜ
@@ -99,6 +102,7 @@ noncomputable def czFinishC (g : List ℤ) : Option CZState → Comp (Option (Li
 /-- **Cantor–Zassenhaus root finding** of `g` (PDF p. 42), the splits capped at `Tcz` (PDF
 pp. 41, 45: `⌈20d(L̂₁+1)²⌉`): an overwrite loop of `Tcz` passes from `g` placed in the state,
 then `czFinishC`. -/
+@[glue_allow czPlace rMove]
 noncomputable def czRootsC (T m Tcz : ℕ) (g : List ℤ) : Comp (Option (List ℕ)) :=
   Comp.iterate (prim.czPass p T m) (List.replicate Tcz ()) (some (czPlace [g] ([], []))) >>=ᶜ
     prim.czFinishC p g
@@ -1050,6 +1054,9 @@ variable (prim : Primitives)
 `gcd(f̃, f̃′) = 1` in `𝔽_ℓ[X]`, `g = gcd(f̃, (X^ℓ mod f̃) − X) = gcd(X^ℓ − X, f̃)`, `m = (ℓ−1)/2`
 (`subC`, `divmod`), Cantor–Zassenhaus root finding capped at `Tcz` splits, and the output
 `(ℓ, s_k)` if `k ≤ r_ℓ`. -/
+@[glue_allow GetElem.getElem@Nat rMove,
+  glue_allow List.length rCount,
+  glue_allow instDecidableEqList rTest]
 noncomputable def chPrime (P : Params) (Tcz : ℕ) (ft : List ℤ) (ℓ : ℕ) [Fact ℓ.Prime] (k : ℕ) :
     Comp (Option (Option (ℕ × ℕ))) :=
   (prim.mul 2 P.N).run >>=ᶜ fun n2 =>
@@ -1099,6 +1106,7 @@ noncomputable def chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
 2^{K_ch}`. For `K_ch ≥ 1`, `h = ⌊x_ch/2⌋ = 2^{K_ch − 1}` (`pow2C`, `K_ch − 1` doublings by `mul`)
 and `hp = h + 1` (`add`); the case `K_ch = 0` (`x_ch = 1`, `⌊x_ch/2⌋ = 0`, which does not occur for
 large `N`) is a test on the stored `K_ch`, which is not charged. -/
+@[glue_allow HSub.hSub@Nat rCount]
 noncomputable def chBoundsC (P : Params) : Comp (ℤ × ℤ) :=
   prim.pow2C (P.Kch - 1) >>=ᶜ fun h =>
   (prim.add (if P.Kch = 0 then 0 else h) 1).run >>=ᶜ fun hp => Comp.pure (h, hp)
@@ -1118,6 +1126,7 @@ noncomputable def Tcz (P : Params) : ℕ := ⌈20 * (P.d : ℝ) * ((P.L1h : ℝ)
 
 /-- **The capped sampler of `I_ch(ι)`** (Lemma 5.1(3), PDF pp. 41–42, 45) for `f̃_ι = f`: the
 bounds `chBoundsC` once, then at most `T_out` proposals. -/
+@[glue_allow FlPoly.repZ rMove]
 noncomputable def chDraw (P : Params) (f : ℤ[X]) : Comp (Option (ℕ × ℕ)) :=
   prim.chBoundsC P >>=ᶜ fun b =>
     Comp.capLoop (P.Tout) (prim.chProp P (Tcz P) (FlPoly.repZ f) b.1.toNat b.2.toNat)

@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.RaceC
 public import IntegerFactorization.Sec6.PhaseOneThirdC
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -365,12 +366,14 @@ theorem ok_trialDivC (n : ℕ) (ts : List ℕ) : (prim.trialDivC n ts).Ok :=
 `min{t ≥ 3 : t | N}` by deterministic trial division"; p. 44: "set `d* := min{t ≥ 3 : t | N₂}`"),
 over the candidates `3 ≤ t < n` (the minimum is `< n` for the odd composite `n` it is used on;
 `1` if none divides). -/
+@[glue_allow HSub.hSub@Nat rLin, glue_allow List.range' rCount, glue_allow Option.getD rMove]
 noncomputable def minDivC (n : ℕ) : Comp ℕ :=
   prim.trialDivC n (List.range' 3 (n - 3)) >>=ᶜ fun o => Comp.pure (o.getD 1)
 
 /-- **The background thread** of `SingleSplit(N)` (Definition 6.1, PDF p. 45): "a deterministic
 background thread performing trial division of `N` by odd integers `3, 5, 7, …, N − 2`"; it
 returns the divisor found (`1` if none). -/
+@[glue_allow HSub.hSub@Nat rLin, glue_allow Option.getD rMove, glue_allow oddList rCount]
 noncomputable def bgC (n : ℕ) : Comp ℕ :=
   prim.trialDivC n (oddList (n - 2)) >>=ᶜ fun o => Comp.pure (o.getD 1)
 
@@ -420,6 +423,7 @@ def halveStep : ℕ × ℕ × Bool → ℕ × ℕ × Bool
 
 /-- One pass of "strip off `2^{v₂(N)}`" (Definition 6.1 (2), PDF p. 44): divide by `2` with the
 §2.1 `divmod` (`divC`) until the remainder is not `0`. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def halvePass (_ : ℕ) : ℕ × ℕ × Bool → Comp (ℕ × ℕ × Bool)
   | (m, v, true) => Comp.pure (m, v, true)
   | (m, v, false) => prim.divC m 2 >>=ᶜ fun qr =>
@@ -446,6 +450,7 @@ theorem ok_halvePass (u : ℕ) (s : ℕ × ℕ × Bool) : (prim.halvePass u s).O
 
 /-- **Strip off `2^{v₂(N)}`** (Definition 6.1 (2), PDF p. 44): returns `(N / 2^{v₂(N)}, v₂(N))`.
 An overwrite loop of at most `lg N` halvings. -/
+@[glue_allow lg rCount]
 noncomputable def strip2C (N : ℕ) : Comp (ℕ × ℕ) :=
   Comp.iterate prim.halvePass (List.range (lg N)) (N, 0, false) >>=ᶜ fun s =>
     Comp.pure (s.1, s.2.1)
@@ -541,6 +546,7 @@ theorem ok_ppPass (u : ℕ) (s : ℕ × ℕ × Bool) : (prim.ppPass u s).Ok := b
 
 /-- **Perfect-power extraction** of `N₁` (Definition 6.1 (2), PDF p. 45): returns `(N₂, k₂)` with
 `N₁ = N₂^{k₂}`, `N₂` not a perfect power. An overwrite loop of at most `lg N₁` checks. -/
+@[glue_allow lg rCount]
 noncomputable def ppExtC (N1 : ℕ) : Comp (ℕ × ℕ) :=
   Comp.iterate prim.ppPass (List.range (lg N1)) (N1, 1, false) >>=ᶜ fun s =>
     Comp.pure (s.1, s.2.1)
@@ -600,6 +606,7 @@ theorem out_ppExtC {N1 : ℕ} (h2 : 2 ≤ N1) (ω : ℕ → Bool) :
 (1), PDF p. 44) on the state `(m, primes found)`: the smallest divisor `t ≥ 2` of `m` by trial
 division (`trialDivC`), then `m / t` (its quotient, already returned by the successful `divmod`;
 free). Stops once `m ≤ 1`. -/
+@[glue_allow HDiv.hDiv@Nat rQuot, glue_allow HSub.hSub@Nat rLin, glue_allow List.range' rCount]
 noncomputable def basePass (_ : ℕ) (s : ℕ × List ℕ) : Comp (ℕ × List ℕ) :=
   if s.1 ≤ 1 then Comp.pure s else
   prim.trialDivC s.1 (List.range' 2 (s.1 - 1)) >>=ᶜ fun o => Comp.pure (match o with
@@ -670,6 +677,7 @@ noncomputable def finishLC (N : ℕ) (L : List (ℕ × ℕ)) : Comp (List (ℕ �
 `p₁^{e₁} ⋯ p_k^{e_k}`, verify AKS primality of each `pᵢ` and exact multiplication
 `∏ pᵢ^{eᵢ} = N`, and return." Both checks are overwrite loops; the grouped list is returned when
 both pass (they always do, `out_finishC`). -/
+@[glue_allow Primitives.groupL rSort]
 noncomputable def finishC (N : ℕ) (ps : List ℕ) : Comp (List (ℕ × ℕ)) :=
   prim.finishLC N (groupL ps)
 
@@ -748,6 +756,7 @@ theorem out_finishC {ps : List ℕ} {N : ℕ} (hp : ∀ p ∈ ps, p.Prime) (hpro
 `N` completely by deterministic trial division up to `N`, certify each prime factor by AKS, check
 that the product equals `N`, and return." The trial division is an overwrite loop of at most
 `lg N` passes (each pass strips one prime factor, so `Ω(N) < lg N` passes suffice). -/
+@[glue_allow lg rCount]
 noncomputable def baseC (N : ℕ) : Comp (List (ℕ × ℕ)) :=
   Comp.iterate prim.basePass (List.range (lg N)) (N, []) >>=ᶜ fun s => prim.finishC N s.2
 
@@ -808,6 +817,9 @@ are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{
 (the field `params` of `StatedStepCosts`). Returns the record `Params.ofN N` (Definition 2.7;
 `Params.ofN_spec`) and the bit `ParamsValid(N)`; the caller holds the record (its bits are
 `Params.storedBits`). -/
+@[stated_cost params,
+  glue_ledger "(IntegerFactorization.Params.ofN, Decidable.decide@Bool)"
+  "field params (costs.md §B, parameters row)"]
 noncomputable def paramsC [sc : StatedStepCosts prim.C] (N : ℕ) : Comp (Params × Bool) :=
   prim.polyLogC (sc.params N) (Params.ofN N, decide (Params.ofN N).Valid)
 
@@ -827,6 +839,8 @@ noncomputable def singleSplitC [StatedStepCosts prim.C] (N : ℕ) : Comp ℕ :=
 `B = B(N₂)` (Definition 2.7)"), charged as Lemma 2.8 (PDF p. 12) states it: "all algorithmic
 quantities in Definition 2.7 … are deterministically computable in `(ln N)^{O(1)}` bit operations
 and `(ln N)^{O(1)}` space" (the field `smoothnessBound` of `StatedStepCosts`). -/
+@[stated_cost smoothnessBound,
+  glue_ledger "IntegerFactorization.Params.B" "field smoothnessBound (costs.md §B, parameters row)"]
 noncomputable def paramBC [sc : StatedStepCosts prim.C] (N2 : ℕ) : Comp ℕ :=
   prim.polyLogC (sc.smoothnessBound N2) (Params.ofN N2).B
 
@@ -838,6 +852,10 @@ and trial-divide `N₂` by all odd `3 ≤ t ≤ min(B, N₂ − 2)`. If a diviso
 call of Definition 6.1 Step 3 and of `DescentTree` is on `m ≤ ⌊½√N₂⌋`, Lemma 4.6(1), PDF p. 40);
 the restriction is how Lean sees that the recursion terminates, and it makes the cost of
 `SingleSplit(N₂)` a function of `N₂` alone. -/
+@[glue_allow HSub.hSub@Nat rLin,
+  glue_allow Min.min@Nat rLin,
+  glue_allow Nalg rConst,
+  glue_allow oddList rCount]
 noncomputable def findDivC [StatedStepCosts prim.C] (N2 : ℕ) : Comp ℕ :=
   if N2 ≤ Nalg then prim.minDivC N2 else
   prim.paramBC N2 >>=ᶜ fun B =>
@@ -946,6 +964,9 @@ Test `N₂` by AKS; if prime, insert `k₂` copies of `N₂` into `O` and contin
 `k₂` copies of `N₂/d*` onto `W`." Returns the primes this item contributes to `O`. Each pushed
 copy is popped and processed on its own (by recursion; the `k₂` pairs of copies form an overwrite
 loop whose state is the part of `O` collected so far). -/
+@[glue_allow HAppend.hAppend@List rMove,
+  glue_allow HDiv.hDiv@Nat rQuot,
+  glue_allow List.replicate rMove]
 noncomputable def procC [StatedStepCosts prim.C] (N1 : ℕ) : Comp (List ℕ) :=
   if 3 ≤ N1 then
     prim.ppExtC N1 >>=ᶜ fun x =>
@@ -1080,6 +1101,7 @@ that the product equals `N`, and return. (2) Strip off `2^{v₂(N)}`. Initialize
 verify AKS primality of each `pᵢ` and exact multiplication `∏ pᵢ^{eᵢ} = N`, and return."
 The recursive `Factor` calls inside the outer phases are `Factor(m)` for `m < N` (module
 docstring). -/
+@[glue_allow HAppend.hAppend@List rMove, glue_allow List.replicate rMove, glue_allow Nalg rConst]
 noncomputable def factorC [StatedStepCosts prim.C] (N : ℕ) : Comp (List (ℕ × ℕ)) :=
   if N ≤ Nalg then prim.baseC N else
   prim.strip2C N >>=ᶜ fun s =>

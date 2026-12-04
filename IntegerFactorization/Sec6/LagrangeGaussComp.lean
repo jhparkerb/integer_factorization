@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Lattice2
 public import IntegerFactorization.Elementary
 public import IntegerFactorization.PrimSteps
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -92,6 +93,7 @@ noncomputable def lgStepC (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × ℤ �
 `(w₁, w₂′)`; otherwise swap `(w₁, w₂) ← (w₂′, w₁)` and continue" (and halt at `(w₁, w₂′)` when
 `w₂′ = 0`, a dependent input; halt at once when `w₁ = 0`: branches the paper's loop does not
 have, never taken on a basis, `lgPassC_basis`). A halted state is kept. -/
+@[glue_allow instDecidableEqProd rTest]
 noncomputable def lgPassC (_ : Unit) (s : LgState) : Comp LgState :=
   if s.2.2 then Comp.pure s else
   if s.1 = 0 then Comp.pure (s.1, s.2.1, true) else
@@ -108,6 +110,7 @@ noncomputable def lgAuxC (fuel : ℕ) (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × �
 /-- Lagrange–Gauss on a basis `(w₁, w₂)`: "Order the input basis so `‖w₁‖₂ ≤ ‖w₂‖₂`" (PDF p. 50)
 from the squared norms `nsqC w₁`, `nsqC w₂`, then loop (with the loop bound
 `‖w₁‖² + ‖w₂‖² + 1` on the number of passes). -/
+@[glue_allow HAdd.hAdd@Nat rFuel]
 noncomputable def lgC (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × ℤ)) :=
   prim.nsqC w₁ >>=ᶜ fun n₁ => prim.nsqC w₂ >>=ᶜ fun n₂ =>
   if n₁ ≤ n₂ then prim.lgAuxC (n₁.toNat + n₂.toNat + 1) w₁ w₂
@@ -115,6 +118,7 @@ noncomputable def lgC (w₁ w₂ : ℤ × ℤ) : Comp ((ℤ × ℤ) × (ℤ × �
 
 /-- Step 3(b)'s blind smoothing: a shortest nonzero vector of `L_z = {(x, y) : x ≡ z y (mod N)}`
 from the basis `(N, 0), (z, 1)`, with sign flipped if its first coordinate is negative. -/
+@[glue_allow Neg.neg@Prod rNeg]
 noncomputable def lgOutC (N z : ℤ) : Comp (ℤ × ℤ) :=
   prim.lgC (N, 0) (z, 1) >>=ᶜ fun r => Comp.pure (if r.1.1 < 0 then -r.1 else r.1)
 

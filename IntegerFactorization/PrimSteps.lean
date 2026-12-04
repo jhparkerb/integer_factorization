@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Capped
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -223,6 +224,7 @@ theorem out_divC (a b : ℤ) (ω : ℕ → Bool) : (prim.divC a b).out ω = some
 by `add` and `divmod`, `mid²` by `mul` (§2.1), and the bracket becomes `(lo, mid)` or `(mid, hi)`;
 a finished bracket (`hi ≤ lo + 1`) is kept, at no cost. The comparisons `hi ≤ lo + 1` and
 `X ≤ mid²` are not charged (the paper charges no comparison). -/
+@[glue_allow HAdd.hAdd@Int rLin]
 noncomputable def csqrtPass (X : ℤ) (_ : Unit) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
   if s.2 ≤ s.1 + 1 then Comp.pure s else
   (prim.add s.1 s.2).run >>=ᶜ fun t => (prim.divmod t 2 (by norm_num)).run >>=ᶜ fun qr =>

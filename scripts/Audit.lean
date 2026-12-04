@@ -19,7 +19,7 @@ or one of its fields as a hypothesis its proof does not use. `#audit_polylog` fa
 definition other than the four named `(ln N)^{O(1)}` charges uses `Primitives.polyLogC`.
 `#audit_stated_costs` fails if `Theorem_1_1` does not take the hypothesis `StatedStepCosts`, if
 an instance of `StatedStepCosts` exists, or if a field of it is read by anything but its one
-stated-cost site (`statedCostSites`). Run with
+stated-cost site, the definition that carries `@[stated_cost field]` (`statedCostSites`). Run with
 `scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
 -/
 
@@ -277,12 +277,11 @@ elab "#audit_polylog" : command => do
 #audit_polylog
 
 /-- The steps charged a cost the paper states (`docs/costs.md` §B) and the field of
-`StatedStepCosts` that each one reads. -/
-def statedCostSites : List (Name × Name) :=
-  [(`Primitives.paramsC, `params), (`Primitives.paramBC, `smoothnessBound),
-    (`DescCtx.eqTtryC, `eqTtry), (`DescCtx.tunedC, `tuned),
-    (`Primitives.sqrtC, `gammaTilde)].map fun (s, f) =>
-    (`IntegerFactorization ++ s, `IntegerFactorization.StatedStepCosts ++ f)
+`StatedStepCosts` that each one reads: the `@[stated_cost field]` attributes on the sites
+(`IntegerFactorization/AuditAttr.lean`). -/
+def statedCostSites (env : Environment) : List (Name × Name) :=
+  (IntegerFactorization.AuditAttr.statedCostRecords env).toList.map fun r =>
+    (r.site, `IntegerFactorization.StatedStepCosts ++ r.field)
 
 /-- Whether the theorem `root` takes a hypothesis of type `StatedStepCosts _`. -/
 def takesStatedStepCosts (root : Name) : CommandElabM Bool := do
@@ -293,7 +292,8 @@ def takesStatedStepCosts (root : Name) : CommandElabM Bool := do
 /-- Fails if the theorem `root` does not take the hypothesis `StatedStepCosts _`; if any instance
 of `StatedStepCosts` is declared (an instance, such as `StatedStepCosts.exact`, could be used in
 place of the hypothesis); or if a field of `StatedStepCosts` is read by a definition other than
-its one site of `statedCostSites`, or a site reads another field, or a field has no site. -/
+its one site (the definition carrying `@[stated_cost]` with that field), or a site reads another
+field, or a field has no site. -/
 def auditStatedCosts (root : Name) : CommandElabM Unit := do
   let env ← getEnv
   let cls := `IntegerFactorization.StatedStepCosts
@@ -302,6 +302,7 @@ def auditStatedCosts (root : Name) : CommandElabM Unit := do
   let mut insts : Array Name := #[]
   let mut readers : Std.HashMap Name (Array Name) := {}
   let fields := (getStructureFields env cls).map (cls ++ ·)
+  let statedCostSites := statedCostSites env
   for (n, ci) in env.constants.toList do
     if Meta.isInstanceCore env n && ci.type.getForallBody.getAppFn.constName? == some cls then
       insts := insts.push n
@@ -317,10 +318,10 @@ def auditStatedCosts (root : Name) : CommandElabM Unit := do
     logError m!"instances of `StatedStepCosts` (the hypothesis must be passed, never inferred \
       from an instance): {insts.qsort Name.lt}"
   for f in fields do
-    let expected := (statedCostSites.filter (·.2 == f)).map (·.1)
+    let expected := ((statedCostSites.filter (·.2 == f)).map (·.1)).toArray.qsort Name.lt |>.toList
     let actual := (readers.getD f #[]).qsort Name.lt
     if expected.isEmpty then
-      ok := false; logError m!"field {f} has no site in `statedCostSites`"
+      ok := false; logError m!"field {f} has no site (no `@[stated_cost]` names it)"
     unless actual.toList == expected do
       ok := false; logError m!"field {f} is read by {actual}, expected exactly {expected}"
   for (s, f) in statedCostSites do

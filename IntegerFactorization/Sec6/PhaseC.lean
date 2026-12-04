@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.PhaseTrialC
 public import IntegerFactorization.Sec6.Finisher
 public import IntegerFactorization.Sec6.GaussComp
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -67,6 +68,7 @@ variable (prim : Primitives) {P : Params} (σ : Setup P)
 /-- One invocation of **Lemma 5.2** on side `ι` with the pairs `ab` of `Γ̃_{x,ι}`: the algorithm of
 Lemma 5.2 at its cost (`sqrtChargeC`), on the form field of `c̃⁽ι⁾` (`formOf`, as in
 `paperFinisher`; without one there is no square root to return). -/
+@[glue_allow List.get rMove, glue_allow List.length rCount]
 noncomputable def sqrtSideC [StatedStepCosts prim.C] (ι : Side)
     (ab : List (ℤ × ℤ)) : Comp (Option ℤ[X]) :=
   match formOf σ ι with
@@ -90,6 +92,7 @@ def accList (acc : List (ℕ × Acc)) : List (ZMod P.N × PRel) :=
 /-- One pass of the `λ` loop on the state "first successful `λ` so far, with `β̂₁, β̂₂`": unless
 found, compute `x = ∑_s λ_s x⁽ˢ⁾` by bitwise XORs (`xvecC`), take the relations of `T_x` (`rsOf`)
 and invoke Lemma 5.2 on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
+@[glue_allow Phase.pairs rMove, glue_allow Phase.rsOf rMove]
 noncomputable def lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) :
@@ -179,6 +182,11 @@ noncomputable def prodModC (l : List ℤ) : Comp ℤ := Comp.iterate (prodModPas
 
 /-- `β(t) mod N` by Horner from the top coefficient (an overwrite loop of `hornModPass`,
 `Sec6/PhaseSetupC.lean`). -/
+@[glue_allow DFunLike.coe@Int rMove,
+  glue_allow HAdd.hAdd@Nat rCount,
+  glue_allow List.map rMove,
+  glue_allow List.reverse rMove,
+  glue_allow Polynomial.natDegree rCount]
 noncomputable def hornModC (β : ℤ[X]) (t : ℤ) : Comp ℤ :=
   Comp.iterate (hornModPass prim N t) ((List.range (β.natDegree + 1)).reverse.map β.coeff) 0
 
@@ -191,6 +199,7 @@ noncomputable def gamInvC (m : ℤ) (ι : Side) (ab : ℤ × ℤ) : Comp ℤ :=
 
 /-- Side `ι`'s factor of `Y`: `β̂_ι(t) f̃′_ι(t)⁻¹ ∏_{σ = −1} (c_{ι,d}(a − b m_N))⁻¹ mod N`,
 `t = c_{ι,d} m_N` (`mul`; `hornModC`; `fdC`, `invModC`; `gamInvC` per pair; `prodModC`). -/
+@[glue_allow List.filter rMove, glue_allow List.flatMap rMove, glue_allow Phase.sideList rSign]
 noncomputable def sideYC (m : ℤ) (rs : List PRel) (ι : Side) (β : ℤ[X]) : Comp ℤ :=
   (prim.mul (cdS σ ι) m).run >>=ᶜ fun t => hornModC prim P.N β t >>=ᶜ fun bv =>
     fdC prim σ.C (σ.X.vec ι) t >>=ᶜ fun fd => invModC prim P.N fd >>=ᶜ fun fi =>
@@ -200,6 +209,10 @@ noncomputable def sideYC (m : ℤ) (rs : List PRel) (ι : Side) (β : ℤ[X]) : 
 
 /-- `p^{U_p/2} mod N` for a prime `p ≤ B`: `v_p(|n_rat|)` per tree (`vpC`), signed (not
 charged), summed and halved (`halfSumC`), raised (`zpowC`). -/
+@[glue_allow Finset.decidableMem rTest,
+  glue_allow HMul.hMul@Int rSign,
+  glue_allow List.flatMap rMove,
+  glue_allow List.map rMove]
 noncomputable def primeYC (rs : List PRel) (p : ℕ) : Comp ℤ :=
   listC (fun x : PRel × (ℕ × DescRel) => vpC prim p x.2.2.nrat >>=ᶜ fun v =>
       Comp.pure (-(if x.2.1 ∈ x.1.A then (1 : ℤ) else -1) * v))
@@ -209,6 +222,9 @@ noncomputable def primeYC (rs : List PRel) (p : ℕ) : Comp ℤ :=
 /-- `Y mod N` (Step 4, PDF p. 46) for the relations `rs` of `T_x` and `β̂₁, β̂₂`, by §2.1
 primitives: `m_N` (`mNC`); `c_{1,d}^{Ẽ₁/2}`, `c_{2,d}^{Ẽ₂/2}`, `g₁^{Ẽ_g/2}`, `p^{U_p/2}`
 (`halfSumC`, `zpowC`, `primeYC`); the two side factors (`sideYC`); their product (`prodModC`). -/
+@[glue_allow List.flatMap rMove,
+  glue_allow PhaseC.cdExponentTerms rSign,
+  glue_allow PhaseC.expGTerms rSign]
 noncomputable def yC (pl : List ℕ) (rs : List PRel) (β₁ β₂ : ℤ[X]) : Comp ℤ :=
   σ.C.mNC prim >>=ᶜ fun m =>
   halfSumC prim (rs.flatMap (cdExponentTerms · .one)) >>=ᶜ fun e₁ =>
@@ -230,6 +246,11 @@ primitives, for `x = ∑_s λ_s x⁽ˢ⁾` (`xvecC`, bitwise XORs): `Y` (`yC`); 
 `Y² mod N` (`mulModC`); `∏_{m ∈ T_x} w_m mod N` (`prodModC` on the stored residues); if
 `gcd(Y, N) = 1` and `Y² ≡ ∏ w_m`, then `Z = ∏_{m ∈ T_x} z_m mod N` (`prodModC`), `Z − Y`
 (`subC`), `d* = gcd(Z − Y, N)` (`gcdC`), returned if `1 < d* < N`; otherwise restart. -/
+@[glue_allow List.getD rMove,
+  glue_allow List.map rMove,
+  glue_allow Phase.rsOf rMove,
+  glue_allow PhaseC.tList rMove,
+  glue_allow ZMod.val rMove]
 noncomputable def yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2) (β₁ β₂ : ℤ[X]) :
     Comp (DOut Bool) :=
@@ -332,6 +353,10 @@ def storedV (acc : List (ℕ × Acc)) (Dr : ℕ) :
 /-- **Steps 4–5** of Definition 6.1 (PDF p. 46) on the stored data `D`, the sealed array `zs` and
 the `R_tot` accepted records `acc`. The matrix has the `R_tot` stored parity vectors as columns,
 of length `D_row = R_tot − 3`, computed once by the §2.1 subtraction (`prim.subC`). -/
+@[glue_allow List.map rMove,
+  glue_allow Phase.lambdas rConst,
+  glue_allow PhaseC.accList rMove,
+  glue_allow PhaseC.storedV rMove]
 noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     Comp (DOut Bool) :=

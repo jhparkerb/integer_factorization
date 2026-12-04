@@ -36,6 +36,12 @@ storedOk -- a definition of scripts/GlueAudit.lean, which this check does not im
 setupIndexOps -- a definition of scripts/GlueAudit.lean, which this check does not import
 setupStoredOk -- a definition of scripts/GlueAudit.lean, which this check does not import
 countedMap -- a definition of scripts/GlueAudit.lean, which this check does not import
+reasonKeys -- a definition of scripts/GlueAudit.lean, which this check does not import
+siteEntries -- a definition of scripts/GlueAudit.lean, which this check does not import
+rMove -- a definition of scripts/GlueAudit.lean, which this check does not import
+rTest -- a definition of scripts/GlueAudit.lean, which this check does not import
+rStored -- a definition of scripts/GlueAudit.lean, which this check does not import
+rSetupStored -- a definition of scripts/GlueAudit.lean, which this check does not import
 witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
 knownDefect -- an entry kind of scripts/GlueAudit.lean, which this check does not import
 setupStored -- an entry kind of scripts/GlueAudit.lean, which this check does not import

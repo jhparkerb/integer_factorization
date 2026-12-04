@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.List.TakeWhile
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -60,6 +61,7 @@ namespace Comp
 def DetVal {α : Type} (c : Comp α) (v : α) : Prop := ∃ k : Cost, ∀ ω, c ω = some (v, k)
 
 /-- One pass that appends the result of `h x` to the state. -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def pushPass {γ β : Type} [Sized β] (h : γ → Comp β) (x : γ) (acc : List β) :
     Comp (List β) :=
   h x >>=ᶜ fun y => Comp.pure (acc ++ [y])
@@ -186,11 +188,16 @@ noncomputable def flMapC (f : ℤ → Comp ℤ) (l : List ℤ) : Comp (List ℤ)
 /-- Combine entries pairwise by `f`, passing the longer list's tail through: an overwrite loop over
 the paired entries (state: the results so far; one pass is the one call `f x y`), then the
 (uncharged) append of the longer list's tail. -/
+@[glue_allow HAppend.hAppend@List rMove,
+  glue_allow List.drop rMove,
+  glue_allow List.length rCount,
+  glue_allow List.zip rMove]
 noncomputable def flZipC (f : ℤ → ℤ → Comp ℤ) (a b : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (Comp.pushPass fun xy : ℤ × ℤ => f xy.1 xy.2) (a.zip b) [] >>=ᶜ fun r =>
     Comp.pure (r ++ a.drop b.length ++ b.drop a.length)
 
 /-- Strip trailing zeros (normalisation; not charged: the paper charges no zero test). -/
+@[glue_allow FlPoly.normV rNorm]
 noncomputable def flNormC (l : List ℤ) : Comp (List ℤ) := Comp.pure (normV l)
 
 /-- Entrywise sum mod `ℓ` (trailing zeros not stripped). -/
@@ -214,6 +221,7 @@ noncomputable def flMulRawPass (b : List ℤ) (x : ℤ) (r : List ℤ) : Comp (L
 
 /-- Schoolbook product `(x + X a) b = x b + X (a b)`: an overwrite loop over `a` from its last
 entry to its first, the state the product of the entries seen so far with `b`. -/
+@[glue_allow List.reverse rMove]
 noncomputable def flMulRawC (a b : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.flMulRawPass p b) a.reverse []
 
@@ -242,6 +250,7 @@ noncomputable def flInvC (c : ℤ) : Comp ℤ :=
 entry `x`: from `a = q′ b + r′` (the state `(q′, r′)`), set `s = x + X r′`; if `s` has the length
 of `b`, `c = lead(s) · inv`, quotient `c + X q′` and remainder `s − c b`; otherwise quotient
 `X q′` and remainder `s` (the length test is not charged). -/
+@[glue_allow List.getLastD rMove, glue_allow List.length rCount]
 noncomputable def flDivPass (b : List ℤ) (inv : ℤ) (x : ℤ) (qr : List ℤ × List ℤ) :
     Comp (List ℤ × List ℤ) :=
   if (x :: qr.2).length = b.length then
@@ -253,10 +262,12 @@ noncomputable def flDivPass (b : List ℤ) (inv : ℤ) (x : ℤ) (qr : List ℤ 
 /-- Long division by `b` (whose top coefficient has inverse `inv`): an overwrite loop over the
 dividend from its last entry to its first, the state the quotient and remainder of the entries
 seen so far (`flDivPass`). -/
+@[glue_allow List.reverse rMove]
 noncomputable def flDivAuxC (b : List ℤ) (inv : ℤ) (a : List ℤ) : Comp (List ℤ × List ℤ) :=
   Comp.iterate (prim.flDivPass p b inv) a.reverse ([], [])
 
 /-- **Long division** in `𝔽_ℓ[X]`: quotient and remainder. -/
+@[glue_allow List.getLastD rMove]
 noncomputable def flDivModC (a b : List ℤ) : Comp (List ℤ × List ℤ) :=
   prim.flInvC p (b.getLastD 0) >>=ᶜ fun inv => prim.flDivAuxC p b inv a >>=ᶜ fun qr =>
     flNormC qr.1 >>=ᶜ fun q => Comp.pure (q, qr.2)
@@ -267,6 +278,7 @@ noncomputable def flRemC (a b : List ℤ) : Comp (List ℤ) :=
 
 /-- One pass of Euclid's loop on the state `(a, b)`: while `b ≠ 0` (the test is not charged),
 `(a, b) ← (b, a mod b)`; once `b = 0` the pass leaves the state alone (no cost). -/
+@[glue_allow List.length rCount]
 noncomputable def flGcdPass (_ : Unit) (ab : List ℤ × List ℤ) : Comp (List ℤ × List ℤ) :=
   if ab.2.length = 0 then Comp.pure ab else
     prim.flRemC p ab.1 ab.2 >>=ᶜ fun r => Comp.pure (ab.2, r)
@@ -277,6 +289,7 @@ noncomputable def flGcdAuxC (fuel : ℕ) (a b : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.flGcdPass p) (List.replicate fuel ()) (a, b) >>=ᶜ fun s => Comp.pure s.1
 
 /-- **gcd** in `𝔽_ℓ[X]`: Euclid's loop, then division by the leading coefficient (monic). -/
+@[glue_allow HAdd.hAdd@Nat rFuel, glue_allow List.getLastD rMove, glue_allow List.length rCount]
 noncomputable def flGcdC (a b : List ℤ) : Comp (List ℤ) :=
   prim.flGcdAuxC p (b.length + 1) a b >>=ᶜ fun g => prim.flInvC p (g.getLastD 0) >>=ᶜ fun inv =>
     prim.flSmulRawC p inv g >>=ᶜ flNormC
@@ -285,6 +298,7 @@ noncomputable def flGcdC (a b : List ℤ) : Comp (List ℤ) :=
 `h = baseᵐ⸍² mod g`, square it (`h² mod g`) and, for odd `m`, multiply by `base` (mod `g`). The
 prefix is the loop counter: its zero test, halving and parity test are not charged (the paper
 charges no loop counter or test); the pass for `m = 0` leaves the state alone (no cost). -/
+@[glue_allow HMod.hMod@Nat rHalve]
 noncomputable def flPowPass (g base : List ℤ) (m : ℕ) (h : List ℤ) : Comp (List ℤ) :=
   if m = 0 then Comp.pure h else
     prim.flMulC p h h >>=ᶜ fun h2 => prim.flRemC p h2 g >>=ᶜ fun h3 =>
@@ -297,15 +311,18 @@ def powExps (n fuel : ℕ) : List ℕ := (List.range fuel).reverse.map fun i => 
 /-- Square-and-multiply: `baseⁿ mod g` from `base` already reduced mod `g`: `1 mod g`, then an
 overwrite loop over the prefixes of `n` from the shortest (`powExps`, `flPowPass`). The bound
 `fuel` only lists the prefixes; it exceeds `n` whenever used (`detVal_flPowAuxC`). -/
+@[glue_allow Primitives.powExps rHalve]
 noncomputable def flPowAuxC (g base : List ℤ) (fuel n : ℕ) : Comp (List ℤ) :=
   prim.flRemC p [1] g >>=ᶜ fun h0 => Comp.iterate (prim.flPowPass p g base) (powExps n fuel) h0
 
 /-- **`bⁿ mod g`** in `𝔽_ℓ[X]` by square-and-multiply. -/
+@[glue_allow HAdd.hAdd@Nat rFuel]
 noncomputable def flPowModC (b : List ℤ) (n : ℕ) (g : List ℤ) : Comp (List ℤ) :=
   prim.flRemC p b g >>=ᶜ fun b' => prim.flPowAuxC p g b' (n + 1) n
 
 /-- One pass of `flScaleC` on the entry `a`: state `(results so far, index k)`; append `k a` mod
 `ℓ` (one `mulModC`) and advance the index (uncharged). -/
+@[glue_allow HAdd.hAdd@Int rIndex, glue_allow HAppend.hAppend@List rMove]
 noncomputable def flScalePass (a : ℤ) (rk : List ℤ × ℤ) : Comp (List ℤ × ℤ) :=
   prim.mulModC p rk.2 a >>=ᶜ fun x => Comp.pure (rk.1 ++ [x], rk.2 + 1)
 
@@ -315,11 +332,13 @@ noncomputable def flScaleC (k : ℤ) (l : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.flScalePass p) l ([], k) >>=ᶜ fun s => Comp.pure s.1
 
 /-- **Formal derivative** in `𝔽_ℓ[X]`: `[0 a₀, 1 a₁, 2 a₂, …]` without its first entry. -/
+@[glue_allow List.tail rMove]
 noncomputable def flDerivC (l : List ℤ) : Comp (List ℤ) :=
   prim.flScaleC p 0 l >>=ᶜ fun s => flNormC s.tail
 
 /-- **Equality test** in `𝔽_ℓ[X]` (of stored forms; not charged: the paper charges no equality
 test). -/
+@[glue_allow instDecidableEqList rPolyEq]
 noncomputable def flEqC (a b : List ℤ) : Comp Bool := Comp.pure (decide (a = b))
 
 /-- One pass of `flProdLinC`: `X − u = [(−u) mod ℓ, 1]` times the product `r` so far. -/
@@ -329,6 +348,7 @@ noncomputable def flProdLinPass (u : ℤ) (r : List ℤ) : Comp (List ℤ) :=
 /-- **`∏ (X − s_m)`** in `𝔽_ℓ[X]` (the check by multiplication): `X − s = [(−s) mod ℓ, 1]`,
 multiplied in turn: an overwrite loop over `s` from its last entry to its first, the state the
 product so far (`flProdLinPass`), starting from `1`. -/
+@[glue_allow List.reverse rMove]
 noncomputable def flProdLinC (s : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.flProdLinPass p) s.reverse [1]
 

@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.RadiusDraw
 public import IntegerFactorization.Sec6.LatticeDraw
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -89,6 +90,7 @@ noncomputable def hornPass (j : ℕ) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
 (`hornPass`) over the coefficients `h̄_{k−1}, …, h̄_0`, as an overwrite loop (`Comp.iterate`)
 whose state `(acc, gp)` is overwritten at each pass; the result is the final `acc`. The loop
 counter is not charged. -/
+@[glue_allow List.reverse rMove]
 noncomputable def hornC (k : ℕ) (acc gp : ℤ) : Comp ℤ :=
   Comp.iterate (C.hornPass prim) (List.range k).reverse (acc, gp) >>=ᶜ fun s => Comp.pure s.1
 

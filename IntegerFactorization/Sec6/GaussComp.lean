@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.Gauss
 public import IntegerFactorization.Sec6.Step3
 public import IntegerFactorization.Sec6.LapSamplerCost
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -102,6 +103,7 @@ variable (prim : Primitives) {R D : ℕ}
 /-- One reduction step of `Gauss.reduce` (`redStep`): if the reduced vector `v` has a `1` at the
 pivot's column (a test of one stored bit, uncharged), `v ← v ⊕ row` and `c ← c ⊕ comb`, two
 bitwise XORs (`prim.xorVec`, on `D` and on `R` bits). -/
+@[glue_allow ZMod.decidableEq rBit]
 noncomputable def redStepC (p : Piv R D) (vc : (Fin D → ZMod 2) × (Fin R → ZMod 2)) :
     Comp ((Fin D → ZMod 2) × (Fin R → ZMod 2)) :=
   if vc.1 p.col = 0 then Comp.pure vc
@@ -115,6 +117,9 @@ noncomputable def reduceC (ps : List (Piv R D)) (vc : (Fin D → ZMod 2) × (Fin
 
 /-- `Gauss.step`, processing column `i`: reduce `(V_i, e_i)` against the pivots (`reduceC`), then
 record a pivot or a null vector (`Gauss.recordCol`: a scan for the first `1`, uncharged). -/
+@[glue_allow Gauss.recordCol rRecord,
+  glue_allow Pi.single rUnit,
+  glue_allow instDecidableEqFin rUnit]
 noncomputable def stepC (V : Fin R → Fin D → ZMod 2) (i : Fin R) (st : State R D) :
     Comp (State R D) :=
   reduceC prim st.1 (V i, Pi.single i 1) >>=ᶜ fun vc => Comp.pure (recordCol st i vc)
@@ -131,6 +136,7 @@ noncomputable def runC (V : Fin R → Fin D → ZMod 2) : Comp (State R D) :=
 /-- **Gaussian elimination** (Step 4, PDF p. 46) from the bitwise XOR: `Gauss.gaussKernel V`,
 the first three null vectors found (`runC`, then `Gauss.firstThree`). Time `≤ 2C R_tot³`,
 space `≤ (2C + 9) R_tot² + 2` (`detB_gaussC_of_le`). -/
+@[glue_allow Gauss.firstThree rMove]
 noncomputable def gaussC (V : Fin R → Fin D → ZMod 2) : Comp (Option (Fin 3 → Fin R → ZMod 2)) :=
   runC prim V >>=ᶜ fun st => Comp.pure (firstThree st.2)
 
@@ -264,6 +270,7 @@ theorem ok_gaussC (V : Fin R → Fin D → ZMod 2) : (gaussC prim V).Ok :=
 
 /-- One pass of `xvecC` for `s`: if `λ_s = 1`, `acc ← acc ⊕ x⁽ˢ⁾` (a bitwise XOR of `R` bits,
 `prim.xorVec`); the test of the bit `λ_s` is uncharged. -/
+@[glue_allow ZMod.decidableEq rBit]
 noncomputable def xvecPass (xs : Fin 3 → Fin R → ZMod 2) (lam : Fin 3 → ZMod 2) (s : Fin 3)
     (acc : Fin R → ZMod 2) : Comp (Fin R → ZMod 2) :=
   if lam s = 0 then Comp.pure acc else (prim.xorVec acc (xs s)).run

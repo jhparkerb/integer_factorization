@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.FlPolyCost
 public import IntegerFactorization.Sec6.LapSamplerCost
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -168,6 +169,7 @@ noncomputable def subMulMod3C (P : ℤ) (t s c : ℤ) : Comp ℤ :=
 noncomputable def zRedC (P : ℤ) (l : List ℤ) : Comp (List ℤ) := flMapC (prim.mod3C P) l
 
 /-- `a − t b` mod `P`, coefficientwise (`a` padded with zeros to the length of `b`). -/
+@[glue_allow List.length rCount, glue_allow ZPoly.pad rMove]
 noncomputable def zLinC (P : ℤ) (t : ℤ) (a b : List ℤ) : Comp (List ℤ) :=
   flZipC (prim.subMulMod3C P t) (pad a b.length) b
 
@@ -177,18 +179,21 @@ noncomputable def zMulPass (P : ℤ) (b : List ℤ) (x : ℤ) (r : List ℤ) : C
   flMapC (prim.mulMod3C P x) b >>=ᶜ fun xb => flZipC (prim.addMod3C P) xb (0 :: r)
 
 /-- **Product mod `P`** (schoolbook): an overwrite loop over `a` from its last entry. -/
+@[glue_allow List.reverse rMove]
 noncomputable def zMulC (P : ℤ) (a b : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.zMulPass P b) a.reverse []
 
 /-- One pass of the remainder by the monic `Xᵈ + fl` mod `P` on the entry `x`: `s = x + X r`;
 if `r` has `d` entries, the top coefficient `t` of `s` is cleared by `s − t (Xᵈ + fl)` (the
 length test is not charged). -/
+@[glue_allow List.dropLast rMove, glue_allow List.getLastD rMove, glue_allow List.length rCount]
 noncomputable def zRemPass (P : ℤ) (fl : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
   if r.length = fl.length then flZipC (prim.subMulMod3C P (r.getLastD 0)) (x :: r).dropLast fl
   else Comp.pure (x :: r)
 
 /-- **Remainder by the monic `Xᵈ + fl` mod `P`**: an overwrite loop over `a` from its last
 entry, the state the remainder of the entries seen so far. -/
+@[glue_allow List.reverse rMove]
 noncomputable def zRemC (P : ℤ) (fl a : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.zRemPass P fl) a.reverse []
 

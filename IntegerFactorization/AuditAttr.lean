@@ -8,27 +8,28 @@ public meta section
 Audit attributes: the per-site entries of the audits in `scripts/`, recorded next to the code they
 cover, so that changes to different sites do not meet in one central list.
 
-* `@[glue_allow op reasonKey]`, `@[glue_allow op@Ty reasonKey]` on a site of the glue audit
+* `@[glue_allow op key]`, `@[glue_allow op@T key]` on a site of the glue audit
   (`scripts/GlueAudit.lean`): the finding `op` at this site is allowed, for the reason named by
-  `reasonKey`, one of the reasons defined in `scripts/GlueAudit.lean` (`rMove`, `rTest`, …). `op`
-  is a constant; for a class method or cast, `@Ty` names the head of its result type, as the
-  audit's op keys do (`HAdd.hAdd@Nat`). Repeatable: one attribute per (site, op).
+  `key`, one of the reasons defined in `scripts/GlueAudit.lean` (`rMove`, `rTest`, …). `op`
+  is a constant; for a class method or cast, `@T` names the head of its result type, as the
+  audit's op keys do (`HAdd.hAdd@Nat`). Repeatable: one attribute per op allowed at the site.
 * `@[glue_ledger "value" "reason"]` on a charge site of the glue audit: the charged value whose
   key is `value` is a ledger line of this site, with its `docs/costs.md` §B or §C row in `reason`.
 * `@[stated_cost field]` on a site charged a cost the paper states (`scripts/Audit.lean`): the
   site reads the field `field` of `StatedStepCosts`.
 
-The attributes only record data: a constant named by `glue_allow` must exist, nothing else is
-checked here. The audits in `scripts/` read the records and do all checking: an unknown reason
-key, an entry that covers no finding (stale), a site that reads a field it does not declare.
-The records are exported at every level of the module system (`.olean` and private `.olean`).
+The attributes only record data: the op and the type `glue_allow` names must be constants, nothing
+else is checked here. The audits in `scripts/` read the records and do all checking: an unknown
+reason key, an entry that covers no finding (stale), a site that reads a field it does not declare.
+The records are exported uniformly at every level of the module system (exported, server and
+private), so the scripts, which import the project without the module system, read them all.
 -/
 
 open Lean Elab
 
 namespace IntegerFactorization.AuditAttr
 
-/-- A `@[glue_allow op reasonKey]` record: the op `op` (an op key of the glue audit) is allowed at
+/-- A `@[glue_allow op key]` record: the op `op` (an op key of the glue audit) is allowed at
 `site`, for the reason named `reason`. -/
 structure AllowEntry where
   site : Name
@@ -85,21 +86,21 @@ def checkSite (attr decl : Name) (kind : AttributeKind) : AttrM Unit := do
   unless kind == .global do throwAttrMustBeGlobal attr kind
   unless ((← getEnv).getModuleIdxFor? decl).isNone do throwAttrDeclInImportedModule attr decl
 
-/-- `@[glue_allow op reasonKey]` or `@[glue_allow op@Ty reasonKey]`: see the module doc. -/
-syntax (name := glueAllow) "glue_allow " ident (noWs "@" noWs ident)? ppSpace ident : attr
+/-- `@[glue_allow op key]` or `@[glue_allow op@T key]`: see the module doc. -/
+syntax (name := glue_allow) "glue_allow " ident (noWs "@" noWs ident)? ppSpace ident : attr
 
 /-- `@[glue_ledger "value" "reason"]`: see the module doc. -/
-syntax (name := glueLedger) "glue_ledger " str ppSpace str : attr
+syntax (name := glue_ledger) "glue_ledger " str ppSpace str : attr
 
 /-- `@[stated_cost field]`: see the module doc. -/
-syntax (name := statedCost) "stated_cost " ident : attr
+syntax (name := stated_cost) "stated_cost " ident : attr
 
 initialize registerBuiltinAttribute {
-  name := `glueAllow
+  name := `glue_allow
   descr := "glue audit: an allowed op at this site, with the key of its reason"
   add := fun decl stx kind => do
     checkSite `glue_allow decl kind
-    -- `glue_allow` op (`@` ty)? reasonKey
+    -- `glue_allow` op (`@` ty)? key
     let c ← realizeGlobalConstNoOverloadWithInfo stx[1]
     -- the optional part is a null node: empty, or the two children `@` and ty
     let op ← if stx[2].getNumArgs == 2 then
@@ -109,7 +110,7 @@ initialize registerBuiltinAttribute {
 }
 
 initialize registerBuiltinAttribute {
-  name := `glueLedger
+  name := `glue_ledger
   descr := "glue audit: a ledger line of this charge site, with its docs/costs.md row"
   add := fun decl stx kind => do
     checkSite `glue_ledger decl kind
@@ -120,7 +121,7 @@ initialize registerBuiltinAttribute {
 }
 
 initialize registerBuiltinAttribute {
-  name := `statedCost
+  name := `stated_cost
   descr := "project audit: this site reads the given field of StatedStepCosts"
   add := fun decl stx kind => do
     checkSite `stated_cost decl kind

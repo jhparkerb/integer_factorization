@@ -6,6 +6,7 @@ public import IntegerFactorization.Sec6.LagrangeGaussComp
 public import IntegerFactorization.StatedStepCosts
 public import IntegerFactorization.Sec4.FiberParam
 public import IntegerFactorization.Params
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -76,6 +77,7 @@ variable {α β : Type}
 
 /-- One pass of `mapC`: run `f i` and append its value to the results so far (the append is data
 movement, not charged: the paper charges none). -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def mapPass [Sized α] {n : ℕ} (f : Fin n → Comp α) (i : Fin n) (l : List α) :
     Comp (List α) :=
   f i >>=ᶜ fun a => pure (l ++ [a])
@@ -94,6 +96,7 @@ theorem meas_diverge : (diverge : Comp α).Meas := by
 last. The vector is read off the final list, which has length `n` on every run (`out_mapC`), so
 the other branch is never reached. Data movement and the loop counter are not charged (the paper
 charges neither). -/
+@[glue_allow Fin.cast rMove, glue_allow List.get rMove, glue_allow List.length rCount]
 noncomputable def mapC [Sized α] (n : ℕ) (f : Fin n → Comp α) : Comp (Fin n → α) :=
   iterate (mapPass f) (List.finRange n) [] >>=ᶜ fun l =>
     if h : l.length = n then pure (fun i => l.get (i.cast h.symm)) else diverge
@@ -165,6 +168,9 @@ variable (prim : Primitives)
 /-- One pass of `drawVec`, coordinate `i`: from a partially filled vector `some v`, the capped
 uniform draw `uᵢ ∈ {0, …, Kᵢ − 1}` (`T` attempts), written into coordinate `i`, or `none` if it
 times out; a timed-out state `none` is kept, at no cost (fail-fast). -/
+@[glue_allow Function.update rMove,
+  glue_allow Option.map rMove,
+  glue_allow instDecidableEqFin rTest]
 noncomputable def vecPass (T : ℕ) {n : ℕ} (K : Fin n → ℕ) (i : Fin n) :
     Option (Fin n → ℕ) → Comp (Option (Fin n → ℕ))
   | none => Comp.pure none
@@ -722,6 +728,7 @@ noncomputable def dotPass {n : ℕ} (a b : Fin n → ℤ) (i : Fin n) (s : ℤ) 
 /-- `∑ᵢ aᵢ bᵢ`: `n` multiplications and `n` additions (§2.1), as an overwrite loop
 (`Comp.iterate`) over `i = n − 1, …, 0` whose state, the partial sum, is overwritten at each pass;
 the loop counter is not charged. -/
+@[glue_allow List.reverse rMove]
 noncomputable def dotC (n : ℕ) (a b : Fin n → ℤ) : Comp ℤ :=
   Comp.iterate (prim.dotPass a b) (List.finRange n).reverse 0
 
@@ -784,6 +791,7 @@ theorem meas_detC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fi
 
 /-- The deterministic part of a proposal: `c̃` from `u`, then the test `c̃ ∈ B_R` (PDF p. 30,
 "accepting iff `c̃ ∈ B_R`"). The test is a set of comparisons, which the paper does not charge. -/
+@[glue_allow Nat.decidableForallFin rTest, glue_allow abs rNeg]
 noncomputable def propDetC {n : ℕ} (N : ℕ) (b A : Fin n → Fin n → ℤ) (c0 h : Fin n → ℤ)
     (R : Fin n → ℕ) (u : Fin n → ℕ) : Comp (Option (Option (Fin n → ℤ))) :=
   prim.detC N b A c0 h u >>=ᶜ fun c =>
@@ -852,6 +860,7 @@ noncomputable def lllV {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : Option (Fin n �
 
 open Classical in
 /-- "apply deterministic `(3/4)`-LLL reduction (Section 2.1) to the standard basis" (p. 30). -/
+@[glue_allow LatDraw.stdBasis rMove]
 noncomputable def lllC {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : Comp (Option (Fin n → Fin n → ℤ)) :=
   if h : LLLOk N e then
     (prim.lll n h.1 (stdBasis N e) h.2.2.1 N h.2.1 h.2.2.2).run >>=ᶜ fun b => Comp.pure (some b)
@@ -895,6 +904,7 @@ theorem meas_elimEntryC (D D' a x y : ℤ) : (prim.elimEntryC D D' a x y).Meas :
 
 /-- The row operation of one pass on a half `X` of `[B | I]` (`AdjElim.rowOp`): row `r` kept, every
 other row `i` replaced entry by entry (`elimEntryC`). -/
+@[glue_allow instDecidableEqFin rTest]
 noncomputable def elimRowOpC {n : ℕ} (D D' : ℤ) (u : Fin n → ℤ) (r : Fin n)
     (X : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
   Comp.mapC n fun i => if i = r then Comp.pure (X r) else
@@ -922,6 +932,7 @@ theorem meas_elimRowOpC {n : ℕ} (D D' : ℤ) (u : Fin n → ℤ) (r : Fin n) (
 /-- Pass `k` of the elimination (`AdjElim.passV`): the pivot search (comparisons and zero tests,
 not charged), then the row operation on both halves of `[B | I]`; `none` when column `k` has no
 pivot (then `det B_lat = 0`, `AdjElim.det_eq_zero_of_no_pivot`). -/
+@[glue_allow AdjElim.pivotRow rTest]
 noncomputable def elimPassC {n : ℕ} (k : ℕ) :
     Option (AdjElim.ElimSt n) → Comp (Option (AdjElim.ElimSt n))
   | none => Comp.pure none
@@ -961,6 +972,7 @@ theorem meas_elimPassC {n : ℕ} (k : ℕ) (s : Option (AdjElim.ElimSt n)) :
 /-- One entry of the readout: `ε N v / (ε D)` by `mul` and `divmod` (§2.1), `ε = ±1` the sign of
 the pivot permutation (multiplications by a sign and the zero test before `divmod` are not
 charged). -/
+@[glue_allow HMul.hMul@Int rSign]
 noncomputable def adjReadEntryC (N : ℕ) (ε D v : ℤ) : Comp ℤ :=
   if h : ε * D = 0 then Comp.pure 0 else
   (prim.mul N v).run >>=ᶜ fun p => (prim.divmod (ε * p) (ε * D) h).run >>=ᶜ fun qr =>
@@ -983,6 +995,7 @@ theorem meas_adjReadEntryC (N : ℕ) (ε D v : ℤ) : (prim.adjReadEntryC N ε D
 /-- The readout after the passes (`AdjElim.readV`): row `l` of `A_adj` is `ε N V_j / (ε D)`, `j`
 the pivot row of column `l` (found by zero tests) and `ε` the sign of the pivot permutation
 (comparisons and a product of signs, not charged). -/
+@[glue_allow AdjElim.pivSign rSign, glue_allow AdjElim.readRow rTest]
 noncomputable def adjReadC {n : ℕ} (N : ℕ) :
     Option (AdjElim.ElimSt n) → Comp (Fin n → Fin n → ℤ)
   | none => Comp.pure fun _ _ => 0
@@ -1014,6 +1027,7 @@ fraction-free Gauss–Jordan elimination on `[B_lat | I]` (`AdjElim`), `n` passe
 `add`, `divmod` in an overwrite loop (`Comp.iterate`, its state `(D, U, V)` overwritten at each
 pass), then the readout `ε N V_j / (ε D)` by `mul` and `divmod`. Its value is `A_adj`
 (`out_aadjC`); its time and space are `Primitives.detB_aadjC` (Sec6/LapSamplerCost.lean). -/
+@[glue_allow AdjElim.initSt rMove]
 noncomputable def aadjC {n : ℕ} (N : ℕ) (b : Fin n → Fin n → ℤ) : Comp (Fin n → Fin n → ℤ) :=
   Comp.iterate prim.elimPassC (List.range n) (some (AdjElim.initSt fun s j => b j s)) >>=ᶜ
     prim.adjReadC N
@@ -1058,6 +1072,7 @@ theorem meas_pow2C : ∀ k : ℕ, (prim.pow2C k).Meas :=
 /-- `η_{d+1} := ⌈(d+1) 2^{(d+2)/2} G⌉` (PDF p. 30), computed as `⌈√X⌉`, `X = (d+1)² 2^{d+2} G²`
 (the paper states no cost for it, so its §2.1 arithmetic is charged at §2.1 cost; the
 comparison `X ≤ 1` is not charged). -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def etaC (d G : ℕ) : Comp ℤ :=
   (prim.add d 1).run >>=ᶜ fun d1 => (prim.mul d1 d1).run >>=ᶜ fun a =>
   prim.pow2C (d + 2) >>=ᶜ fun p => (prim.mul a p).run >>=ᶜ fun ap =>
@@ -1182,6 +1197,7 @@ abbrev LatData := (Fin (P.d + 1) → Fin (P.d + 1) → ℤ) × (Fin (P.d + 1) �
 
 /-- The deterministic setup (PDF p. 30): the standard basis of `Λ_{d+1}`, `(3/4)`-LLL on it,
 `A_adj`, and `η_{d+1}`. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def latSetup (m : ℕ) : Comp (Option (LatData P)) :=
   Comp.mapC (P.d + 1) (prim.entC P.N m) >>=ᶜ fun e =>
   prim.lllC P.N e >>=ᶜ fun bo => match bo with
@@ -1196,6 +1212,7 @@ noncomputable def latSetupV (m : ℕ) : Option (LatData P) :=
   | some b => some (b, aadj P.N b, etaV P.d P.G)
 
 /-- The half-widths `Rᵢ + η` and sizes `2(Rᵢ + η) + 1` of `B_R⁺`, by `add` and `mul`. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def latBounds (R : Fin (P.d + 1) → ℕ) (η : ℤ) : Comp (Fin (P.d + 1) → ℤ × ℕ) :=
   Comp.mapC (P.d + 1) fun i => (prim.add (R i) η).run >>=ᶜ fun h => (prim.mul 2 h).run >>=ᶜ
     fun t => (prim.add t 1).run >>=ᶜ fun K => Comp.pure (h, K.toNat)
@@ -1210,6 +1227,7 @@ def latRes (R : Fin (P.d + 1) → ℕ) (c : Fin (P.d + 1) → ℤ) : Option (Opt
 
 /-- **One proposal** (PDF p. 30): "Draw `x ∼ Unif(ℤ^{d+1} ∩ B_R⁺)`, compute `y := A_adj(x − c̃₀)`,
 `k_j := ⌊(2y_j + N)/(2N)⌋` …, and `c̃ := c̃₀ + B_lat k ∈ L̃_N` …, accepting iff `c̃ ∈ B_R`." -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def latProp (hK : Fin (P.d + 1) → ℤ × ℕ) (b A : Fin (P.d + 1) → Fin (P.d + 1) → ℤ)
     (r : ℕ) (R : Fin (P.d + 1) → ℕ) : Comp (Option (Option (Fin (P.d + 1) → ℤ))) :=
   prim.drawVec P.Tel (P.d + 1) (fun i => (hK i).2) >>=ᶜ fun o => match o with

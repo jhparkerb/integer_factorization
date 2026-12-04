@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.LatticeDraw
 public import IntegerFactorization.Sec6.RadiusDraw
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -49,6 +50,7 @@ variable {α : Type} [Sized α]
 /-- One pass of `iidDraw` from the state `st`: on `some l` (the draws so far), run the capped
 sampler `s` and overwrite the state by `some (l ++ [a])` on a draw `a`, by `none` on a timeout;
 a timed-out state `none` is kept, at no cost (fail fast). Nothing else is charged. -/
+@[glue_allow HAppend.hAppend@List rMove, glue_allow Option.map rMove]
 noncomputable def iidPass (s : Comp (Option α)) (_ : Unit) :
     Option (List α) → Comp (Option (List α))
   | none => Comp.pure none
@@ -79,6 +81,7 @@ theorem listToFin_eq_some (L : ℕ) (l : List α) (t : Fin L → α) :
 (PDF p. 45, "restart on timeout"). An overwrite loop (`Comp.iterate`, `iidPass`): the state is
 the list of the draws so far (or `none` after a timeout), each pass overwriting it; the vector
 is read off the final state. The loop counter is not charged (the paper charges none). -/
+@[glue_allow Comp.listToFin rMove, glue_allow Option.bind rMove]
 noncomputable def iidDraw (s : Comp (Option α)) (L : ℕ) : Comp (Option (Fin L → α)) :=
   Comp.iterate (iidPass s) (List.replicate L ()) (some []) >>=ᶜ fun st =>
     Comp.pure (st.bind (listToFin L))

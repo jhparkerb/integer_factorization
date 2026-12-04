@@ -4,6 +4,7 @@ public import IntegerFactorization.Sec6.GboxDraw
 public import IntegerFactorization.Sec4.FiberNumeric
 public import IntegerFactorization.Sec4.Laplace
 public import IntegerFactorization.Sec6.FlPolyComp
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -183,6 +184,7 @@ theorem outProb_coin (Q : Bool → Prop) [DecidablePred Q] :
 /-- One pass of `bitsDraw` (PDF p. 30, "from `4P` fair bits"): read one coin `b` and overwrite the
 integer `r` read so far by `2r + b`. The coin costs one unit (Def. 2.1, PDF p. 7: "at unit cost
 per bit read"); nothing else is charged. -/
+@[glue_allow HAdd.hAdd@Nat rMove, glue_allow HMul.hMul@Nat rMove]
 noncomputable def bitPass (_ : Unit) (r : ℕ) : Comp ℕ :=
   coin >>=ᶜ fun b => pure (2 * r + if b then 1 else 0)
 
@@ -574,6 +576,7 @@ theorem returns_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Returns :=
 `x²` (`mul`) truncated to the scale `t` (`divmod`, `divC`), and for odd `m` its product with `s`
 (`mul`) truncated (`divmod`); the empty prefix `m = 0` and the parity of `m` are loop control
 (exponent halving and parity test in square-and-multiply, `docs/costs.md` §A), not charged. -/
+@[glue_allow HMod.hMod@Nat rHalve]
 noncomputable def fxPowPass (t s : ℤ) (m : ℕ) (x : ℤ) : Comp ℤ :=
   if m = 0 then Comp.pure x else
     (prim.mul x x).run >>=ᶜ fun q => prim.divC q t >>=ᶜ fun qr =>
@@ -583,6 +586,7 @@ noncomputable def fxPowPass (t s : ℤ) (m : ℕ) (x : ℤ) : Comp ℤ :=
 /-- **`t ζⁿ` in fixed point by square-and-multiply** (value `fxPow`): an overwrite loop
 (`Comp.iterate`) over the prefixes of `n` (`Primitives.powExps`; the bound `n + 1` on the number of
 prefixes is termination fuel, the passes on the empty prefix are `pure`). -/
+@[glue_allow HAdd.hAdd@Nat rFuel, glue_allow Primitives.powExps rHalve]
 noncomputable def fxPowC (t s : ℤ) (n : ℕ) : Comp ℤ :=
   Comp.iterate (prim.fxPowPass t s) (powExps n (n + 1)) t
 
@@ -783,6 +787,7 @@ noncomputable def sTilC (t s K xW B : ℤ) (a : ℕ) : Comp ℤ :=
 /-- **One step of the binary search** (PDF p. 30): on `[lo, hi)` with `lo + 1 < hi` (a comparison,
 uncharged), the midpoint `⌊(lo + hi)/2⌋` (`add`, `divmod`), the probe `S̃(mid)` (`sTilC`) and the
 comparison with `u` (uncharged) choose the half; a search already down to one point is kept. -/
+@[glue_allow HAdd.hAdd@Nat rLin]
 noncomputable def searchPass (t s K xW B : ℤ) (u : ℕ) (_ : Unit) (st : ℕ × ℕ) : Comp (ℕ × ℕ) :=
   if st.1 + 1 < st.2 then
     (prim.add st.1 st.2).run >>=ᶜ fun l => prim.divC l 2 >>=ᶜ fun qr =>
@@ -798,6 +803,7 @@ then the overwrite loop (`Comp.iterate`) of search steps (`searchPass`) on `[W_c
 loop runs `W + 1` passes, a termination fuel: a step on a search already down to one point is
 `pure`, and at most `⌈log₂ W⌉` steps are not. Value `bsearch (P.sTil z) u W_cut (W + 1)`
 (`out_radiusSearchC`). -/
+@[glue_allow HMul.hMul@Nat rCount]
 noncomputable def radiusSearchC (z : ℤ) (u : ℕ) : Comp ℕ :=
   prim.powC 2 (6 * P.prec) >>=ᶜ fun t =>
   prim.powC 2 (5 * P.prec) >>=ᶜ fun v =>
@@ -813,11 +819,13 @@ noncomputable def radiusSearchC (z : ℤ) (u : ℕ) : Comp ℕ :=
 `R_i ∈ {W_cut, …, W}` with `S̃(R_i+1) ≤ U < S̃(R_i)` by binary search in `⌈log₂ W⌉` steps (time
 `(ln N)^{O(1)}`, space `O(P)`)." The `4P` bits (`Comp.bitsDraw`), then the binary search computed
 by §2.1 primitives (`radiusSearchC`). `z` is the numerator of `ζ̂`. -/
+@[glue_allow HMul.hMul@Nat rCount]
 noncomputable def radiusDraw (z : ℤ) : Comp ℕ :=
   Comp.bitsDraw (4 * P.prec) >>=ᶜ fun u => P.radiusSearchC prim z u
 
 /-- One pass of `radiiDraw`: draw one radius `r` (`radiusDraw`) and overwrite entry `i` of the
 vector of radii by `r`; nothing else is charged. -/
+@[glue_allow Function.update rMove, glue_allow instDecidableEqFin rTest]
 noncomputable def radiusPass (z : ℤ) {n : ℕ} (i : Fin n)
     (rs : Fin n → ℕ) : Comp (Fin n → ℕ) :=
   P.radiusDraw prim z >>=ᶜ fun r => Comp.pure (Function.update rs i r)
@@ -830,6 +838,7 @@ noncomputable def radiiDraw (z : ℤ) (n : ℕ) : Comp (Fin n → ℕ) :=
   Comp.iterate (P.radiusPass prim z) (List.finRange n) fun _ => 0
 
 /-- **The radius sampler** (PDF p. 30): compute `ζ̂`, then draw `R₀, …, R_d`. -/
+@[glue_allow HAdd.hAdd@Nat rCount]
 noncomputable def radiusSampler : Comp (Fin (P.d + 1) → ℕ) :=
   P.zetaComp prim >>=ᶜ fun z => P.radiiDraw prim z (P.d + 1)
 

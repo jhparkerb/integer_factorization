@@ -8,9 +8,10 @@ public import IntegerFactorization.Statement
 # Under `StatedStepCosts.exact`, every stated-cost site is its v0 charge
 
 `StatedStepCosts.exact C` charges every step whose cost the paper states exactly its stated bound.
-With it, each site that reads a field of `StatedStepCosts` (`docs/costs.md` §B; the list is
-`statedCostSites` in `scripts/Audit.lean`) is, by `rfl`, the literal charge it had before the
-class existed, and `Theorem_1_1` instantiates to the theorem about that algorithm. So the class
+With it, each site that reads a field of `StatedStepCosts` (`docs/costs.md` §B; each carries
+`@[stated_cost field]`, which `statedCostSites` in `scripts/Audit.lean` collects) is, by `rfl`,
+the literal charge it had before the class existed, and `Theorem_1_1` instantiates to the theorem
+about that algorithm. So the class
 only lets these costs range below their stated bounds; it changes nothing else.
 -/
 

@@ -7,8 +7,22 @@ A cost is charged only where the code says so: a `Comp.charge` (a `StatedStepCos
 named `(ln N)^{O(1)}` charge), a `DetCost.run` of a §2.1 primitive, a coin, a sampler. Anything a
 Lean term computes elsewhere (the value of a `Comp.pure`, the test of an `if`, an argument passed
 to the next call) is free. This audit walks every definition the code of `Factor` reaches and
-fails on any computation outside a charge that is not on the allowlist below, where each entry
+fails on any computation outside a charge that no allowlist entry covers, where each entry
 carries its justification (a `docs/costs.md` row, a paper page or a theorem).
+
+Where the entries live. An entry for one op at one site is an attribute on the site's definition
+(`IntegerFactorization/AuditAttr.lean`), next to the code it covers, so that work on different
+sites never meets in one list: `@[glue_allow op key]` (`@[glue_allow op@T key]` for a class method
+or cast) allows the finding `op` there for the reason named `key`, one of `reasonKeys`;
+`@[glue_ledger "value" "reason"]` records a ledger line of a charge site with its `docs/costs.md`
+row. The central `allowlist` below keeps the entries that are reviewed as a whole rather than
+with one site's code: the `stored` and `setupStored` entries (one helper at every site, each
+checked against the stored record), the `oracle` entries (each with its theorem), the `kernel`
+entries (a K-finding, a cost built outside the trusted base of item 3), the `knownDefect` entries
+(deferred v0 defects, counted apart) and any `.all` entry (a class of `docs/costs.md` §A at every
+site); the reason texts (`rMove`, `rTest`, …) are defined here too, once each. An attribute
+whose reason key is not in `reasonKeys` is an error, and a stale attribute is reported like a
+stale central entry.
 
 Walk. From the roots (`Factor`, and `prim.sqrtC`, which `Factor` runs in the normal form
 `Phase.sqrtChargeC`), each project definition reached in a data position is walked: its body
@@ -888,143 +902,10 @@ elab "#site_entries_selftest" : command => do
 #site_entries_selftest
 
 open IntegerFactorization in
-/-- The allowlist of the audit of `Factor`. -/
+/-- The central allowlist of the audit of `Factor`: the entries reviewed as a whole (see the
+module doc). The entries for one op at one site are the `@[glue_allow]` and `@[glue_ledger]`
+attributes on the sites (`siteEntries`). -/
 def allowlist : List Entry := [
-  .allow (op ``Nat.size) (.only [``Primitives.bbitC]) rBbit,
-  .allow (op ``Finset.decidableMem) (.only [``PhaseC.primeYC, ``PhaseC.uEntryC]) rTest,
-  .allow (op ``IntegerFactorization.instDecidableEqSide) (.only [``DescCtx.algNodeC]) rTest,
-  .allow (op ``List.decidableBAll) (.only [``DescCtx.sqfreeDyC, ``Primitives.finalC]) rTest,
-  .allow (op ``Nat.decidableForallFin) (.only [``Primitives.propDetC]) rTest,
-  .allow (op ``forall_prop_decidable) (.only [``DescCtx.sqfreeDyC]) rTest,
-  .allow (op ``instDecidableEqFin) (.only [``Params.radiusPass, ``Primitives.elimRowOpC,
-      ``Primitives.vecPass]) rTest,
-  .allow (op ``IntegerFactorization.AdjElim.pivotRow) (.only [``Primitives.elimPassC]) rTest,
-  .allow (op ``IntegerFactorization.AdjElim.readRow) (.only [``Primitives.adjReadC]) rTest,
-  .allow (op ``instDecidableEqList) (.only [``Primitives.chPrime, ``Primitives.finalC,
-      ``Primitives.initC]) rTest,
-  .allow (op ``instDecidableEqProd) (.only [``Primitives.lgPassC]) rTest,
-  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``DescCtx.algNodeC, ``DescCtx.bucketPass,
-      ``DescCtx.eH0Pass, ``PhaseC.coeffC,
-      ``DescCtx.nodeTrialC, ``Params.latBounds, ``Params.latProp, ``Params.latSetup,
-      ``Params.radiusSampler, ``PhaseC.fdPass, ``PhaseC.hornModC, ``Primitives.etaC,
-      ``Primitives.halvePass, ``Primitives.kPass, ``Primitives.newtonPassC, ``Primitives.vcapPass]
-    ) rCount,
-  .allow (opAt ``HMul.hMul ``Nat) (.only [``Params.radiusDraw, ``Params.radiusSearchC]) rCount,
-  .allow (opAt ``HSub.hSub ``Nat) (.only [``PhaseC.fdC, ``PhaseC.gateValC,
-      ``Primitives.chBoundsC]) rCount,
-  .allow (op ``IntegerFactorization.lg) (.only [``PhaseC.vpC, ``Primitives.baseC,
-      ``Primitives.ppExtC, ``Primitives.strip2C]) rCount,
-  .allow (op ``IntegerFactorization.oddList) (.only [``Primitives.bgC, ``Primitives.findDivC]
-    ) rCount,
-  .allow (op ``List.length) (.only [``Comp.mapC, ``PhaseC.collectPass, ``PhaseC.sqrtSideC,
-      ``PhaseC.step2C, ``PhaseC.step3C, ``Primitives.chPrime, ``Primitives.finalC,
-      ``Primitives.flDivPass, ``Primitives.flGcdC, ``Primitives.flGcdPass, ``Primitives.flZipC,
-      ``Primitives.zLinC, ``Primitives.zRemPass, ``Primitives.zRemZPass]) rCount,
-  .allow (op ``List.range') (.only [``Primitives.basePass, ``Primitives.minDivC]) rCount,
-  .allow (op ``Polynomial.natDegree) (.only [``PhaseC.hornModC]) rCount,
-  .allow (opAt ``HPow.hPow ``Int) (.only [``DescCtx.nodeTrialC, ``DescCtx.rootTrialC]) rConst,
-  .allow (op ``IntegerFactorization.Nalg) (.only [``Primitives.factorC, ``Primitives.findDivC]
-    ) rConst,
-  .allow (op ``IntegerFactorization.Phase.lambdas) (.only [``PhaseC.step45C]) rConst,
-  .allow (opAt ``HPow.hPow ``Int) (.only [``Primitives.finalC]) rFinal,
-  .allow (op ``instDecidableEqList) (.only [``Primitives.flEqC]) rPolyEq,
-  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``Primitives.flGcdC, ``Primitives.flPowModC,
-      ``Primitives.fxPowC, ``Primitives.kC, ``Primitives.lgC, ``Primitives.powSqC]) rFuel,
-  .allow (op ``Nat.size) (.only [``DescCtx.eH0C]) rFuel,
-  .allow (opAt ``HMod.hMod ``Nat) (.only [``Primitives.flPowPass, ``Primitives.fxPowPass,
-      ``Primitives.powSqPass]) rHalve,
-  .allow (op ``IntegerFactorization.Primitives.powExps) (.only [``Primitives.flPowAuxC,
-      ``Primitives.fxPowC, ``Primitives.powSqC]) rHalve,
-  .allow (opAt ``HAdd.hAdd ``Int) (.only [``PhaseC.fdPass, ``Primitives.flScalePass]) rIndex,
-  .allow (opAt ``HPow.hPow ``Int) (.only [``Primitives.kPass]) rK,
-  .allow (opAt ``HAdd.hAdd ``Int) (.only [``Primitives.csqrtPass]) rLin,
-  .allow (opAt ``HDiv.hDiv ``Int) (.only [``DescCtx.sqfreeDyC, ``Primitives.wtC,
-      ``Primitives.wtPass]) rLin,
-  .allow (opAt ``HMul.hMul ``Int) (.only [``Primitives.balStepC]) rLin,
-  .allow (opAt ``HSub.hSub ``Nat) (.only [``Primitives.basePass, ``Primitives.bgC,
-      ``Primitives.findDivC, ``Primitives.minDivC]) rLin,
-  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``PhaseC.primesUpToC, ``Params.searchPass]) rLin,
-  .allow (opAt ``Min.min ``Nat) (.only [``Primitives.findDivC]) rLin,
-  .allow (opAt ``DFunLike.coe ``Int) (.only [``PhaseC.hornModC]) rMove,
-  .allow (op ``Fin.cast) (.only [``Comp.mapC]) rMove,
-  .allow (op ``Function.update) (.only [``Params.radiusPass, ``Primitives.vecPass]) rMove,
-  .allow (opAt ``GetElem.getElem ``Nat) (.only [``Primitives.chPrime]) rMove,
-  .allow (opAt ``HAdd.hAdd ``Nat) (.only [``Comp.bitPass]) rMove,
-  .allow (opAt ``HAppend.hAppend ``List) (.only [``Comp.iidPass, ``Comp.mapPass, ``Comp.pushPass,
-      ``Comp.seqPass, ``DescCtx.algNodeC, ``PhaseC.coeffPass,
-      ``PhaseC.collectPass, ``PhaseC.fbRootPass, ``PhaseC.ftilModPass, ``PhaseC.listPass,
-      ``PhaseC.primesUpToPass,
-      ``PhaseC.parityC, ``PhaseC.relCheckC, ``PhaseC.trialC, ``Primitives.factorC,
-      ``Primitives.flScalePass, ``Primitives.flZipC, ``Primitives.initC, ``Primitives.kPass,
-      ``Primitives.procC]) rMove,
-  .allow (opAt ``HMul.hMul ``Nat) (.only [``Comp.bitPass]) rMove,
-  .allow (op ``IntegerFactorization.Comp.listToFin) (.only [``Comp.iidDraw]) rMove,
-  .allow (op ``IntegerFactorization.FlPoly.repZ) (.only [``Primitives.chDraw]) rMove,
-  .allow (op ``IntegerFactorization.FlPoly.toPolyR) (.only [``Primitives.finalC]) rMove,
-  .allow (op ``IntegerFactorization.AdjElim.initSt) (.only [``Primitives.aadjC]) rMove,
-  .allow (op ``IntegerFactorization.LatDraw.stdBasis) (.only [``Primitives.lllC]) rMove,
-  .allow (op ``IntegerFactorization.Phase.pairs) (.only [``PhaseC.lamPass]) rMove,
-  .allow (op ``IntegerFactorization.Phase.rsOf) (.only [``PhaseC.lamPass, ``PhaseC.yzComp]) rMove,
-  .allow (op ``IntegerFactorization.PhaseC.accList) (.only [``PhaseC.step45C]) rMove,
-  .allow (op ``IntegerFactorization.PhaseC.ctxOf) (.only [``PhaseC.step1C, ``PhaseC.step2C]) rMove,
-  .allow (op ``IntegerFactorization.PhaseC.relOf) (.only [``PhaseC.trialC]) rMove,
-  .allow (op ``IntegerFactorization.PhaseC.storedV) (.only [``PhaseC.step45C]) rMove,
-  .allow (op ``IntegerFactorization.PhaseC.tList) (.only [``PhaseC.yzComp]) rMove,
-  .allow (op ``IntegerFactorization.ZPoly.pad) (.only [``Primitives.finalC, ``Primitives.zLinC]
-    ) rMove,
-  .allow (op ``IntegerFactorization.czNext) (.only [``Primitives.czPass]) rMove,
-  .allow (op ``IntegerFactorization.czPlace) (.only [``Primitives.czRootsC]) rMove,
-  .allow (op ``List.drop) (.only [``Primitives.flZipC]) rMove,
-  .allow (op ``List.dropLast) (.only [``Primitives.zRemPass, ``Primitives.zRemZPass]) rMove,
-  .allow (op ``List.filter) (.only [``PhaseC.sideYC]) rMove,
-  .allow (op ``List.flatMap) (.only [``PhaseC.primeYC, ``PhaseC.sideYC, ``PhaseC.yC]) rMove,
-  .allow (op ``List.get) (.only [``Comp.mapC, ``PhaseC.sqrtSideC]) rMove,
-  .allow (op ``List.getD) (.only [``PhaseC.yzComp, ``Primitives.chainC, ``Primitives.chainPass,
-      ``Primitives.newtonPassC, ``Primitives.sqrtC]) rMove,
-  .allow (op ``List.getLastD) (.only [``Primitives.flDivModC, ``Primitives.flDivPass,
-      ``Primitives.flGcdC, ``Primitives.kPass, ``Primitives.zRemPass, ``Primitives.zRemZPass]
-    ) rMove,
-  .allow (op ``List.headD) (.only [``Primitives.chainPass, ``Primitives.czFinishC]) rMove,
-  .allow (op ``List.map) (.only [``PhaseC.hornModC, ``PhaseC.primeYC, ``PhaseC.relCheckC,
-      ``PhaseC.step45C, ``PhaseC.trialC, ``PhaseC.yzComp, ``Primitives.czFinishC]) rMove,
-  .allow (op ``List.ofFn) (.only [``PhaseC.parityC]) rMove,
-  .allow (op ``List.replicate) (.only [``Primitives.factorC, ``Primitives.procC]) rMove,
-  .allow (op ``List.reverse) (.only [``PhaseC.fdC, ``PhaseC.ftilC, ``PhaseC.ftilModC,
-      ``PhaseC.hornModC,
-      ``PolyCtx.hornC,
-      ``Primitives.chainC, ``Primitives.dotC, ``Primitives.flDivAuxC, ``Primitives.flMulRawC,
-      ``Primitives.flProdLinC, ``Primitives.hornerC, ``Primitives.zMulC, ``Primitives.zMulZC,
-      ``Primitives.zRemC, ``Primitives.zRemZC]) rMove,
-  .allow (op ``List.tail) (.only [``Primitives.flDerivC]) rMove,
-  .allow (op ``List.zip) (.only [``Primitives.flZipC]) rMove,
-  .allow (op ``Option.bind) (.only [``Comp.iidDraw]) rMove,
-  .allow (op ``Option.getD) (.only [``Primitives.bgC, ``Primitives.minDivC]) rMove,
-  .allow (op ``Option.join) (.only [``Comp.capLoop]) rMove,
-  .allow (op ``Option.map) (.only [``Comp.iidPass, ``Primitives.vecPass]) rMove,
-  .allow (op ``ZMod.val) (.only [``PhaseC.yzComp]) rMove,
-  .allow (opAt ``Neg.neg ``Prod) (.only [``Primitives.lgOutC]) rNeg,
-  .allow (op ``abs) (.only [``Comp.absC, ``Primitives.finalC, ``Primitives.propDetC]) rNeg,
-  .allow (op ``IntegerFactorization.FlPoly.normV) (.only [``Primitives.flNormC]) rNorm,
-  .allow (opAt ``HDiv.hDiv ``Nat) (.only [``Primitives.basePass, ``Primitives.procC]) rQuot,
-  .allow (opAt ``HMod.hMod ``Nat) (.only [``DescCtx.childOkC]) rSign,
-  .allow (opAt ``HMul.hMul ``Int) (.only [``PhaseC.primeYC, ``PhaseC.uEntryC,
-      ``Primitives.adjReadEntryC]) rSign,
-  .allow (op ``IntegerFactorization.AdjElim.pivSign) (.only [``Primitives.adjReadC]) rSign,
-  .allow (opAt ``Int.cast ``ZMod) (.only [``PhaseC.fbEntryC, ``PhaseC.sum2C, ``PhaseC.uEntryC]
-    ) rSign,
-  .allow (op ``IntegerFactorization.Phase.sideList) (.only [``PhaseC.parityC, ``PhaseC.sideYC]
-    ) rSign,
-  .allow (op ``IntegerFactorization.PhaseC.cdExponentTerms) (.only [``PhaseC.parityC, ``PhaseC.yC]
-    ) rSign,
-  .allow (op ``IntegerFactorization.PhaseC.expGTerms) (.only [``PhaseC.parityC, ``PhaseC.yC]) rSign,
-  .allow (op ``List.prod) (.only [``PhaseC.chEntryC]) rSign,
-  .allow (op ``ZMod.decidableEq) (.only [``PhaseC.redStepC, ``PhaseC.xvecPass]) rBit,
-  .allow (op ``IntegerFactorization.Gauss.recordCol) (.only [``PhaseC.stepC]) rRecord,
-  .allow (op ``Pi.single) (.only [``PhaseC.stepC]) rUnit,
-  .allow (op ``instDecidableEqFin) (.only [``PhaseC.stepC]) rUnit,
-  .allow (op ``IntegerFactorization.Gauss.firstThree) (.only [``PhaseC.gaussC]) rMove,
-  .allow (op ``IntegerFactorization.Primitives.groupL) (.only [``Primitives.finishC]) rSort,
-  .allow (op ``List.insertionSort) (.only [``Primitives.czFinishC]) rSort,
   .stored ``Lch rStored,
   .stored ``Params.J rStored,
   .stored ``Params.M rStored,
@@ -1040,7 +921,6 @@ def allowlist : List Entry := [
   .stored ``PhaseC.Th0 rStored,
   .stored ``PolyCtx.d rStored,
   .stored ``Primitives.Tcz rStored,
-  .allow (op ``PhaseC.instDecidableRelShape) (.only [``PhaseC.relCheckC]) rRelShape,
   -- classical decisions, each with the theorem that settles it
   .oracle ``Primitives.lllC (op ``Classical.propDecidable) ``LatDraw.lllOk_entV
     "the test LLLOk of the basis entries holds for every 2 ≤ N, m < N (lllOk_entV), so lllC's \
@@ -1056,24 +936,7 @@ def allowlist : List Entry := [
   .setupStored ``Phase.cdS rSetupStored,
   .setupStored ``PhaseC.cfN rSetupStored,
   .setupStored ``PolyCtx.cd rSetupStored,
-  .setupStored ``PolyCtx.ftil rSetupStored,
-  .allow (op ``IntegerFactorization.FormField.flist) (.only [``Primitives.sqrtC]) rFlist,
-  -- the charged values (ledger)
-  .ledger ``DescCtx.eqTtryC s!"({op ``Params.Efun}, {op ``Params.Ttry})"
-    "field eqTtry (costs.md §B, E_q … row)",
-  .ledger ``DescCtx.tunedC (op ``Params.tuned) "field tuned (costs.md §B, E_q … row)",
-  .ledger ``Phase.sqrtChargeC (op ``Primitives.sqrtCV)
-    "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second \
-    root of this audit (costs.md §B, Lemma 5.2 row)",
-  .ledger ``Primitives.paramBC (op ``Params.B)
-    "field smoothnessBound (costs.md §B, parameters row)",
-  .ledger ``Primitives.paramsC s!"({op ``Params.ofN}, {opAt ``Decidable.decide ``Bool})"
-    "field params (costs.md §B, parameters row)",
-  .ledger ``Primitives.polyLogC "parameter"
-    "the (ln N)^{O(1)} charge wrapper; the charged values are its callers' ledger lines \
-    (costs.md §B)",
-  .ledger ``Primitives.sqrtC (op ``FormField.Γlist)
-    "field gammaTilde (costs.md §B, Γ̃(X) row)"]
+  .setupStored ``PolyCtx.ftil rSetupStored]
 
 /-- The constants `Params.storedBits` reads: the quantities stored with the record. -/
 def storedConsts : MetaM NameSet := do

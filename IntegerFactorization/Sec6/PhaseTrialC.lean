@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.PhaseSetupC
 public import IntegerFactorization.Sec6.LagrangeGaussComp
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -93,6 +94,7 @@ theorem ok_sumC (l : List ℤ) : (sumC prim l).Ok :=
   Comp.ok_iterate (fun _ _ => DetCost.ok_run _) l 0
 
 /-- One pass of `listC`: append `f x`. -/
+@[glue_allow HAppend.hAppend@List rMove]
 noncomputable def listPass {γ β : Type} [Sized β] (f : γ → Comp β) (x : γ) (acc : List β) :
     Comp (List β) :=
   f x >>=ᶜ fun b => Comp.pure (acc ++ [b])
@@ -108,6 +110,7 @@ theorem ok_listC {γ β : Type} [Sized β] {f : γ → Comp β} (h : ∀ x, (f x
 
 /-- `v_p(n)` by repeated division (`vcapC`, at most `lg |n|` passes, each one §2.1 `divmod`);
 `0` for `n = 0` (the zero test is not charged). -/
+@[glue_allow lg rCount]
 noncomputable def vpC (p : ℕ) (n : ℤ) : Comp ℕ :=
   if n = 0 then Comp.pure 0 else prim.vcapC p (lg n.natAbs) n 0
 
@@ -161,6 +164,7 @@ theorem ok_lvalC (ι : Side) (ps : ℕ × ℕ) (w : ℤ × ℤ) : (lvalC prim σ
 
 /-- The `𝔭`-coordinate of side `ι`: `(∑_ν l_{𝔭,A_ι}(γ_ι(a_ν, b_ν))) mod 2` over the side's pairs
 `xs` (`sumC`). -/
+@[glue_allow Int.cast@ZMod rSign]
 noncomputable def fbEntryC (ι : Side) (xs : List ((ℤ × ℤ) × ℤ)) (ps : ℕ × ℕ) : Comp (ZMod 2) :=
   listC (fun x => lvalC prim σ ι ps x.1) xs >>=ᶜ fun ls => sumC prim ls >>=ᶜ fun t =>
     Comp.pure (t : ZMod 2)
@@ -181,6 +185,7 @@ theorem ok_chiC (ι : Side) (ls : ℕ × ℕ) (w : ℤ × ℤ) : (chiC prim σ �
 
 /-- The character coordinate `1_{∏_ν χ_{ℓ,s}(γ_ι(a_ν, b_ν)) = −1}` (the product of the signs is
 not charged). -/
+@[glue_allow List.prod rSign]
 noncomputable def chEntryC (ι : Side) (xs : List ((ℤ × ℤ) × ℤ)) (ls : ℕ × ℕ) : Comp (ZMod 2) :=
   listC (fun x => chiC prim σ ι ls x.1) xs >>=ᶜ fun cs =>
     Comp.pure (if cs.prod = -1 then 1 else 0)
@@ -201,6 +206,9 @@ def cdExponentTerms (r : PRel) (ι : Side) : List ℤ :=
 def expGTerms (r : PRel) : List ℤ := r.trees.map fun x => if x.1 ∈ r.A then (1 : ℤ) else -1
 
 /-- `u_{m,p} mod 2` (Phase.expU): `v_p(|n_rat|)` per tree (`vpC`), signed (not charged), summed. -/
+@[glue_allow Finset.decidableMem rTest,
+  glue_allow HMul.hMul@Int rSign,
+  glue_allow Int.cast@ZMod rSign]
 noncomputable def uEntryC (r : PRel) (p : ℕ) : Comp (ZMod 2) :=
   listC (fun x : ℕ × DescRel => vpC prim p x.2.nrat.natAbs >>=ᶜ fun v =>
       Comp.pure (-(if x.1 ∈ r.A then (1 : ℤ) else -1) * v)) r.trees >>=ᶜ fun ts =>
@@ -211,6 +219,7 @@ theorem ok_uEntryC (r : PRel) (p : ℕ) : (uEntryC prim r p).Ok :=
     fun _ => Comp.ok_bind (ok_sumC prim _) fun _ => Comp.ok_pure _
 
 /-- A sum read off mod 2. -/
+@[glue_allow Int.cast@ZMod rSign]
 noncomputable def sum2C (l : List ℤ) : Comp (ZMod 2) :=
   sumC prim l >>=ᶜ fun t => Comp.pure (t : ZMod 2)
 
@@ -221,6 +230,11 @@ theorem ok_sum2C (l : List ℤ) : (sum2C prim l).Ok :=
 coordinate order of `Phase.parity`: `(e_{m,1}, e_{m,2}, e_{m,g}) mod 2`, `(u_{m,p} mod 2)_{p ≤ B}`
 over the stored primes `ps`, the `F₁(B)` and `F₂(B)` coordinates over the stored factor bases,
 and the `2L_ch` character coordinates. -/
+@[glue_allow HAppend.hAppend@List rMove,
+  glue_allow List.ofFn rMove,
+  glue_allow Phase.sideList rSign,
+  glue_allow PhaseC.cdExponentTerms rSign,
+  glue_allow PhaseC.expGTerms rSign]
 noncomputable def parityC (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (r : PRel) :
     Comp (List (ZMod 2)) :=
   sum2C prim (cdExponentTerms r .one) >>=ᶜ fun e₁ => sum2C prim
@@ -310,6 +324,9 @@ instance (P : Params) (fa fb : List (ℕ × ℕ)) : Decidable (RelShape P fa fb)
 /-- Step 3(b)'s verification on `(x₁, y₁)` and the factorizations `fa`, `fb` returned by
 `Factor`: `x₁ = ∏_{q₀ ∈ A} q₀`, `y₁ = ∏_{q₀ ∈ B} q₀` (`prodC`), `q₀ ∤ 3Ng₀g₁` and
 `q₀ ∤ c_{1,d}c_{2,d}` (`mul`, `dvdC`), and `RelShape`. -/
+@[glue_allow HAppend.hAppend@List rMove,
+  glue_allow List.map rMove,
+  glue_allow PhaseC.instDecidableRelShape rRelShape]
 noncomputable def relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : Comp Bool :=
   let qs := fa.map Prod.fst ++ fb.map Prod.fst
   prim.prodC (fun e : ℕ × ℕ => Comp.pure (e.1 : ℤ)) fa 1 >>=ᶜ fun px =>
@@ -346,6 +363,7 @@ theorem ok_treesC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
 /-- **One trial** `m` of Step 3 (PDF pp. 45–46), with `s = ⌊½√N⌋` and the stored primes and factor
 bases `D`. The check `g* < N` after `g* = gcd(z_m, N) > 1` is the paper's note `1 < g* < N`
 (true whenever `1 ≤ z_m ≤ N − 1`); it is a comparison, not charged. -/
+@[glue_allow HAppend.hAppend@List rMove, glue_allow List.map rMove, glue_allow PhaseC.relOf rMove]
 noncomputable def trialC [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) : Comp TrOut :=
   let N := P.N
@@ -455,6 +473,7 @@ abbrev LSt := DOut (List ℕ × List (ℕ × Acc))
 
 /-- One pass `m` of Step 3: unless `R_tot` relations have been accepted (or the loop has stopped),
 run trial `m` and overwrite the state. -/
+@[glue_allow HAppend.hAppend@List rMove, glue_allow List.length rCount]
 noncomputable def collectPass [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) (R : ℕ) (m : ℕ) :
     LSt → Comp LSt
@@ -472,6 +491,7 @@ noncomputable def collectPass [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
 factor bases): `s = ⌊½√N⌋` (`sqrtHalfC`), then the overwrite loop `collectPass` over
 `m = 0, …, M_cap − 1`; "If fewer than `R_tot` trials are accepted after `m = M_cap`, restart the
 outer phase." -/
+@[glue_allow List.length rCount]
 noncomputable def step3C [StatedStepCosts prim.C] (D : SetupData P) : Comp LSt :=
   D.1.X.sqrtHalfC prim >>=ᶜ fun s =>
   Comp.iterate (collectPass prim D.1 fac s D.2.2.1 D.2.2.2.1 D.2.2.2.2 D.2.1.1)

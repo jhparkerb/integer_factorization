@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.ZPolyCost
 public import IntegerFactorization.Sec5.Lemma52Alg
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -200,21 +201,25 @@ noncomputable def zMulZPass (b : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List
     flZipC (fun u v => (prim.add u v).run) xb (0 :: r)
 
 /-- **Product over `ℤ`** (schoolbook): an overwrite loop over `a` from its last entry. -/
+@[glue_allow List.reverse rMove]
 noncomputable def zMulZC (a b : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.zMulZPass b) a.reverse []
 
 /-- One pass of the remainder by `Xᵈ + fl` over `ℤ` (the length test is not charged). -/
+@[glue_allow List.dropLast rMove, glue_allow List.getLastD rMove, glue_allow List.length rCount]
 noncomputable def zRemZPass (fl : List ℤ) (x : ℤ) (r : List ℤ) : Comp (List ℤ) :=
   if r.length = fl.length then flZipC (prim.subMulC (r.getLastD 0)) (x :: r).dropLast fl
   else Comp.pure (x :: r)
 
 /-- **Remainder by the monic `Xᵈ + fl` over `ℤ`**: an overwrite loop over `a` from its last
 entry. -/
+@[glue_allow List.reverse rMove]
 noncomputable def zRemZC (fl a : List ℤ) : Comp (List ℤ) :=
   Comp.iterate (prim.zRemZPass fl) a.reverse []
 
 /-- One entry of the balanced representative mod `P = 3^N` (the modulus the run has computed):
 `a − P` (§2.1 subtraction) when `2a > P` (the comparison is not charged). -/
+@[glue_allow HMul.hMul@Int rLin]
 noncomputable def balStepC (P : ℤ) (a : ℤ) : Comp ℤ :=
   if P < 2 * a then prim.subC a P else Comp.pure a
 

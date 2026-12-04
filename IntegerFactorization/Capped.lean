@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.CostModel
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -419,6 +420,7 @@ The result is read off the final state (`Option.join`: a state still `some none`
 attempts is a timeout). The attempt counter and the reading of the proposal's tag are not
 charged: the paper charges only the proposals ("Capping at `T` attempts", §2.1, PDF p. 8;
 Definition 6.1, PDF p. 45). -/
+@[glue_allow Option.join rMove]
 noncomputable def capLoop [Sized α] (T : ℕ) (prop : Comp (Option (Option α))) :
     Comp (Option α) :=
   iterate (capPass prop) (List.replicate T ()) (some none) >>=ᶜ fun s => pure s.join

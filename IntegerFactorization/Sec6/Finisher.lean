@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.Step3
 public import IntegerFactorization.Sec6.Gauss
 public import IntegerFactorization.Sec6.Lemma52Main
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -41,6 +42,9 @@ noncomputable def sqrtCost (prim : Primitives) [StatedStepCosts prim.C] (F : For
 written in its normal form: it reads no coins and returns its value `sqrtCV` at its one cost on
 every coin sequence, so it is the constant computation `charge (cost) (value)`
 (`sqrtChargeC_eq`: it *is* `prim.sqrtC`). -/
+@[glue_ledger "IntegerFactorization.Primitives.sqrtCV"
+  "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second root \
+    of this audit (costs.md §B, Lemma 5.2 row)"]
 noncomputable def sqrtChargeC (prim : Primitives) [StatedStepCosts prim.C] (F : FormField)
     (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
