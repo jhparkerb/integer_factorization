@@ -625,6 +625,14 @@ theorem mulCost_le_sq (C : ℕ) (a b : ℤ) :
   rw [mul_assoc, sq]
   exact Nat.mul_le_mul_left _ (Nat.mul_le_mul (le_max_left _ _) (le_max_right _ _))
 
+/-- The linear charge of `DetPrimitives.add` is at most the balanced quadratic one of §2.1's
+`O(n²)`: `C · max (ilg a) (ilg b) ≤ C · max (ilg a) (ilg b) ^ 2`. Every bound derived from the
+quadratic charge therefore still holds for the field (`DetPrimitives.addSq` is the field loosened
+by this lemma, so a repair is one step). -/
+theorem addCost_le_sq (C : ℕ) (a b : ℤ) :
+    C * max (ilg a) (ilg b) ≤ C * max (ilg a) (ilg b) ^ 2 :=
+  Nat.mul_le_mul_left _ (Nat.le_self_pow two_ne_zero _)
+
 /-- The deterministic primitives of §2.1 (PDF pp. 7–8), the bitwise XOR of stored `𝔽₂` vectors
 (`xorVec`: not in the §2.1 list, costed by Definition 2.1's transition count, PDF p. 7), and the
 one constant `C` of every `O(·)` there: each returns the correct value within its stated cost
@@ -639,9 +647,26 @@ inhabitant is `detPrimitives` (`Model/PrimitivesWitness.lean`). -/
 structure DetPrimitives where
   /-- The constant in every `O(·)` of §2.1. -/
   C : ℕ
-  /-- Addition of `n`-bit integers: `O(n²)` bit operations, `O(n)` space. -/
+  /-- Addition: `C · max (ilg a) (ilg b)` bit operations, `O(n)` space. The time is the
+  **linear** schoolbook bound `O(len a + len b)` (V. Shoup, *A Computational Introduction to
+  Number Theory and Algebra*, 2nd ed., Thm 3.3(i)), the reference `docs/costs.md` and
+  `Model/PrimitivesWitness.lean` already cite for this field; one pass over the two operands with
+  a carry, on a multitape machine. §2.1 (PDF p. 7) states one blanket `O(n²)` for addition,
+  multiplication, division with remainder and gcd on `n`-bit integers; that is an **upper** bound,
+  so the linear charge does not contradict the paper, and it stops the model being looser than the
+  standard fact the paper's own reference for these primitives gives. It is at most the quadratic
+  charge (`addCost_le_sq`: `C · max (ilg a) (ilg b) ≤ C · max (ilg a) (ilg b) ^ 2`, and
+  `prim.addSq` is `prim.add` loosened to it), so this field is the stronger hypothesis and every
+  bound derived from the quadratic charge still holds. The paper's own count needs it: p. 44
+  (proof of Lemma 5.2) prices only the multiplications of each linear-factor update of `Γ̃(X)` in
+  `ℤ[X]/(f̃_ι)`, "taking total time `O(d³B²_bit)`", because the `O(d)` long additions per update
+  are linear on a multitape machine and so below the stated bound; charged `C · max²` those
+  additions alone cost `Θ(m · d · C · B²_bit)` with `m = M_fac`, above `O(d³B²_bit)` whenever
+  `m ≫ d²` — the same failure `mul`'s unbalanced charge removed from the products.
+  `divmod` and `xgcd` keep the quadratic charge: no count of the paper this development
+  reproduces needs them tighter (`docs/DEVIATIONS.md` (t), fix list F13). -/
   add : (a b : ℤ) → DetCost (a + b)
-      (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b))
+      (C * max (ilg a) (ilg b)) (C * max (ilg a) (ilg b))
   /-- Multiplication: `C · ilg a · ilg b` bit operations, `O(n)` space. The time is the
   **unbalanced** schoolbook bound `O(len a · len b)` (V. Shoup, *A Computational Introduction to
   Number Theory and Algebra*, 2nd ed., Thm 3.3(ii)), read from §2.1's "`O(n²)` on `n`-bit
@@ -709,6 +734,16 @@ def DetPrimitives.mulSq (prim : DetPrimitives) (a b : ℤ) :
     DetCost (a * b) (prim.C * max (ilg a) (ilg b) ^ 2) (prim.C * max (ilg a) (ilg b)) :=
   (prim.mul a b).le (mulCost_le_sq prim.C a b) le_rfl
 
+/-- **Addition charged the quadratic bound** `C · max (ilg a) (ilg b) ^ 2`: the field `add` (the
+linear schoolbook charge `C · max (ilg a) (ilg b)`) loosened by `addCost_le_sq`. Its `time` and
+`space` are those of `add`, so it runs the same computation (`DetCost.le`); it is what a step whose
+surrounding bound is quadratic needs, and every such cost proof uses it in place of `add`. Only a
+count that performs many long additions inside a loop that is not polylog (p. 44, the `Γ̃` count of
+Lemma 5.2) needs the field itself. -/
+def DetPrimitives.addSq (prim : DetPrimitives) (a b : ℤ) :
+    DetCost (a + b) (prim.C * max (ilg a) (ilg b) ^ 2) (prim.C * max (ilg a) (ilg b)) :=
+  (prim.add a b).le (addCost_le_sq prim.C a b) le_rfl
+
 /-- The §2.1 primitives (PDF pp. 7–8): the deterministic ones (`DetPrimitives`) and the three
 samplers, each with the cost the paper states for it, with the same constant `C`. The samplers
 are the **capped** forms the algorithm uses (p. 8 "Capping at T attempts…"; p. 45 caps every
@@ -764,7 +799,9 @@ structure Primitives extends DetPrimitives where
 
 §2.1 (PDF p. 7): "Addition, multiplication, division with remainder, and extended Euclidean gcd
 on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` space". A
-subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) = ilg b`).
+subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) = ilg b`), so it is
+charged `add`'s linear time `C · max (ilg a) (ilg b)` (`docs/DEVIATIONS.md` (u)); through
+`DetPrimitives.addSq` it is charged the quadratic bound where that is what a step needs.
 
 The paper charges no comparison, equality or zero test, negation, loop counter, Boolean
 connective on single bits or normalisation test (`docs/costs.md` §A), so the algorithm performs

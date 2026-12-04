@@ -549,9 +549,8 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
     (by rw [hAv, hBnv]; push_cast; exact natAbs_cast_le (by exact_mod_cast hABQ))
     (by rw [hCmv]; exact natAbs_cast_le hCmQ)
   have s13 : DetB (prim.subC (A * Bn * Cm) 1) (A * Bn * Cm - 1) (prim.C * E ^ 2) (prim.C * E) :=
-    (prim.detB_prim2_of_natAbs_le (a := A * Bn * Cm) (b := -1) hE hQE
-        (by rw [hQv]; exact natAbs_cast_le le_rfl)
-      (by simp; omega) (prim.add (A * Bn * Cm) (-1))).of_out (prim.out_subC _ 1)
+    prim.detB_prim2_subC_of_natAbs_le (a := A * Bn * Cm) (b := 1) hE hQE
+      (by rw [hQv]; exact natAbs_cast_le le_rfl) (by simp; omega)
   have hval : (A * Bn * Cm - 1).natAbs.size = B := by
     rw [hQv, hBQ, ← HenselSqrt.size_pred_eq_clog hQ1]
     congr 1; omega
@@ -694,9 +693,8 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
     rw [Int.natAbs_pow]; simp only [Int.reduceAbs]
     exact lt_of_le_of_lt (Nat.pow_le_pow_right (by norm_num) hj) (by omega))
   have hlt : 2 * (3 : ℕ) ^ d < 2 ^ (2 * d + 1) := h3d
-  have r4 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := -1) hE hlt
-      (by rw [hq, Int.natAbs_natCast]; omega)
-    (by simp; omega) (prim.add (3 ^ d) (-1))).of_out (prim.out_subC _ 1)
+  have r4 := prim.detB_prim2_subC_of_natAbs_le (a := 3 ^ d) (b := 1) hE hlt
+    (by rw [hq, Int.natAbs_natCast]; omega) (by simp; omega)
   have r5 := prim.detB_prim2_of_natAbs_le (a := 3 ^ d - 1) (b := 2) hE hlt (by rw [hq]; omega)
     (by simp; omega) (prim.divmod (3 ^ d - 1) 2 two_ne_zero)
   have he1 : (((3 : ℤ) ^ d - 1) / 2).toNat = (3 ^ d - 1) / 2 := by rw [hq]; omega
@@ -783,7 +781,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
     set β0 := α ^ ((3 ^ d + 1) / 4) % h with hβ0
     have r7 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := 1) hE hlt
         (by rw [hq, Int.natAbs_natCast]; omega)
-      (by simp; omega) (prim.add (3 ^ d) 1)).mono hX hS2
+      (by simp; omega) (prim.addSq (3 ^ d) 1)).mono hX hS2
     have r8 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d + 1) (b := 4) hE hlt (by rw [hq]; omega)
       (by simp; omega) (prim.divmod (3 ^ d + 1) 4 four_ne_zero)).mono hX hS2
     have r9 : DetB (prim.flPowModC 3 (rep 3 α) (((3 : ℤ) ^ d + 1) / 4).toNat (rep 3 h))
@@ -804,9 +802,8 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
         omega : n * ((6 * n + 2) * u) ≤ 8 * (n ^ 3 * u))
       (by have e : (5 * n + 6) * w = 5 * (n * w) + 6 * w := by ring
           omega : (5 * n + 6) * w ≤ 11 * (n * w))
-    have r11 := ((prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := -2) hE hlt
-        (by rw [hq, Int.natAbs_natCast]; omega)
-      (by simp; omega) (prim.add (3 ^ d) (-2))).of_out (prim.out_subC _ 2)).mono hX hS2
+    have r11 := (prim.detB_prim2_subC_of_natAbs_le (a := 3 ^ d) (b := 2) hE hlt
+      (by rw [hq, Int.natAbs_natCast]; omega) (by simp; omega)).mono hX hS2
     have hl2b : (rep 3 (2 * β0)).length ≤ n := by
       have := hl10.2; simp at this; omega
     have r12 : DetB (prim.flPowModC 3 (rep 3 (2 * β0)) ((3 : ℤ) ^ d - 2).toNat (rep 3 h))

@@ -241,7 +241,7 @@ theorem detB_balListC (N : ℕ) {E : ℕ} (hE : 1 ≤ E) (h3 : Fits E (3 ^ N)) {
     unfold balStepC balZ
     split_ifs
     · have hn : Fits E (-(3 ^ N : ℤ)) := by unfold Fits at *; rwa [Int.natAbs_neg]
-      exact prim.detB_prim2 hE hfa hn (prim.add a (-(3 ^ N)))
+      exact prim.detB_prim2 hE hfa hn (prim.addSq a (-(3 ^ N)))
     · exact (detB_pure a).mono (Nat.zero_le _) (Nat.zero_le _)
   · have h0 := hl a ha
     unfold balZ Fits at *
@@ -269,6 +269,17 @@ theorem detB_prim2_mul_of_natAbs_le {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA :
     (ha : a.natAbs ≤ A) (hb : b.natAbs ≤ A) :
     DetB (prim.mul a b).run (a * b) (prim.C * E ^ 2) (prim.C * E) :=
   prim.detB_prim2_mul hE (fits_of_le hA ha) (fits_of_le hA hb)
+
+/-- **`subC` on operands with `|a|, |b| ≤ A < 2^E`**: the §2.1 charge `prim.C * E ^ 2`,
+`prim.C * E`. The field `add` is charged the linear `prim.C * max (ilg a) (ilg b)`, so this is
+`detB_prim2_of_natAbs_le` applied to `prim.addSq` (`addCost_le_sq`); it is stated for
+`prim.subC a b`, the computation the steps actually run, so that composing it needs no
+unfolding. -/
+theorem detB_prim2_subC_of_natAbs_le {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA : A < 2 ^ E)
+    (ha : a.natAbs ≤ A) (hb : b.natAbs ≤ A) :
+    DetB (prim.subC a b) (a - b) (prim.C * E ^ 2) (prim.C * E) :=
+  (prim.detB_prim2_of_natAbs_le hE hA ha (by rwa [Int.natAbs_neg] : (-b).natAbs ≤ A)
+    (prim.addSq a (-b))).of_out (prim.out_subC a b)
 
 /-- **Product over `ℤ`** of lists of `≤ L` entries of absolute value `≤ A`, with
 `L A² < 2^E`: `|a|` passes of `≤ 3L` calls. -/
@@ -314,7 +325,7 @@ theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L
             have hv' := hr0 v hv
             have hs := Int.natAbs_add_le u v
             refine ⟨prim.detB_prim2_of_natAbs_le hE hAE (by nlinarith) (by nlinarith)
-                (prim.add u v),
+                (prim.addSq u v),
               fits_of_le hAE (by nlinarith)⟩)
           ⟨by simp; omega, by simp; omega⟩
         have hbits := bits_list_fits (E := E) (l := b.map (x * ·)) fun u hu =>
@@ -340,10 +351,8 @@ theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L
 theorem detB_subMulC {t s c : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA : A < 2 ^ E) (ht : t.natAbs ≤ A)
     (hs : s.natAbs ≤ A) (hc : c.natAbs ≤ A) (htc : (t * c).natAbs ≤ A) :
     DetB (prim.subMulC t s c) (s - t * c) (2 * (prim.C * E ^ 2)) (2 * (E + 1) + prim.C * E) := by
-  have hn : (-(t * c)).natAbs ≤ A := by rwa [Int.natAbs_neg]
   have h2 : DetB (prim.subC s (t * c)) (s - t * c) (prim.C * E ^ 2) (prim.C * E) :=
-    (prim.detB_prim2_of_natAbs_le hE hA hs hn (prim.add s (-(t * c)))).of_out (prim.out_subC s
-        (t * c))
+    prim.detB_prim2_subC_of_natAbs_le hE hA hs htc
   refine ((prim.detB_prim2_mul_of_natAbs_le hE hA ht hc).bind h2).mono (by omega) ?_
   have := bits_le_of_fits (fits_of_le hA htc)
   exact max_le (by omega) (by omega)

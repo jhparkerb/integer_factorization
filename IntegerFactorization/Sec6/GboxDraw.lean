@@ -398,7 +398,8 @@ end Params
 Definition 6.1 Step 1 (PDF p. 45): "Draw `(g₀, g₁) ∼ Unif(G_box)` (Lemma 4.3; capped at
 `⌈10³(L̂₁+1)²⌉` proposals)"; the proof of Theorem 1.1 (PDF p. 48): "Step 1 uses `(ln N)^{O(1)}` bit
 operations". For the `G_box` draw: each proposal is two capped uniform draws on `{0, …, G}`
-(§2.1: expected `O(log₂(K+1))`), two additions and the test (§2.1 `O(n²)`), operands `≤ N²`
+(§2.1: expected `O(log₂(K+1))`), two additions and the test (each charged `≤ C n²`, the
+additions through `DetPrimitives.addSq`), operands `≤ N²`
 (`2G + 1 ≤ √N`, `Params.two_G_le`), so expected `≤ 10 C (lg N)²` (`expTime_gboxProp_le`); at most
 `T_G ≤ 10⁴ (lg N)²` proposals (`TGbox_le`, `Comp.expTime_capLoop_le`): `expTime_gboxDraw_le`. -/
 
@@ -481,8 +482,8 @@ theorem time_gboxPair_le {u₀ u₁ : ℕ} (h₀ : u₀ ≤ P.G) (h₁ : u₁ �
   have hc := time_gboxCheck_le prim P (g₀ := ((P.G : ℤ) + u₀).toNat)
     (g₁ := ((P.G : ℤ) + u₁).toNat) (by omega) (by omega) hN
   unfold gboxPair
-  refine (time_run_bind_le (prim.add _ _) (fun ω₁ =>
-    time_run_bind_le (prim.add _ _) (fun ω₂ => hc ω₂) ω₁) ω).trans ?_
+  refine (time_run_bind_le (prim.addSq _ _) (fun ω₁ =>
+    time_run_bind_le (prim.addSq _ _) (fun ω₂ => hc ω₂) ω₁) ω).trans ?_
   norm_cast
   omega
 
@@ -565,7 +566,8 @@ theorem expTime_gboxDraw_le (hP : P.Spec) (hL : LargeN P.N) :
     omega
   unfold gboxDraw
   have hA : (prim.add P.G 1).run.expTime ≤ ((prim.C * lg P.N ^ 2 : ℕ) : ℝ≥0∞) :=
-    (Comp.expTime_le_of_time_le fun ω => (DetCost.time_run _ ω)).trans (by exact_mod_cast ha)
+    (Comp.expTime_le_of_time_le fun ω =>
+      (DetCost.time_run (prim.addSq (P.G : ℤ) 1) ω)).trans (by exact_mod_cast ha)
   have hB : ∀ x : ℤ, x = (P.G : ℤ) + 1 →
       (Comp.capLoop P.TGbox (gboxProp prim P x.toNat)).expTime ≤
         ((P.TGbox * (10 * (prim.C * lg P.N ^ 2)) : ℕ) : ℝ≥0∞) := by

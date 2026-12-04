@@ -20,8 +20,11 @@ Below, `M = max (ilg a) (ilg b) ≥ 1`. For each field: the stated bound (time; 
 paper's page, the standard reference, the bound on the result's bits that `fits` needs, and the
 `C` the `fits` proof uses. No stated bound is below the standard one cited.
 
-* `add`: `C M²`; `C M` (§2.1, PDF p. 7). V. Shoup, *A Computational Introduction to Number
-  Theory and Algebra*, 2nd ed., Thm 3.3(i): `O(len a + len b)`. Bits `≤ M + 2`; `C ≥ 3`.
+* `add`: `C M`; `C M` (§2.1, PDF p. 7, whose blanket `O(n²)` is an upper bound, read at the
+  standard linear cost of the reference it cites for these primitives: V. Shoup, *A Computational
+  Introduction to Number Theory and Algebra*, 2nd ed., Thm 3.3(i), `O(len a + len b)`). The time
+  is at most the quadratic `C M²` (`addCost_le_sq`; `DetPrimitives.addSq` is the field loosened to
+  it). Bits `≤ M + 2`; `C ≥ 3` (only the space, unchanged, enters `fits`).
 * `mul`: `C · ilg a · ilg b`; `C M` (§2.1, PDF p. 7, read for operands of unequal length:
   Shoup, Thm 3.3(ii), `O(len a · len b)`, which is §2.1's `O(n²)` when both operands have `n`
   bits). The time is at most the balanced `C M²` (`mulCost_le_sq`; `DetPrimitives.mulSq` is the
@@ -107,9 +110,10 @@ theorem natAbs_mul_size_le (a b : ℤ) :
         Nat.mul_lt_mul'' ha hb
     _ ≤ _ := Nat.mul_le_mul h1 h2
 
-/-- Addition, charged its stated bounds (`C ≥ 3`). -/
+/-- Addition, charged its stated bounds (`C ≥ 3`): the linear schoolbook time
+`C * max (ilg a) (ilg b)`, the same space as before. -/
 def add (C : ℕ) (hC : 3 ≤ C) (a b : ℤ) :
-    DetCost (a + b) (C * max (ilg a) (ilg b) ^ 2) (C * max (ilg a) (ilg b)) :=
+    DetCost (a + b) (C * max (ilg a) (ilg b)) (C * max (ilg a) (ilg b)) :=
   DetCost.full _ _ _ (by
     show (a + b).natAbs.size + 1 ≤ _
     have := natAbs_add_size_le a b

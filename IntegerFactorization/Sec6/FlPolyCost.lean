@@ -256,7 +256,7 @@ theorem bnd_addModC {x y : ℤ} (hx : Ent p x) (hy : Ent p y) :
     unfold Ent at hx hy
     have : (x + y).natAbs ≤ 2 * p := by omega
     nlinarith
-  obtain ⟨h1, hb⟩ := prim.bnd_prim (prim.add x y)
+  obtain ⟨h1, hb⟩ := prim.bnd_prim (prim.addSq x y)
     (prim.ilg_le_kap p (natAbs_sq_of p hx.natAbs_le))
     (prim.ilg_le_kap p (natAbs_sq_of p hy.natAbs_le))
   refine (h1.bind fun z hz => ⟨by subst hz; exact hb,

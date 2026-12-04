@@ -695,7 +695,7 @@ theorem ebnd_chPrime (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (ℓ :
       (by rw [hE6]) (by rw [hS6]) fun _ h => h
     obtain ⟨rfl, -⟩ := hg
     rw [gcd_powmod_eq]
-    have hsc := prim.bnd_primM (prim.add ℓ (-1)) hml hm1
+    have hsc := prim.bnd_primM (prim.addSq ℓ (-1)) hml hm1
     refine (step (E' := E8) (S' := S8) (b := prim.C * Λ) hsc.1 (DetCost.meas_run _)
       (fun _ => by meas_tac)
       fun l1 hl1 => ⟨by rw [hl1]; exact hsc.2, ?_⟩).mono (by rw [hE7]) (by rw [hS7])
@@ -746,7 +746,7 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
     rw [ilg_natCast]; exact (lg_mono (by omega)).trans hΛx
   have hv : ilg (v : ℤ) ≤ Λ := by
     rw [ilg_natCast]; exact (lg_mono (by omega)).trans hΛx
-  have hadd := prim.bnd_primM (prim.add ((P.xch / 2 + 1 : ℕ) : ℤ) v) hx2 hv
+  have hadd := prim.bnd_primM (prim.addSq ((P.xch / 2 + 1 : ℕ) : ℤ) v) hx2 hv
   -- measurability of the steps after the addition
   have hm : ∀ lz : ℤ, (if h2 : 2 ≤ lz.toNat then (prim.aks lz.toNat h2).runSpec >>=ᶜ fun b =>
       (if hb : b.1 = true then

@@ -564,7 +564,7 @@ theorem time_nsqC_le {w : ℤ × ℤ} {B : ℕ} (h : nsq w ≤ (B : ℤ) ^ 2) (�
       (fun ω => (prim.mulSq w.2 w.2).time_run ω) (fun _ b hb ω'' => ?_) ω').trans ?_
     · rw [DetCost.out_run, Option.some.injEq] at hb
       subst hb
-      exact ((prim.add _ _).time_run ω'').trans (by exact_mod_cast t3)
+      exact ((prim.addSq _ _).time_run ω'').trans (by exact_mod_cast t3)
     · exact_mod_cast (by omega : prim.C * max (ilg w.2) (ilg w.2) ^ 2 + 4 * (prim.C * lg B ^ 2) ≤
         5 * (prim.C * lg B ^ 2))
   · exact_mod_cast (by omega : prim.C * max (ilg w.1) (ilg w.1) ^ 2 + 5 * (prim.C * lg B ^ 2) ≤
@@ -635,7 +635,7 @@ theorem detB_subC_cube {a b : ℤ} {B : ℕ} (ha : a.natAbs ≤ 8 * B ^ 3)
     (hb : b.natAbs ≤ 8 * B ^ 3) :
     Comp.DetB (prim.subC a b) (a - b) (16 * (prim.C * lg B ^ 2)) (4 * (prim.C * lg B)) := by
   unfold subC
-  exact (prim.detB_prim_cube ha (by rwa [Int.natAbs_neg]) (prim.add a (-b))).of_out
+  exact (prim.detB_prim_cube ha (by rwa [Int.natAbs_neg]) (prim.addSq a (-b))).of_out
     (prim.out_subC a b)
 
 /-- Division with remainder (`divC`) on operands below `8B³` (the zero test is free). -/
@@ -669,7 +669,7 @@ theorem detB_ipC {v w : ℤ × ℤ} {B : ℕ} (hv : v.1.natAbs ≤ B ∧ v.2.nat
     (t₂ := 32 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + (4 * lg B + 1))
     ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq v.2 w.2)).bind_le
       (t₂ := 16 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B))
-      (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.add (v.1 * w.1) (v.2 * w.2)))
+      (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.addSq (v.1 * w.1) (v.2 * w.2)))
       (by omega) (by omega)) (by omega) (by omega)
 
 /-- The squared norm (`nsqC`) of a vector of norm `≤ B`: time `≤ 6C (lg B)²`, space
@@ -701,7 +701,7 @@ theorem detB_roundDivC {p q : ℤ} {B : ℕ} (hB : 1 ≤ B) (hp : p.natAbs ≤ 2
   unfold roundDivC
   exact (prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq 2 p)).bind_le
     (t₂ := 48 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 4 * (4 * lg B + 1))
-    ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.add (2 * p) q)).bind_le
+    ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.addSq (2 * p) q)).bind_le
       (t₂ := 32 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 3 * (4 * lg B + 1))
       ((prim.detB_prim_cube (B := B) (by omega) (by omega) (prim.mulSq 2 q)).bind_le
         (t₂ := 16 * (prim.C * lg B ^ 2)) (s₂ := 4 * (prim.C * lg B) + 2 * (4 * lg B + 1))

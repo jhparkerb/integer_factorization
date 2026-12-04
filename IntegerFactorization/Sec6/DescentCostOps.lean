@@ -53,7 +53,7 @@ theorem UnitOK.bits_pair {prim : Primitives} (h : prim.UnitOK B V) {a b : ℤ}
 
 theorem cst_add (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)
     (hb : b.natAbs < 2 ^ B) : (prim.add a b).run.Cst V S₂ T 1 0 1 (· = a + b) :=
-  DetCost.cst _ (h.cost ha hb).1 (h.cost ha hb).2
+  DetCost.cst (prim.addSq a b) (h.cost ha hb).1 (h.cost ha hb).2
 
 theorem cst_mul (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)
     (hb : b.natAbs < 2 ^ B) : (prim.mul a b).run.Cst V S₂ T 1 0 1 (· = a * b) :=
@@ -62,7 +62,7 @@ theorem cst_mul (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)
 theorem cst_subC (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)
     (hb : b.natAbs < 2 ^ B) : (prim.subC a b).Cst V S₂ T 1 0 1 (· = a - b) := by
   have hb' : (-b).natAbs < 2 ^ B := by rwa [Int.natAbs_neg]
-  exact (DetCost.cst (prim.add a (-b)) (h.cost ha hb').1 (h.cost ha hb').2).weaken
+  exact (DetCost.cst (prim.addSq a (-b)) (h.cost ha hb').1 (h.cost ha hb').2).weaken
     fun x hx => by rw [hx, sub_eq_add_neg]
 
 theorem cst_xgcd (h : prim.UnitOK B V) {a b : ℤ} (ha : a.natAbs < 2 ^ B)

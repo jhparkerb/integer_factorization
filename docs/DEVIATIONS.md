@@ -210,3 +210,28 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   charge the parenthetical would have been needed (`d B² log B ≤ d³B²` eventually), which is why
   the `mul` docstring's earlier "its parenthetical `O(n log n)` [8] is not needed" was wrong
   before this change.
+- **(u) `add` is charged the linear schoolbook bound (a stronger hypothesis, no weakening).**
+  §2.1 (PDF p. 7) states one blanket `O(n²)` bit operations for addition, multiplication, division
+  with remainder and gcd "on `n`-bit integers". For addition that is an **upper** bound well above
+  the standard cost of the reference the development cites for these primitives: one pass over the
+  two operands with a carry, `O(len a + len b)` (Shoup, *A Computational Introduction to Number
+  Theory and Algebra*, 2nd ed., Thm 3.3(i), the reference already cited for `add` in
+  `docs/costs.md` and `Model/PrimitivesWitness.lean`). `DetPrimitives.add a b` is charged time
+  `C · max (ilg a) (ilg b)`; the space is unchanged, and so is the charge of `subC a b`
+  (`= add a (−b)`). The charge is at most the quadratic one (`addCost_le_sq`:
+  `C · max (ilg a) (ilg b) ≤ C · max (ilg a) (ilg b) ^ 2`), so `Primitives` is a stronger
+  hypothesis than before and no bound of any lemma or of `Theorem_1_1` changed: the steps whose
+  surrounding bound is quadratic are charged through `DetPrimitives.addSq`, the field loosened to
+  the quadratic bound. It is needed because the paper's own count of `Γ̃(X)` leaves the additions
+  unpriced: the proof of Lemma 5.2 (p. 44) computes `Γ̃(X)` sequentially in `ℤ[X]/(f̃_ι)` and
+  prices only the multiplications of each linear-factor update, "taking total time `O(d³B²_bit)`";
+  each update also performs `O(d)` additions and subtractions of two `O(B_bit)`-bit coefficients,
+  free in that accounting because they are linear. Charged `C · max (ilg a) (ilg b) ^ 2` those
+  additions alone cost `Θ(m · d · C · B²_bit)` with `m = M_fac`, above the stated `O(d³B²_bit)`
+  whenever `m ≫ d²` (in `Factor`, `m ≈ R_tot = L_N(1/3, ~18)`) — the same failure that (t)
+  removed from the products of the same count, and `m · s ≤ B_bit` cannot absorb it, the
+  quadratic charge being quadratic in the operand size rather than linear in a short operand.
+  `divmod` and `xgcd` keep §2.1's quadratic charge: no count this development reproduces needs
+  either of them tighter, and the quotient of `divmod` and the cofactors of `xgcd` are not
+  computable in linear time, so the quadratic charge is the standard one there (Shoup,
+  Thm 3.3(iii) and Thm 4.4, the references cited for them).

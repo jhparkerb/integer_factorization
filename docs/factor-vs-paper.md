@@ -176,6 +176,7 @@ column.
 | D(r) | N1.4 |
 | D(s) | S0.1, I8 |
 | D(t) | none: it is the time charged to the hypothesis field `DetPrimitives.mul`, which every §2.1 arithmetic step of `Factor` reads (`Factor` takes `Primitives` as a hypothesis). The unbalanced charge is at most the balanced one (`mulCost_le_sq`), so it is a stronger hypothesis: no row's value, tag or cost changes, and the steps that need only the balanced bound are charged through `DetPrimitives.mulSq`. |
+| D(u) | none: it is the time charged to the hypothesis field `DetPrimitives.add`, which every §2.1 addition and subtraction step of `Factor` reads (`Factor` takes `Primitives` as a hypothesis). The linear charge is at most the quadratic one (`addCost_le_sq`), so it is a stronger hypothesis: no row's value, tag or cost changes, and the steps whose surrounding bound is quadratic are charged through `DetPrimitives.addSq`. |
 
 ## 5. Findings and where they went
 

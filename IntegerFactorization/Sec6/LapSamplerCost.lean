@@ -255,7 +255,7 @@ theorem cost_le {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (hb
 
 theorem detB_add {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
     DetB (prim.add a b).run (a + b) (prim.C * E ^ 2) (prim.C * E) :=
-  (prim.add a b).detB.mono (prim.cost_le hE ha hb).1 (prim.cost_le hE ha hb).2
+  (prim.addSq a b).detB.mono (prim.cost_le hE ha hb).1 (prim.cost_le hE ha hb).2
 
 theorem detB_mul {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ E) (hb : b.natAbs < 2 ^ E) :
     DetB (prim.mul a b).run (a * b) (prim.C * E ^ 2) (prim.C * E) :=

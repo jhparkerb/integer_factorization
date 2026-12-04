@@ -262,7 +262,7 @@ theorem detB_mulMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy :
 theorem detB_addMod3C (n : ℕ) {x y : ℤ} (hE : 1 ≤ E) (hx : Fits E x) (hy : Fits E y)
     (hxy : Fits E (x + y)) (h3 : Fits E (3 ^ n)) :
     Comp.DetB (prim.addMod3C (3 ^ n) x y) (addV n x y) (prim.zU E) (prim.zW E) := by
-  refine ((prim.detB_prim2 hE hx hy (prim.add x y)).bind
+  refine ((prim.detB_prim2 hE hx hy (prim.addSq x y)).bind
     (prim.detB_mod3C n hE hxy h3)).mono ?_ ?_
   · unfold zU; nlinarith
   · have := bits_le_of_fits hxy
@@ -275,7 +275,7 @@ theorem detB_subMulMod3C (n : ℕ) {t s c : ℤ} (hE : 1 ≤ E) (ht : Fits E t) 
     Comp.DetB (prim.subMulMod3C (3 ^ n) t s c) (subMulV n t s c) (prim.zU E) (prim.zW E) := by
   have hn : Fits E (-(t * c)) := by unfold Fits at *; rwa [Int.natAbs_neg]
   have hsub : Comp.DetB (prim.subC s (t * c)) (s - t * c) (prim.C * E ^ 2) (prim.C * E) := by
-    exact prim.detB_prim2 hE hs hn (prim.add s (-(t * c)))
+    exact prim.detB_prim2 hE hs hn (prim.addSq s (-(t * c)))
   refine ((prim.detB_prim2_mul hE ht hc).bind
     (hsub.bind (prim.detB_mod3C n hE hd h3))).mono ?_ ?_
   · unfold zU; nlinarith
