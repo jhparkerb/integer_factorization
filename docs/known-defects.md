@@ -169,8 +169,8 @@ Fixed so far:
   (a dyadic in lowest terms, which the `num`/`den` of `lnDy`'s and `expDy`'s argument need) and
   `expCeilC` / `expFloorC` (`⌈expDy P t⌉`, `⌊expDy P t⌋` for `t ≥ 0`). `rootFloorC` is the paper's
   binary search on `k`-th powers (PDF pp. 12–13), `L` passes of one `divmod`, one `add` and `k`
-  `mul`, in place of `FixedPoint.rootFloor`'s `Nat.findGreatest`. Nothing consumes them yet: the
-  four charges below are what would consume them.
+  `mul`, in place of `FixedPoint.rootFloor`'s `Nat.findGreatest`. `Primitives.paramBCore`
+  (Sec6/ParamBComp.lean) composes them into `B(N₂)`; nothing consumes `paramBCore` yet.
 - `E_q` and `T_try` are no longer record fields that may hold any function in their windows:
   `Params.Efun` and `Params.Tfun` are derived from `P_log`, `L̂₁`, `Λ̂_{1/3}` by `eqEighth` and
   `ttryVal` (Params/Values.lean), and `Spec.E_win`, `Spec.Ttry_win` are theorems.
@@ -180,15 +180,25 @@ computable functions on integers and rationals, and the scalar routines they are
 computations from the §2.1 primitives (above). What remains for each charge is to compose those
 routines into the charged value, prove its cost, and remove the field. Per field:
 
-- `smoothnessBound` (`B = B(N₂)`, Sec6/FactorC.lean). A ten-step chain of the routines above:
-  `lnDyC` at `P₀` for `ln N₂`, `reduce2C` for its `num`/`den`, `lnDyC` again for `ln ln N₂`,
-  two `mul` and `rootDyC` with `k = 3` for `Λ̂_{1/3}`, `roundDyC` at `30` for `L̂₂`, the integer
-  ceiling `⌈60 L̂₂² + 40⌉` for `P_log`, one `mul` and `reduce2C` for `t = 18Λ̂_{1/3}`, the
-  ceiling `⌈2t⌉` for `m`, and `expCeilC`. The bridge lemmas for every one of those identities are
-  proved (`lnDy_eq_num`, `num_den_of_strip`, `strip2_eq_div`, `rootDy_eq_num`, `roundDy_eq_div`,
-  `plog_eq_num`, `expM_eq_num`, `expCeil_eq_num`); what is left is the `LnFixBound`,
-  `AtanhBound` and `ExpBound` instances for the actual operands and the arithmetic that bounds
-  them, for which `lnFix_le` and `lnDyNum_le` are the base case.
+- `smoothnessBound` (`B = B(N₂)`, Sec6/FactorC.lean). The ten-step chain of the routines above
+  is built and costed. `Primitives.paramBCore` (Sec6/ParamBComp.lean) is `lnDyC` at `P₀` for
+  `ln N₂`, `reduce2C` for its `num`/`den`, `lnDyC` again for `ln ln N₂`, `roundDyC` at `30` for
+  `L̂₂`, the integer ceiling `⌈60 L̂₂² + 40⌉` for `P_log`, two `mul` and `rootDyC` with `k = 3`
+  for `Λ̂_{1/3}`, one `mul` and `reduce2C` for `t = 18Λ̂_{1/3}`, the ceiling `⌈2t⌉` for `m`, and
+  `expCeilC`; `Primitives.detB_paramBCore` proves it returns `(Params.ofN N₂).B` in time
+  `2^64 (C E⁸)` and space `2^32 ((C+1) E³)` whenever `Nalg < N₂ < 2^E` (`ParamB.BOK`), and
+  `Primitives.ok_paramBCore` that it returns on every coin sequence. The identities go through
+  the bridge lemmas (`lnDy_eq_num`, `num_den_of_strip`, `strip2_eq_div`, `rootDy_eq_num`,
+  `roundDy_eq_div`, `plog_eq_num`, `expM_eq_num`, `expCeil_eq_num`), collected in
+  `ParamB.BVal_eq`; the operands are bounded by `2 ^ ParamB.BE E`, `ParamB.BE E = 2^22 E³`,
+  which is what the `LnFixBound`, `AtanhBound` and `ExpBound` instances `ParamB.lnFixBound_one`,
+  `ParamB.lnFixBound_two` and `ParamB.expBound` are proved at. What is left is at the call site:
+  rewire `Primitives.paramBC` to `paramBCore`, restate with the honest exponent the four
+  statements that carry the field's `C E^C` shape literally
+  (`Primitives.findDivC_expTime_le`, `Primitives.fdS`, `Primitives.aS` and the real constant of
+  `factorC_expTime_le_singleSplitC` in Sec6/FactorCostC.lean), give the fixed-point
+  library the `glue_allow` entries it needs once it is reachable from `Factor`, and remove the
+  field.
 - `eqTtry` (`E_q`, `T_try`). Needs `sqrtDy` (`Nat.sqrt`) and the scaled roundings
   `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0`, which the routines above do not yet
   cover. `Params.Tfun` also takes the real `κ`, mapped to a rational by the two-case

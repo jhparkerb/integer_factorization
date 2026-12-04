@@ -97,6 +97,21 @@ theorem bits_four_le {a b c e : ℤ} {E : ℕ} (ha : a.natAbs < 2 ^ E) (hb : b.n
   show Sized.bits a + (Sized.bits b + (Sized.bits c + Sized.bits e)) ≤ _
   omega
 
+theorem ok_expPass (c d : ℤ) (u : Unit) (s : ℤ × ℤ × ℤ × ℤ) : (prim.expPass c d u s).Ok := by
+  rw [expPass]
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_pure _
+
+theorem ok_expSumC (W : ℕ) (c d : ℤ) (n : ℕ) : (prim.expSumC W c d n).Ok := by
+  rw [expSumC]
+  refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind ?_ fun _ => Comp.ok_pure _
+  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_expPass _ _ x s).1) _ _,
+    Comp.returns_iterate _ (fun x s => (prim.ok_expPass _ _ x s).2) _ _⟩
+
 /-- The operands of `expSumC` stay below `2^E`. -/
 structure ExpBound (W c d n E : ℕ) : Prop where
   hd : 1 ≤ d
@@ -265,6 +280,24 @@ noncomputable def atanhSumC (W : ℕ) (a b : ℤ) (n : ℕ) : Comp ℤ :=
   (prim.mul a a).run >>=ᶜ fun a2 => (prim.mul b b).run >>=ᶜ fun b2 =>
   Comp.iterate (prim.atanhPass a2 b2) (List.replicate n ()) (pa, b, 0, 1) >>=ᶜ fun s =>
   Comp.pure s.2.2.1
+
+theorem ok_atanhPass (a2 b2 : ℤ) (u : Unit) (s : ℤ × ℤ × ℤ × ℤ) :
+    (prim.atanhPass a2 b2 u s).Ok := by
+  rw [atanhPass]
+  refine Comp.ok_bind (DetCost.ok_run _) fun den => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem ok_atanhSumC (W : ℕ) (a b : ℤ) (n : ℕ) : (prim.atanhSumC W a b n).Ok := by
+  rw [atanhSumC]
+  refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind ?_ fun _ => Comp.ok_pure _
+  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_atanhPass _ _ x s).1) _ _,
+    Comp.returns_iterate _ (fun x s => (prim.ok_atanhPass _ _ x s).2) _ _⟩
 
 /-- The operands of `atanhSumC` stay below `2^E`. -/
 structure AtanhBound (W a b n E : ℕ) : Prop where

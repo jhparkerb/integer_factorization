@@ -544,6 +544,19 @@ noncomputable def log2FloorC (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : Comp (ℤ ×
   Comp.iterate prim.l2Pass (List.replicate L ()) (qr.1, 0, 1) >>=ᶜ fun s =>
   Comp.pure s.2
 
+theorem ok_l2Pass (u : Unit) (s : ℤ × ℤ × ℤ) : (prim.l2Pass u s).Ok := by
+  rw [l2Pass]
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem ok_log2FloorC (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : (prim.log2FloorC u v hv L).Ok := by
+  rw [log2FloorC]
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind ?_ fun _ => Comp.ok_pure _
+  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_l2Pass x s).1) _ _,
+    Comp.returns_iterate _ (fun x s => (prim.ok_l2Pass x s).2) _ _⟩
+
 /-- One pass of the halving loop: `divmod` by `2`, `add` on the counter, `mul` by `2` on the
 power. -/
 theorem detB_l2Pass {q L E : ℕ} (hq : q < 2 ^ L) (hLE : L + 2 ≤ E) {j : ℕ} {s : ℤ × ℤ × ℤ}
@@ -686,6 +699,14 @@ noncomputable def roundDyC (P W : ℕ) (R : ℤ) : Comp ℤ :=
   (prim.divmod Rh D hD).run >>=ᶜ fun qr =>
   Comp.pure qr.1
 
+theorem ok_roundDyC (P W : ℕ) (R : ℤ) : (prim.roundDyC P W R).Ok := by
+  rw [roundDyC]
+  refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun D => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
 /-- **`roundDyC`**: value `⌊(R + 2^{W−P−1})/2^{W−P}⌋`, time `(2 + 2W) C E²`,
 space `6(E + 1) + C E`. -/
 theorem detB_roundDyC {P W E : ℕ} {R : ℤ} (hW : W + 2 ≤ E) (hR : R.natAbs < 2 ^ E)
@@ -744,6 +765,14 @@ structure LnFixBound (W u v E : ℕ) : Prop where
 /-- `lnFix W u v` itself stays below `2^E`. -/
 theorem LnFixBound.lnFix_lt {W u v E : ℕ} (h : LnFixBound W u v E) : lnFix W u v < 2 ^ E :=
   lt_of_le_of_lt (lnFix_le h.hv h.hvu) h.sum
+
+theorem ok_lnFixC (W : ℕ) (u v m p : ℤ) : (prim.lnFixC W u v m p).Ok := by
+  rw [lnFixC]
+  exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_subC _ _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_atanhSumC _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_atanhSumC _ _ _ _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    DetCost.ok_run _
 
 /-- **`lnFixC`**: value `lnFix W u v`, time `(14W + 13) C E²`, space `20(E + 1) + C E`. -/
 theorem detB_lnFixC {W u v E : ℕ} (h : LnFixBound W u v E) :
@@ -872,6 +901,11 @@ noncomputable def lnDyC (P : ℕ) (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : Comp �
   prim.lnFixC (2 * P + mp.1.toNat + 10) u v mp.1 mp.2 >>=ᶜ fun R =>
   prim.roundDyC P (2 * P + mp.1.toNat + 10) R
 
+theorem ok_lnDyC (P : ℕ) (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : (prim.lnDyC P u v hv L).Ok := by
+  rw [lnDyC]
+  exact Comp.ok_bind (prim.ok_log2FloorC _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_lnFixC _ _ _ _ _) fun _ => prim.ok_roundDyC _ _ _
+
 /-- **`lnDyC`**: value `lnDyNum P u v`, time `(3L + 16·lnPrec P u v + 16) C E²`,
 space `23(E + 1) + C E`. -/
 theorem detB_lnDyC {P U V : ℕ} (hV : ((V : ℕ) : ℤ) ≠ 0) {L E : ℕ} (hv1 : 1 ≤ V)
@@ -969,6 +1003,17 @@ noncomputable def rootFloorC (k : ℕ) (A : ℤ) (L : ℕ) : Comp ℤ :=
   prim.pow2C L >>=ᶜ fun b =>
   Comp.iterate (prim.rfPass k A) (List.replicate L ()) (0, b) >>=ᶜ fun s =>
   Comp.pure s.1
+
+theorem ok_rfPass (k : ℕ) (A : ℤ) (u : Unit) (s : ℤ × ℤ) : (prim.rfPass k A u s).Ok := by
+  rw [rfPass]
+  exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ => Comp.ok_pure _
+
+theorem ok_rootFloorC (k : ℕ) (A : ℤ) (L : ℕ) : (prim.rootFloorC k A L).Ok := by
+  rw [rootFloorC]
+  refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind ?_ fun _ => Comp.ok_pure _
+  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_rfPass _ _ x s).1) _ _,
+    Comp.returns_iterate _ (fun x s => (prim.ok_rfPass _ _ x s).2) _ _⟩
 
 /-- One pass of the binary search: `divmod` (halve the step), `add`, and `k` `mul`. -/
 theorem detB_rfPass {k : ℕ} (hk : 1 ≤ k) {A : ℤ} {L E : ℕ} (hAL : A < 2 ^ (L * k))
@@ -1085,6 +1130,13 @@ noncomputable def rootDyC (k : ℕ) (num : ℤ) (s L : ℕ) : Comp ℤ :=
   (prim.divmod num D hD).run >>=ᶜ fun qr =>
   prim.rootFloorC k qr.1 L
 
+theorem ok_rootDyC (k : ℕ) (num : ℤ) (s L : ℕ) : (prim.rootDyC k num s L).Ok := by
+  rw [rootDyC]
+  refine Comp.ok_bind (prim.ok_pow2C _) fun D => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => prim.ok_rootFloorC _ _ _
+
 /-- **`rootDyC`**: value `⌊⌊num/2^{s−30k}⌋^{1/k}⌋`, time `(s + L(3 + k) + 1) C E²`,
 space `11(E + 1) + C E`. -/
 theorem detB_rootDyC {k : ℕ} (hk : 1 ≤ k) {num : ℤ} (hnum : 0 ≤ num) {s L E : ℕ}
@@ -1124,6 +1176,20 @@ noncomputable def r2Pass (_ : Unit) (s : ℤ × ℤ) : Comp (ℤ × ℤ) :=
 rational off the result. -/
 noncomputable def reduce2C (R : ℤ) (P : ℕ) : Comp (ℤ × ℤ) :=
   Comp.iterate prim.r2Pass (List.replicate P ()) (R, (P : ℤ))
+
+theorem ok_r2Pass (u : Unit) (s : ℤ × ℤ) : (prim.r2Pass u s).Ok := by
+  rw [r2Pass]
+  split
+  · exact Comp.ok_pure _
+  · refine Comp.ok_bind (DetCost.ok_run _) fun qr => ?_
+    split
+    · exact Comp.ok_bind (prim.ok_subC _ _) fun _ => Comp.ok_pure _
+    · exact Comp.ok_pure _
+
+theorem ok_reduce2C (R : ℤ) (P : ℕ) : (prim.reduce2C R P).Ok := by
+  rw [reduce2C]
+  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_r2Pass x s).1) _ _,
+    Comp.returns_iterate _ (fun x s => (prim.ok_r2Pass x s).2) _ _⟩
 
 /-- One pass of the reduction: `divmod` by `2` and, when the remainder is zero, `add` on the
 counter. -/
@@ -1196,6 +1262,14 @@ noncomputable def expCeilC (W : ℕ) (c d : ℤ) (n : ℕ) : Comp ℤ :=
   if hD : D = 0 then Comp.pure 0 else
   (prim.divmod (-S) D hD).run >>=ᶜ fun qr =>
   Comp.pure (-qr.1)
+
+theorem ok_expCeilC (W : ℕ) (c d : ℤ) (n : ℕ) : (prim.expCeilC W c d n).Ok := by
+  rw [expCeilC]
+  refine Comp.ok_bind (prim.ok_expSumC _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun D => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
 
 /-- **`expCeilC`**: value `⌈expSum W c d n / 2^W⌉`, time `(2W + 6n + 1) C E²`,
 space `15(E + 1) + C E`. -/

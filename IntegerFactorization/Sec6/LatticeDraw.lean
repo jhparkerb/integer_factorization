@@ -1080,6 +1080,9 @@ theorem out_pow2C : ∀ (k : ℕ) (ω : ℕ → Bool), (prim.pow2C k).out ω = s
 theorem meas_pow2C : ∀ k : ℕ, (prim.pow2C k).Meas :=
   fun _ => Comp.meas_iterate _ (fun _ _ => DetCost.meas_run _) _ _
 
+theorem ok_pow2C (k : ℕ) : (prim.pow2C k).Ok :=
+  ⟨prim.meas_pow2C k, Comp.returns_iterate _ (fun _ _ => (DetCost.ok_run _).2) _ _⟩
+
 /-- `η_{d+1} := ⌈(d+1) 2^{(d+2)/2} G⌉` (PDF p. 30), computed as `⌈√X⌉`, `X = (d+1)² 2^{d+2} G²`
 (the paper states no cost for it, so its §2.1 arithmetic is charged at §2.1 cost; the
 comparison `X ≤ 1` is not charged). -/
