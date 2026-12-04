@@ -46,6 +46,11 @@ theorem ok_bind {α β : Type} [Sized α] {c : Comp α} {f : α → Comp β} (hc
     (hf : ∀ x, (f x).Ok) : (c >>=ᶜ f).Ok :=
   ⟨meas_bind hc.1 fun x => (hf x).1, returns_bind hc.2 fun x => (hf x).2⟩
 
+/-- An overwrite loop (`Comp.iterate`, `Capped.lean`) whose every pass is `Ok` is `Ok`. -/
+theorem ok_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (h : ∀ x s, (step x s).Ok)
+    (l : List γ) (s : σ) : (iterate step l s).Ok :=
+  ⟨meas_iterate step (fun x s => (h x s).1) l s, returns_iterate step (fun x s => (h x s).2) l s⟩
+
 end Comp
 
 theorem DetCost.ok_run {α : Type} [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) : k.run.Ok :=

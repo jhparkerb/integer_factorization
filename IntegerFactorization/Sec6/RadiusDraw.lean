@@ -572,6 +572,8 @@ theorem meas_powC (a : ℤ) : ∀ k : ℕ, (prim.powC a k).Meas :=
 theorem returns_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Returns :=
   Comp.returns_of_out (prim.out_powC a k)
 
+theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.returns_powC a k⟩
+
 /-- **One pass of the fixed-point power** (`fxPowStep`) by §2.1 primitives (PDF p. 7): the square
 `x²` (`mul`) truncated to the scale `t` (`divmod`, `divC`), and for odd `m` its product with `s`
 (`mul`) truncated (`divmod`); the empty prefix `m = 0` and the parity of `m` are loop control
@@ -633,8 +635,7 @@ theorem out_fxPowC (t s : ℤ) (n : ℕ) (ω : ℕ → Bool) :
   Comp.out_iterate_foldl _ (fun m x => fxPowStep t s m x) (prim.out_fxPowPass t s) _ _ _
 
 theorem ok_fxPowC (t s : ℤ) (n : ℕ) : (prim.fxPowC t s n).Ok :=
-  ⟨Comp.meas_iterate _ (fun m x => (prim.ok_fxPowPass t s m x).1) _ _,
-    Comp.returns_iterate _ (fun m x => (prim.ok_fxPowPass t s m x).2) _ _⟩
+  Comp.ok_iterate (prim.ok_fxPowPass t s) _ _
 
 theorem out_scaledShatC (t s xW : ℤ) (a : ℕ) (ω : ℕ → Bool) :
     (prim.scaledShatC t s xW a).out ω = some (scaledShatFx t s xW a) := by
@@ -993,14 +994,13 @@ theorem out_radiusSearchC (z : ℤ) (u : ℕ) (ω : ℕ → Bool) :
 
 theorem ok_radiusSearchC (z : ℤ) (u : ℕ) : (P.radiusSearchC prim z u).Ok := by
   unfold radiusSearchC
-  exact Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ =>
-    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ =>
+  exact Comp.ok_bind (prim.ok_powC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_powC _ _) fun _ =>
     Comp.ok_bind (DetCost.ok_run _) fun _ =>
-    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ =>
+    Comp.ok_bind (prim.ok_powC _ _) fun _ =>
     Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_fxPowC _ _ _) fun _ =>
     Comp.ok_bind (prim.ok_scaledShatC _ _ _ _) fun _ =>
-    Comp.ok_bind ⟨Comp.meas_iterate _ (fun x st => (P.ok_searchPass prim _ _ _ _ _ _ x st).1) _ _,
-      Comp.returns_iterate _ (fun x st => (P.ok_searchPass prim _ _ _ _ _ _ x st).2) _ _⟩
+    Comp.ok_bind (Comp.ok_iterate (P.ok_searchPass prim _ _ _ _ _ _) _ _)
       fun _ => Comp.ok_pure _
 
 theorem meas_radiusSearchC (z : ℤ) (u : ℕ) : (P.radiusSearchC prim z u).Meas :=

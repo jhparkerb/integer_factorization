@@ -109,8 +109,7 @@ theorem ok_expPass (c d : ℤ) (u : Unit) (s : ℤ × ℤ × ℤ × ℤ) : (prim
 theorem ok_expSumC (W : ℕ) (c d : ℤ) (n : ℕ) : (prim.expSumC W c d n).Ok := by
   rw [expSumC]
   refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind ?_ fun _ => Comp.ok_pure _
-  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_expPass _ _ x s).1) _ _,
-    Comp.returns_iterate _ (fun x s => (prim.ok_expPass _ _ x s).2) _ _⟩
+  exact Comp.ok_iterate (prim.ok_expPass _ _) _ _
 
 /-- The operands of `expSumC` stay below `2^E`. -/
 structure ExpBound (W c d n E : ℕ) : Prop where
@@ -296,8 +295,7 @@ theorem ok_atanhSumC (W : ℕ) (a b : ℤ) (n : ℕ) : (prim.atanhSumC W a b n).
   refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind ?_ fun _ => Comp.ok_pure _
-  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_atanhPass _ _ x s).1) _ _,
-    Comp.returns_iterate _ (fun x s => (prim.ok_atanhPass _ _ x s).2) _ _⟩
+  exact Comp.ok_iterate (prim.ok_atanhPass _ _) _ _
 
 /-- The operands of `atanhSumC` stay below `2^E`. -/
 structure AtanhBound (W a b n E : ℕ) : Prop where

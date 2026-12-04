@@ -170,10 +170,6 @@ loop, the first `FAIL` or `SPLIT`) keeps its final state through the remaining p
 return it unchanged at no cost. Each pass is charged what one step of the loop is charged (the
 loop counter and the reading of the state's tag are not charged: the paper charges neither). -/
 
-theorem ok_iterate {γ σ : Type} [Sized σ] {step : γ → σ → Comp σ} (h : ∀ x s, (step x s).Ok)
-    (l : List γ) (s : σ) : (iterate step l s).Ok :=
-  ⟨meas_iterate step (fun x s => (h x s).1) l s, returns_iterate step (fun x s => (h x s).2) l s⟩
-
 /-- A loop's final state read off at no cost. -/
 theorem ok_bind_pure {α β : Type} [Sized α] {c : Comp α} (hc : c.Ok) (f : α → β) :
     (c >>=ᶜ fun a => Comp.pure (f a)).Ok :=
@@ -342,8 +338,6 @@ end Comp
 namespace Primitives
 
 variable (prim : Primitives)
-
-theorem ok_powC (a : ℤ) (k : ℕ) : (prim.powC a k).Ok := ⟨prim.meas_powC a k, prim.returns_powC a k⟩
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
 (Lemma 2.8, PDF p. 12): a step returning its value `v`, charged a cost

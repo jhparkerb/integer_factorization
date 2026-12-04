@@ -554,8 +554,7 @@ theorem ok_l2Pass (u : Unit) (s : ℤ × ℤ × ℤ) : (prim.l2Pass u s).Ok := b
 theorem ok_log2FloorC (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : (prim.log2FloorC u v hv L).Ok := by
   rw [log2FloorC]
   refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind ?_ fun _ => Comp.ok_pure _
-  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_l2Pass x s).1) _ _,
-    Comp.returns_iterate _ (fun x s => (prim.ok_l2Pass x s).2) _ _⟩
+  exact Comp.ok_iterate prim.ok_l2Pass _ _
 
 /-- One pass of the halving loop: `divmod` by `2`, `add` on the counter, `mul` by `2` on the
 power. -/
@@ -1007,13 +1006,12 @@ noncomputable def rootFloorC (k : ℕ) (A : ℤ) (L : ℕ) : Comp ℤ :=
 theorem ok_rfPass (k : ℕ) (A : ℤ) (u : Unit) (s : ℤ × ℤ) : (prim.rfPass k A u s).Ok := by
   rw [rfPass]
   exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
-    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ => Comp.ok_pure _
+    Comp.ok_bind (prim.ok_powC _ _) fun _ => Comp.ok_pure _
 
 theorem ok_rootFloorC (k : ℕ) (A : ℤ) (L : ℕ) : (prim.rootFloorC k A L).Ok := by
   rw [rootFloorC]
   refine Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind ?_ fun _ => Comp.ok_pure _
-  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_rfPass _ _ x s).1) _ _,
-    Comp.returns_iterate _ (fun x s => (prim.ok_rfPass _ _ x s).2) _ _⟩
+  exact Comp.ok_iterate (prim.ok_rfPass _ _) _ _
 
 /-- One pass of the binary search: `divmod` (halve the step), `add`, and `k` `mul`. -/
 theorem detB_rfPass {k : ℕ} (hk : 1 ≤ k) {A : ℤ} {L E : ℕ} (hAL : A < 2 ^ (L * k))
@@ -1188,8 +1186,7 @@ theorem ok_r2Pass (u : Unit) (s : ℤ × ℤ) : (prim.r2Pass u s).Ok := by
 
 theorem ok_reduce2C (R : ℤ) (P : ℕ) : (prim.reduce2C R P).Ok := by
   rw [reduce2C]
-  exact ⟨Comp.meas_iterate _ (fun x s => (prim.ok_r2Pass x s).1) _ _,
-    Comp.returns_iterate _ (fun x s => (prim.ok_r2Pass x s).2) _ _⟩
+  exact Comp.ok_iterate prim.ok_r2Pass _ _
 
 /-- One pass of the reduction: `divmod` by `2` and, when the remainder is zero, `add` on the
 counter. -/

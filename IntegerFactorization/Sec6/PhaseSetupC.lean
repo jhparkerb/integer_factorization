@@ -475,7 +475,7 @@ theorem ok_gateValC (C : PolyCtx) (c : C.Vec) : (gateValC prim C c).Ok :=
   Comp.ok_bind ⟨C.meas_mNC prim, C.returns_mNC prim⟩ fun _ =>
     Comp.ok_bind (DetCost.ok_run _) fun _ =>
     Comp.ok_bind (ok_fdC prim C c _) fun _ =>
-    Comp.ok_bind ⟨prim.meas_powC _ _, prim.returns_powC _ _⟩ fun _ => DetCost.ok_run _
+    Comp.ok_bind (prim.ok_powC _ _) fun _ => DetCost.ok_run _
 
 /-! ### The value of `gateValC` -/
 
