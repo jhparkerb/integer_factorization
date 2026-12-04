@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Params.Exists
+module
+
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Params.Exists
+
+@[expose] public section
 
 /-!
 # The fixed-point series of Lemma 2.8 as computations (proof of Lemma 2.8, PDF pp. 12–13)

@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.RadiusDraw
-import IntegerFactorization.Sec3.WeightMultinomial
+module
+
+public import IntegerFactorization.Sec6.RadiusDraw
+public import IntegerFactorization.Sec3.WeightMultinomial
+
+@[expose] public section
 
 /-!
 # `w̃_{y₁,u₀}(n)` from the prime factorization of `n`, by §2.1 arithmetic (Lemma 3.5(1))

@@ -1,7 +1,11 @@
-import IntegerFactorization.Prop23
-import IntegerFactorization.Prop25
-import IntegerFactorization.Alg.ClassBound
-import Mathlib.Analysis.SpecialFunctions.Log.Base
+module
+
+public import IntegerFactorization.Prop23
+public import IntegerFactorization.Prop25
+public import IntegerFactorization.Alg.ClassBound
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+
+@[expose] public section
 
 /-!
 # Proposition 2.5 — monogenic length valuations and square-obstruction dimension

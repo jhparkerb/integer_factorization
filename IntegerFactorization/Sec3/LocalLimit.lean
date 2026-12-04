@@ -1,8 +1,12 @@
-import IntegerFactorization.Sec3.Weight
-import IntegerFactorization.Sec3.PrimeChar
-import IntegerFactorization.Sec3.LLTFinal
-import IntegerFactorization.ClassicalInputs
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+module
+
+public import IntegerFactorization.Sec3.Weight
+public import IntegerFactorization.Sec3.PrimeChar
+public import IntegerFactorization.Sec3.LLTFinal
+public import IntegerFactorization.ClassicalInputs
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+
+@[expose] public section
 
 /-!
 # Lemma 3.5(3), local limit bounds (PDF p. 20) — the law `Q` and the window probability

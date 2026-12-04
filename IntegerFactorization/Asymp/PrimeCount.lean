@@ -1,5 +1,9 @@
-import IntegerFactorization.ClassicalInputs
-import IntegerFactorization.Asymp.Numeric
+module
+
+public import IntegerFactorization.ClassicalInputs
+public import IntegerFactorization.Asymp.Numeric
+
+@[expose] public section
 
 /-!
 # Primes in dyadic intervals from the prime number theorem (C1)

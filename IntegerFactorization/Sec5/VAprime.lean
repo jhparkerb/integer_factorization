@@ -1,4 +1,8 @@
-import IntegerFactorization.Alg.Lengths
+module
+
+public import IntegerFactorization.Alg.Lengths
+
+@[expose] public section
 
 /-!
 # The enlarged obstruction group `V′_A` (L5.1(2), PDF pp. 41–42)

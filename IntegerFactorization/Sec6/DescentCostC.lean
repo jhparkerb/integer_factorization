@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.Lemma461
+module
+
+public import IntegerFactorization.Sec6.Lemma461
+
+@[expose] public section
 
 /-!
 # `DescentTree` over `Comp`: expected time and worst-case space (Lemma 4.6(1), PDF pp. 40, 49)

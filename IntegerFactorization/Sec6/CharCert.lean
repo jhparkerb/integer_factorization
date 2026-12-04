@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.CharStep2
-import IntegerFactorization.Sec6.CharCostL
+module
+
+public import IntegerFactorization.Sec6.CharStep2
+public import IntegerFactorization.Sec6.CharCostL
+
+@[expose] public section
 
 /-!
 # Lemma 5.1(3) in the paper's form (PDF p. 41)

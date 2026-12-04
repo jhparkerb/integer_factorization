@@ -1,8 +1,12 @@
-import IntegerFactorization.PrimSteps
-import IntegerFactorization.Sec3.LatticeBox
-import IntegerFactorization.Sec6.Descent
-import IntegerFactorization.Sec6.Caps
-import IntegerFactorization.Elementary
+module
+
+public import IntegerFactorization.PrimSteps
+public import IntegerFactorization.Sec3.LatticeBox
+public import IntegerFactorization.Sec6.Descent
+public import IntegerFactorization.Sec6.Caps
+public import IntegerFactorization.Elementary
+
+@[expose] public section
 
 /-!
 # Lemma 3.6(2): the non-skewed special-q box count and the exact sampler (PDF pp. 24–25)

@@ -1,6 +1,10 @@
-import IntegerFactorization.Lattice2
-import IntegerFactorization.Elementary
-import IntegerFactorization.PrimSteps
+module
+
+public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Elementary
+public import IntegerFactorization.PrimSteps
+
+@[expose] public section
 
 /-!
 # Lagrange–Gauss reduction as a computation (Proposition 2.3(1), PDF pp. 9, 50)

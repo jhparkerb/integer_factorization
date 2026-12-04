@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Far
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Far
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 4b (auxiliary): equidistribution of `ν` along one lattice.

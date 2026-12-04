@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.AEOutC
-import IntegerFactorization.Sec6.CharCost
+module
+
+public import IntegerFactorization.Sec6.AEOutC
+public import IntegerFactorization.Sec6.CharCost
+
+@[expose] public section
 
 /-!
 # Expected-time and worst-space bounds of `Comp` computations (for Steps 2 and 4, PDF pp. 46–49)

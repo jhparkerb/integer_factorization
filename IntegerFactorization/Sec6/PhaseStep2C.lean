@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.PhaseStep1C
-import IntegerFactorization.Sec6.CharCert
+module
+
+public import IntegerFactorization.Sec6.PhaseStep1C
+public import IntegerFactorization.Sec6.CharCert
+
+@[expose] public section
 
 /-!
 # Step 3 of the proof of Theorem 1.1: Step 2 of the Comp phase finishes well with probability

@@ -1,8 +1,12 @@
-import IntegerFactorization.Sec3.Lemma362
-import IntegerFactorization.Sec6.Descent
-import IntegerFactorization.Sec6.LatticeDraw
-import IntegerFactorization.Sec6.LapSampler
-import IntegerFactorization.Sec6.WeightComp
+module
+
+public import IntegerFactorization.Sec3.Lemma362
+public import IntegerFactorization.Sec6.Descent
+public import IntegerFactorization.Sec6.LatticeDraw
+public import IntegerFactorization.Sec6.LapSampler
+public import IntegerFactorization.Sec6.WeightComp
+
+@[expose] public section
 
 /-!
 # Definition 4.5 — `DescentTree` with the paper's caps, over `Comp` (PDF pp. 38–39)

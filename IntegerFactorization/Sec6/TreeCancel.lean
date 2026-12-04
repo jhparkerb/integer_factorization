@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.Lemma46Tree
+module
+
+public import IntegerFactorization.Sec6.Lemma46Tree
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2), one telescoping level at a node (PDF p. 40) — `E2_nodeStep_le`

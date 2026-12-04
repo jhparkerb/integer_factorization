@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.EvalDef
-import IntegerFactorization.Sec4.FiberKernel
+module
+
+public import IntegerFactorization.Sec4.EvalDef
+public import IntegerFactorization.Sec4.FiberKernel
+
+@[expose] public section
 
 /-!
 # Lattice parametrization of the slices `U_r` of Lemma 4.2(3) (PDF pp. 30-31)

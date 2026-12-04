@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.FiberParam
-import IntegerFactorization.Sec4.FiberCount
+module
+
+public import IntegerFactorization.Sec4.FiberParam
+public import IntegerFactorization.Sec4.FiberCount
+
+@[expose] public section
 
 /-!
 # L4.2(3)(a): the two counting estimates (PDF p. 31, "For (a)")

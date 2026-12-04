@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.Dist
-import IntegerFactorization.Sec4.Concentration
+module
+
+public import IntegerFactorization.Sec6.Dist
+public import IntegerFactorization.Sec4.Concentration
+
+@[expose] public section
 
 /-!
 # Definition 4.5, one trial: the exact trial laws (PDF pp. 38–39), item D4.5

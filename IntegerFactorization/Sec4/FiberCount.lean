@@ -1,9 +1,13 @@
-import Mathlib.Data.Int.CardIntervalMod
-import Mathlib.Data.Fin.Tuple.Finset
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Basic.Real.Basic
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
+module
+
+public import Mathlib.Data.Int.CardIntervalMod
+public import Mathlib.Data.Fin.Tuple.Finset
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
+
+@[expose] public section
 
 /-!
 # Counting the points of a congruence class in a box (PDF p. 31, proof of (3)(a))

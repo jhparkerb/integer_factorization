@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.DescentCostNumDef
-import IntegerFactorization.Sec6.WeightCost
+module
+
+public import IntegerFactorization.Sec6.DescentCostNumDef
+public import IntegerFactorization.Sec6.WeightCost
+
+@[expose] public section
 
 /-!
 # The counted cost of one trial of `DescentTree` (Definition 4.5, PDF pp. 38–39; PDF p. 49)

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.DescentCostTree
+module
+
+public import IntegerFactorization.Sec6.DescentCostTree
+
+@[expose] public section
 
 /-!
 # The nodes an execution of `DescentTree(q₀)` visits (Lemma 4.6(1), PDF p. 39)

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.DescentTreeComp
+module
+
+public import IntegerFactorization.Sec6.DescentTreeComp
+
+@[expose] public section
 
 /-!
 # The caps' share of the timeout (Lemma 4.6(2), PDF p. 40)

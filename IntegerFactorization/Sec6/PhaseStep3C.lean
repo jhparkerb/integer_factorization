@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseC
+module
+
+public import IntegerFactorization.Sec6.PhaseC
+
+@[expose] public section
 
 /-!
 # Step 3 of the proof of Theorem 1.1: the product of the per-step bounds (PDF pp. 47–48)

@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.LapSamplerLaw
-import IntegerFactorization.Sec6.CharDrawCost
-import IntegerFactorization.Sec6.TreeLocalCBase
+module
+
+public import IntegerFactorization.Sec6.LapSamplerLaw
+public import IntegerFactorization.Sec6.CharDrawCost
+public import IntegerFactorization.Sec6.TreeLocalCBase
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2), the uniform zero-error Las Vegas sampler (PDF pp. 29–30)

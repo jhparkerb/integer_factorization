@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.SpaceFinC
-import IntegerFactorization.Sec6.CostFrameC
-import IntegerFactorization.Sec6.LapSamplerCost
-import Mathlib.Algebra.Order.Floor.Extended
+module
+
+public import IntegerFactorization.Sec6.SpaceFinC
+public import IntegerFactorization.Sec6.CostFrameC
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import Mathlib.Algebra.Order.Floor.Extended
+
+@[expose] public section
 
 /-!
 # `Factor`'s own steps and the worklist count (PDF pp. 47–48)

@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.FactorC
-import IntegerFactorization.Sec6.CostFrameC
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.FactorC
+public import IntegerFactorization.Sec6.CostFrameC
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Bounded space with finitely many outputs (for Step 2 of Theorem 1.1, PDF p. 47)

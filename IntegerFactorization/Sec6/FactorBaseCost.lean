@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.SetupGateC
-import IntegerFactorization.Sec6.SetupNumC
-import IntegerFactorization.Sec6.SetupDrawsC
+module
+
+public import IntegerFactorization.Sec6.SetupGateC
+public import IntegerFactorization.Sec6.SetupNumC
+public import IntegerFactorization.Sec6.SetupDrawsC
+
+@[expose] public section
 
 /-!
 # The enumeration of Step 2 within its stated cost (PDF pp. 47–48)

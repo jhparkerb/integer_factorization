@@ -1,9 +1,13 @@
-import IntegerFactorization.Sec4.E0Calculus
-import IntegerFactorization.Sec4.BoxWindow
-import IntegerFactorization.Sec3.Lemma364
-import IntegerFactorization.Prop24
-import IntegerFactorization.Sec4.Lemma43
-import IntegerFactorization.Sec4.Lemma421
+module
+
+public import IntegerFactorization.Sec4.E0Calculus
+public import IntegerFactorization.Sec4.BoxWindow
+public import IntegerFactorization.Sec3.Lemma364
+public import IntegerFactorization.Prop24
+public import IntegerFactorization.Sec4.Lemma43
+public import IntegerFactorization.Sec4.Lemma421
+
+@[expose] public section
 
 /-!
 # Lemma 4.4(1) — local second-moment concentration at algebraic nodes

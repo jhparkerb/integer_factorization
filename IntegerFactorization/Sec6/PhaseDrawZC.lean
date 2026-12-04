@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseStep2C
+module
+
+public import IntegerFactorization.Sec6.PhaseStep2C
+
+@[expose] public section
 
 /-!
 # Step 3 of the proof of Theorem 1.1 over `Comp`: the law of one capped draw `z_m` (PDF p. 47)

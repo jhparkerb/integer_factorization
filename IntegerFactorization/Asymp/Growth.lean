@@ -1,4 +1,8 @@
-import IntegerFactorization.Asymp.LNotation
+module
+
+public import IntegerFactorization.Asymp.LNotation
+
+@[expose] public section
 
 /-!
 # Growth of the scales `ln N`, `ln ln N`, `Υ`, `Λ_{1/3}`, `Λ_{2/3}`

@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Basic
+module
+
+public import IntegerFactorization.Params.Basic
+
+@[expose] public section
 
 /-!
 # Lemma 2.8(3): the descent ladder

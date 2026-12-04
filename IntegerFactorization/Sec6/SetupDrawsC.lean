@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.CostFrameC
-import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Sec6.CharCert
-import IntegerFactorization.Sec6.PhaseStep1C
+module
+
+public import IntegerFactorization.Sec6.CostFrameC
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Sec6.CharCert
+public import IntegerFactorization.Sec6.PhaseStep1C
+
+@[expose] public section
 
 /-!
 # The draws of Definition 6.1 Steps 1–2: almost-sure outputs and costs (PDF pp. 45, 47–48)

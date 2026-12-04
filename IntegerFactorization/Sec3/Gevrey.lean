@@ -1,12 +1,16 @@
-import IntegerFactorization.Asymp.LNotation
-import Mathlib.Analysis.MellinInversion
-import Mathlib.Analysis.Fourier.FourierTransformDeriv
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Analysis.Complex.Liouville
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+module
+
+public import IntegerFactorization.Asymp.LNotation
+public import Mathlib.Analysis.MellinInversion
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import Mathlib.Analysis.Complex.Liouville
+public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+
+@[expose] public section
 
 /-!
 # Lemma 3.1 — Gevrey-2 logarithmic cutoffs and Mellin decay (PDF pp. 15–16) — item L3.1

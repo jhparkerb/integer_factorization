@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseSetupC
+module
+
+public import IntegerFactorization.Sec6.PhaseSetupC
+
+@[expose] public section
 
 /-!
 # Step 2's factor bases: `|F_ι(B)| ≤ d π(B)` (Definition 6.1 Step 2, PDF p. 45)

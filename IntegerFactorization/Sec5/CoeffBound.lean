@@ -1,8 +1,12 @@
-import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.Analysis.Polynomial.CauchyBound
-import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
-import IntegerFactorization.Sec5.FormField
-import IntegerFactorization.Sec5.DiscBound
+module
+
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.Analysis.Polynomial.CauchyBound
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+public import IntegerFactorization.Sec5.FormField
+public import IntegerFactorization.Sec5.DiscBound
+
+@[expose] public section
 
 /-!
 # Lagrange-interpolation coefficient bound (Lemma 5.2, PDF p. 43)

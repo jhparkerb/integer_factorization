@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.DescentCostTrial
+module
+
+public import IntegerFactorization.Sec6.DescentCostTrial
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(1) for the capped `DescentTree`: the counted recursion (PDF pp. 39–40, 47, 49)

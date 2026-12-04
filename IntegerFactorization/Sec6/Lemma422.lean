@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.LapSamplerU
-import IntegerFactorization.Sec6.LapSamplerTime
+module
+
+public import IntegerFactorization.Sec6.LapSamplerU
+public import IntegerFactorization.Sec6.LapSamplerTime
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2) (PDF p. 29)

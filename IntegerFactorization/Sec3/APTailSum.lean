@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.APTail
+module
+
+public import IntegerFactorization.Sec3.APTail
+
+@[expose] public section
 
 /-!
 # Summing the tail-fixed counts (proof of L3.5(4)(b) and L3.6(3), PDF pp. 23, 26)

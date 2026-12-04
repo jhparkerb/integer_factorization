@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.DescentTreeComp
+module
+
+public import IntegerFactorization.Sec6.DescentTreeComp
+
+@[expose] public section
 
 /-!
 # Values of the deterministic steps of the capped `DescentTree` (Definition 4.5, PDF pp. 38–39)

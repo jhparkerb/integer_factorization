@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Defs
+module
+
+public import IntegerFactorization.Params.Defs
+
+@[expose] public section
 
 /-!
 # Definition 2.7 is satisfiable (used by Lemma 2.8)

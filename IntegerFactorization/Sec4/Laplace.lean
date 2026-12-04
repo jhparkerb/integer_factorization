@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.EvalDef
-import IntegerFactorization.Sec4.FiberLaplace
+module
+
+public import IntegerFactorization.Sec4.EvalDef
+public import IntegerFactorization.Sec4.FiberLaplace
+
+@[expose] public section
 
 /-!
 # Lemma 4.2 — the mod-3-pinned discrete Laplace ensemble

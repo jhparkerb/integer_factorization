@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.FactorCostC
+module
+
+public import IntegerFactorization.Sec6.FactorCostC
+
+@[expose] public section
 
 /-!
 # `Factor`'s worst-case time `≤ C₁ N (log₂ N)³` (Step 1 of the proof of Theorem 1.1, PDF pp. 46–47)

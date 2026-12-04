@@ -1,4 +1,8 @@
-import IntegerFactorization.Lattice.GSInt
+module
+
+public import IntegerFactorization.Lattice.GSInt
+
+@[expose] public section
 
 /-!
 # The integral LLL algorithm (part 3): definitions and one-step analysis

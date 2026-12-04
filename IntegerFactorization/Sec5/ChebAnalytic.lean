@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec5.LiFacts
-import IntegerFactorization.ClassicalInputs
+module
+
+public import IntegerFactorization.Sec5.LiFacts
+public import IntegerFactorization.ClassicalInputs
+
+@[expose] public section
 
 /-!
 # Analytic lemmas for the two Chebotarev applications of L5.1(3) (PDF pp. 42–43)

@@ -1,5 +1,9 @@
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
-import Mathlib.NumberTheory.NumberField.Basic
+module
+
+public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+public import Mathlib.NumberTheory.NumberField.Basic
+
+@[expose] public section
 
 /-!
 # Adleman's quadratic character at a degree-one prime (L5.1(3), PDF p. 42)

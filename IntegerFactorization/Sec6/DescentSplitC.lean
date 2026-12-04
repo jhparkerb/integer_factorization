@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PassCoinsC
+module
+
+public import IntegerFactorization.Sec6.PassCoinsC
+
+@[expose] public section
 
 /-!
 # Every `SPLIT` of the capped `DescentTree` is a proper divisor (Definition 4.5)

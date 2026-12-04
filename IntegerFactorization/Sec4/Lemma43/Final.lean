@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.Lemma43.Bins
-import Mathlib.Probability.UniformOn
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Bins
+public import Mathlib.Probability.UniformOn
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 7: slope-bin step, `card_subBlock_fail_le`, `lemma_4_3`.

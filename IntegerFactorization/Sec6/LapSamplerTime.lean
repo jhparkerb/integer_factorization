@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2): the capped sampler runs in deterministic time (PDF p. 29)

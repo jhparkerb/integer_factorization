@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.Descent
+module
+
+public import IntegerFactorization.Sec6.Descent
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(1), the node bound (PDF pp. 38–39)

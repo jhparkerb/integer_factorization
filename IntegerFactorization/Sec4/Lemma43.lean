@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Final
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Final
+
+@[expose] public section
 
 /-!
 # Lemma 4.3 — level-0 rational base-`(g₀, g₁)` smoothing (PDF pp. 32–35), item L4.3

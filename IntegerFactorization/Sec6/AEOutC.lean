@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeLocalCBase
+module
+
+public import IntegerFactorization.Sec6.TreeLocalCBase
+
+@[expose] public section
 
 /-!
 # Almost-sure output invariants of `Comp` computations

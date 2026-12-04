@@ -1,5 +1,9 @@
-import Mathlib.Data.Nat.Squarefree
-import IntegerFactorization.Params
+module
+
+public import Mathlib.Data.Nat.Squarefree
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # Definition 3.4 — single-integer hybrid smooth weight; Lemma 3.5(1) (PDF pp. 18–19)

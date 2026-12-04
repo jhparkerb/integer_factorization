@@ -1,8 +1,12 @@
-import IntegerFactorization.Sec6.SetupDrawsC
-import IntegerFactorization.Sec6.SetupGateC
-import IntegerFactorization.Sec6.Step3
-import IntegerFactorization.Sec6.SetupNumC
-import IntegerFactorization.Sec6.FactorBaseCost
+module
+
+public import IntegerFactorization.Sec6.SetupDrawsC
+public import IntegerFactorization.Sec6.SetupGateC
+public import IntegerFactorization.Sec6.Step3
+public import IntegerFactorization.Sec6.SetupNumC
+public import IntegerFactorization.Sec6.FactorBaseCost
+
+@[expose] public section
 
 /-!
 # Steps 1–2 of the outer phase: expected time and worst-case space (PDF pp. 47–48)

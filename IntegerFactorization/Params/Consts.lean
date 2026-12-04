@@ -1,4 +1,8 @@
-import IntegerFactorization.Asymp.Numeric
+module
+
+public import IntegerFactorization.Asymp.Numeric
+
+@[expose] public section
 
 /-!
 # The constants of Definition 2.7 (PDF p. 11)

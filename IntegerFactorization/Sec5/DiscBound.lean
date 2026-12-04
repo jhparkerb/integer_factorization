@@ -1,6 +1,10 @@
-import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import IntegerFactorization.Sec5.Hadamard
-import IntegerFactorization.Sec5.FormField
+module
+
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import IntegerFactorization.Sec5.Hadamard
+public import IntegerFactorization.Sec5.FormField
+
+@[expose] public section
 
 /-!
 # Hadamard bound for the discriminant of `f̃` (PDF p. 42)

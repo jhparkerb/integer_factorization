@@ -1,9 +1,13 @@
-import Mathlib.Probability.Distributions.Bernoulli
-import Mathlib.Probability.ProductMeasure
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.Data.Nat.Size
-import Mathlib.Data.ZMod.Basic
-import IntegerFactorization.Prop22LLL
+module
+
+public import Mathlib.Probability.Distributions.Bernoulli
+public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Algebra.Polynomial.FieldDivision
+public import Mathlib.Data.Nat.Size
+public import Mathlib.Data.ZMod.Basic
+public import IntegerFactorization.Prop22LLL
+
+@[expose] public section
 
 /-!
 # The cost model

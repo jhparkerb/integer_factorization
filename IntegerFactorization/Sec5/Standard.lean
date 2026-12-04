@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec5.QuadChar
-import IntegerFactorization.Alg.Lengths
-import IntegerFactorization.ClassicalInputs
+module
+
+public import IntegerFactorization.Sec5.QuadChar
+public import IntegerFactorization.Alg.Lengths
+public import IntegerFactorization.ClassicalInputs
+
+@[expose] public section
 
 /-!
 # Standard facts used in §5 that Mathlib lacks

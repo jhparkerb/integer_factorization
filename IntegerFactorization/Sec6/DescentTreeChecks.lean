@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.BoxSampler
+module
+
+public import IntegerFactorization.Sec6.BoxSampler
+
+@[expose] public section
 
 /-!
 # Values of the checks of the capped `DescentTree` (Definition 4.5, PDF pp. 38–39)

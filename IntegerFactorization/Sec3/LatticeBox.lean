@@ -1,12 +1,16 @@
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
-import IntegerFactorization.Sec3.APAsymptotic
-import IntegerFactorization.Sec3.APTailSum
-import IntegerFactorization.Lattice2
-import IntegerFactorization.Sec6.LagrangeGaussComp
-import IntegerFactorization.Prop22Box
-import IntegerFactorization.Sec4.BoxCount
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.Analysis.PSeries
+module
+
+public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+public import IntegerFactorization.Sec3.APAsymptotic
+public import IntegerFactorization.Sec3.APTailSum
+public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Sec6.LagrangeGaussComp
+public import IntegerFactorization.Prop22Box
+public import IntegerFactorization.Sec4.BoxCount
+public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.Analysis.PSeries
+
+@[expose] public section
 
 /-!
 # Lemma 3.6 — lattice-box sampling, skewness excision, bad-conductor geometry

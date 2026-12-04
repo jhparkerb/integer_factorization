@@ -1,7 +1,11 @@
-import Mathlib.RingTheory.Length
-import Mathlib.RingTheory.SimpleModule.Basic
-import Mathlib.RingTheory.Artinian.Module
-import IntegerFactorization.Alg.Lengths
+module
+
+public import Mathlib.RingTheory.Length
+public import Mathlib.RingTheory.SimpleModule.Basic
+public import Mathlib.RingTheory.Artinian.Module
+public import IntegerFactorization.Alg.Lengths
+
+@[expose] public section
 
 /-!
 # Length at `𝔭₀` versus cardinality (PDF p. 42, "Proof of (1)")

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.DescentCostOps
+module
+
+public import IntegerFactorization.Sec6.DescentCostOps
+
+@[expose] public section
 
 /-!
 # The parameter facts behind Lemma 4.6(1) for the capped `DescentTree` (PDF pp. 39–40)

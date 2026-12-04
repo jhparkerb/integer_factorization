@@ -1,4 +1,8 @@
-import IntegerFactorization.Dixon
+module
+
+public import IntegerFactorization.Dixon
+
+@[expose] public section
 
 /-!
 # §6 Step 3: the draws in `{1, …, N−1}` conditioned on their unit pattern

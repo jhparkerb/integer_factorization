@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.CharDrawCost
+module
+
+public import IntegerFactorization.Sec6.CharDrawCost
+
+@[expose] public section
 
 /-!
 # Lemma 5.1(3): expected time `≤ L_N(1/3, 7)`, space `≤ L_N(1/3, 4)` (PDF pp. 41–42)

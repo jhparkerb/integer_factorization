@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.FlPolyComp
-import IntegerFactorization.Sec6.GboxDraw
-import IntegerFactorization.Sec6.LatticeDraw
-import IntegerFactorization.Sec5.SamplerAlgebra
+module
+
+public import IntegerFactorization.Sec6.FlPolyComp
+public import IntegerFactorization.Sec6.GboxDraw
+public import IntegerFactorization.Sec6.LatticeDraw
+public import IntegerFactorization.Sec5.SamplerAlgebra
+
+@[expose] public section
 
 /-!
 # Cantor–Zassenhaus root finding in `𝔽_ℓ[X]` (Lemma 5.1(3), PDF pp. 41–42, 45)

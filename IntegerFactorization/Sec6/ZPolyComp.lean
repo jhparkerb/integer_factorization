@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.FlPolyCost
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.FlPolyCost
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Arithmetic mod `(3ⁿ, f̃)` as computations (Lemma 5.2, PDF p. 43)

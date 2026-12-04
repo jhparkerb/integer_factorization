@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec5.Lemma52Root
-import IntegerFactorization.Lemma52
+module
+
+public import IntegerFactorization.Sec5.Lemma52Root
+public import IntegerFactorization.Lemma52
+
+@[expose] public section
 
 /-!
 # Lemma 5.2, the algorithm's value (PDF pp. 43–44)

@@ -1,8 +1,12 @@
-import Mathlib.NumberTheory.NumberField.Basic
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import Mathlib.FieldTheory.Minpoly.Basic
-import Mathlib.RingTheory.AdjoinRoot
-import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
+module
+
+public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
+
+@[expose] public section
 
 /-!
 # A quadratic subfield of `K(√x)` determines `x` modulo squares (L5.1(3), PDF p. 42)

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseCleanC
+module
+
+public import IntegerFactorization.Sec6.PhaseCleanC
+
+@[expose] public section
 
 /-!
 # The race of `SingleSplit` (Definition 6.1, PDF p. 45) as a computation

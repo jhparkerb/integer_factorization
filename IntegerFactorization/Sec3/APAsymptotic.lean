@@ -1,13 +1,17 @@
-import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Analysis.SpecialFunctions.Stirling
-import IntegerFactorization.Sec3.Weight
-import IntegerFactorization.Sec3.APCount
-import IntegerFactorization.Sec3.PrimeSums
-import IntegerFactorization.Sec3.LocalLimit
-import IntegerFactorization.Sec3.Brun
-import IntegerFactorization.Asymp.PrimeCount
-import IntegerFactorization.Sec3.HybridLargeSieve
-import IntegerFactorization.Sec5.LiFacts
+module
+
+public import Mathlib.Algebra.Order.Floor.Semifield
+public import Mathlib.Analysis.SpecialFunctions.Stirling
+public import IntegerFactorization.Sec3.Weight
+public import IntegerFactorization.Sec3.APCount
+public import IntegerFactorization.Sec3.PrimeSums
+public import IntegerFactorization.Sec3.LocalLimit
+public import IntegerFactorization.Sec3.Brun
+public import IntegerFactorization.Asymp.PrimeCount
+public import IntegerFactorization.Sec3.HybridLargeSieve
+public import IntegerFactorization.Sec5.LiFacts
+
+@[expose] public section
 
 /-!
 # Lemma 3.5(2)–(4) — exceptional conductors, main-term density, and the Siegel-free short-interval

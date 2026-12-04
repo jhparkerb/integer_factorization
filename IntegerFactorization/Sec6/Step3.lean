@@ -1,11 +1,15 @@
-import IntegerFactorization.Sec6.Phase
-import IntegerFactorization.Params
-import IntegerFactorization.Sec4.Lemma43
-import IntegerFactorization.Sec5.Lemma513
-import IntegerFactorization.IrredCount
-import IntegerFactorization.Sec6.TreeBal
-import IntegerFactorization.Sec6.IdealPar
-import IntegerFactorization.Sec6.CharCert
+module
+
+public import IntegerFactorization.Sec6.Phase
+public import IntegerFactorization.Params
+public import IntegerFactorization.Sec4.Lemma43
+public import IntegerFactorization.Sec5.Lemma513
+public import IntegerFactorization.IrredCount
+public import IntegerFactorization.Sec6.TreeBal
+public import IntegerFactorization.Sec6.IdealPar
+public import IntegerFactorization.Sec6.CharCert
+
+@[expose] public section
 
 /-!
 # §6 Step 3, concrete steps

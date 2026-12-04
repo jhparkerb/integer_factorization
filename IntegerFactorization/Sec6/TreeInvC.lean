@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeAccC
+module
+
+public import IntegerFactorization.Sec6.TreeAccC
+
+@[expose] public section
 
 /-!
 # Output invariants of the capped `DescentTree`, almost surely (Definition 4.5; PDF p. 48)

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.LapSampler
+module
+
+public import IntegerFactorization.Sec6.LapSampler
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2), the law of the sampler (PDF pp. 29–30)

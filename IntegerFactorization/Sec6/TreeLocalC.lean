@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.TreeLocalCBase
-import IntegerFactorization.Sec6.CharLaw
+module
+
+public import IntegerFactorization.Sec6.TreeLocalCBase
+public import IntegerFactorization.Sec6.CharLaw
+
+@[expose] public section
 
 /-!
 # Failure localization for the capped `DescentTree` (Lemma 4.6(2), PDF p. 40)

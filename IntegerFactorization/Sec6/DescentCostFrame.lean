@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.CostFrameC
-import IntegerFactorization.Sec6.BoxSampler
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.CostFrameC
+public import IntegerFactorization.Sec6.BoxSampler
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Counted cost bounds for `DescentTree` (Lemma 4.6(1); PDF pp. 40, 47, 49)

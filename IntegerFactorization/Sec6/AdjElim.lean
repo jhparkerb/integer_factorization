@@ -1,6 +1,10 @@
-import Mathlib.LinearAlgebra.Matrix.Adjugate
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+public import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
+
+@[expose] public section
 
 /-!
 # `A_adj = N B⁻¹` by exact (fraction-free) Gaussian elimination

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.LLTGauss
+module
+
+public import IntegerFactorization.Sec3.LLTGauss
+
+@[expose] public section
 
 /-!
 # Local limit bound (PDF p. 20): bounds on the characteristic function of a finite law

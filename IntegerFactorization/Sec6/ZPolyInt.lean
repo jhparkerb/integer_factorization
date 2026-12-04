@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.ZPolyCost
-import IntegerFactorization.Sec5.Lemma52Alg
+module
+
+public import IntegerFactorization.Sec6.ZPolyCost
+public import IntegerFactorization.Sec5.Lemma52Alg
+
+@[expose] public section
 
 /-!
 # Integer polynomial arithmetic for the final test of Lemma 5.2 (PDF p. 44)

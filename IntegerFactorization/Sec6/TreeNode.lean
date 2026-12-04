@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeCancel
+module
+
+public import IntegerFactorization.Sec6.TreeCancel
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2), the bad node (PDF p. 40): the pieces of `E2_nodeBadC_le`

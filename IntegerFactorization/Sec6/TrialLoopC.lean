@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.RootTrialC
+module
+
+public import IntegerFactorization.Sec6.RootTrialC
+
+@[expose] public section
 
 /-!
 # The capped trial loops against the exact loops (Lemma 4.6(2), PDF p. 40)

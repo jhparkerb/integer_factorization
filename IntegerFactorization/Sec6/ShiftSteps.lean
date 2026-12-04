@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.ShiftCore
-import IntegerFactorization.Sec6.Descent
+module
+
+public import IntegerFactorization.Sec6.ShiftCore
+public import IntegerFactorization.Sec6.Descent
+
+@[expose] public section
 
 /-!
 # Algebra of the shifts of Lemma 4.6(2) (PDF pp. 39–40)

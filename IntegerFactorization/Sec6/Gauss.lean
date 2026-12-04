@@ -1,8 +1,12 @@
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Dimension.DivisionRing
-import Mathlib.Algebra.Field.ZMod
+module
+
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Dimension.DivisionRing
+public import Mathlib.Algebra.Field.ZMod
+
+@[expose] public section
 
 /-!
 # Deterministic `𝔽₂` Gaussian elimination (Definition 6.1, Step 4, PDF p. 46)

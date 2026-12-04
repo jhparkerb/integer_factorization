@@ -1,4 +1,8 @@
-import IntegerFactorization.Statement
+module
+
+public import IntegerFactorization.Statement
+
+@[expose] public section
 
 /-!
 # Under `StatedStepCosts.exact`, every stated-cost site is its v0 charge

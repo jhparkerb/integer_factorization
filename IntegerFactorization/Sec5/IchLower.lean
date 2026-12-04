@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec5.Lemma513
+module
+
+public import IntegerFactorization.Sec5.Lemma513
+
+@[expose] public section
 
 /-!
 # Lower bound on `|I_ch(ι)|` for Lemma 5.1(3)'s sampler (PDF p. 42)

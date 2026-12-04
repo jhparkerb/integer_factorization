@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseRelCheckC
+module
+
+public import IntegerFactorization.Sec6.PhaseRelCheckC
+
+@[expose] public section
 
 /-!
 # One trial of Step 3 over `Comp`: its value up to the descents (Definition 6.1, PDF p. 45)

@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.Lemma46
-import IntegerFactorization.Sec6.PhaseCore
-import IntegerFactorization.Sec5.Certification
+module
+
+public import IntegerFactorization.Sec6.Lemma46
+public import IntegerFactorization.Sec6.PhaseCore
+public import IntegerFactorization.Sec5.Certification
+
+@[expose] public section
 
 /-!
 # Definition 6.1: the data of one outer phase and its Step 4 (PDF pp. 44–46), item D6.1

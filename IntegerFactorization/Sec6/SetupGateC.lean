@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.PhaseSetupC
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.PhaseSetupC
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Step 1's gate, cost (Definition 6.1, PDF p. 45)

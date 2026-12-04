@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.FactorC
-import IntegerFactorization.Sec6.BudgetC
-import IntegerFactorization.Sec6.FactorWorstTimeC
-import IntegerFactorization.ClassicalInputs
+module
+
+public import IntegerFactorization.Sec6.FactorC
+public import IntegerFactorization.Sec6.BudgetC
+public import IntegerFactorization.Sec6.FactorWorstTimeC
+public import IntegerFactorization.ClassicalInputs
+
+@[expose] public section
 
 /-!
 # Theorem 1.1 (PDF p. 2), in the paper's cost model: statement and proof

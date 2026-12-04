@@ -1,8 +1,12 @@
-import Mathlib.RingTheory.Adjoin.PowerBasis
-import Mathlib.RingTheory.Localization.Module
-import Mathlib.RingTheory.Discriminant
-import IntegerFactorization.ClassicalInputs
-import IntegerFactorization.Alg.Lengths
+module
+
+public import Mathlib.RingTheory.Adjoin.PowerBasis
+public import Mathlib.RingTheory.Localization.Module
+public import Mathlib.RingTheory.Discriminant
+public import IntegerFactorization.ClassicalInputs
+public import IntegerFactorization.Alg.Lengths
+
+@[expose] public section
 
 /-!
 # `|A/γA| = |N(γ)|` from the index formula `disc(H) = [G : H]² disc(G)` (PDF p. 42)

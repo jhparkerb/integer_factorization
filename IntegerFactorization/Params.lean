@@ -1,6 +1,10 @@
-import IntegerFactorization.Params.Part2
-import IntegerFactorization.Params.Exists
-import IntegerFactorization.Params.Cases
+module
+
+public import IntegerFactorization.Params.Part2
+public import IntegerFactorization.Params.Exists
+public import IntegerFactorization.Params.Cases
+
+@[expose] public section
 
 /-!
 # Lemma 2.8 (PDF pp. 13–14)

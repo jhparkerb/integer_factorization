@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.SpaceFinBase
+module
+
+public import IntegerFactorization.Sec6.SpaceFinBase
+
+@[expose] public section
 
 /-!
 # Bounded space with finitely many outputs: the §2.1 samplers and the capped draws

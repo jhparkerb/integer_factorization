@@ -1,8 +1,12 @@
-import IntegerFactorization.ClassicalInputs
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Analysis.Fourier.AddCircle
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+module
+
+public import IntegerFactorization.ClassicalInputs
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Fourier.AddCircle
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+
+@[expose] public section
 
 /-!
 # Lemma 3.2 — explicit hybrid large sieve (PDF pp. 16–17) — item L3.2

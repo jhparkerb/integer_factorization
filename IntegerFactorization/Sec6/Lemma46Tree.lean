@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.Descent
-import IntegerFactorization.Sec4.Lemma442
-import IntegerFactorization.Sec3.Lemma364
+module
+
+public import IntegerFactorization.Sec6.Descent
+public import IntegerFactorization.Sec4.Lemma442
+public import IntegerFactorization.Sec3.Lemma364
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2), path telescoping (PDF pp. 40–41): the relaxed tree

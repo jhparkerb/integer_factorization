@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.PhaseCleanC
-import IntegerFactorization.Sec6.PassCoinsC
+module
+
+public import IntegerFactorization.Sec6.PhaseCleanC
+public import IntegerFactorization.Sec6.PassCoinsC
+
+@[expose] public section
 
 /-!
 # Step 3 over `Comp`: the collection is the frozen blind collector (PDF pp. 47–48)

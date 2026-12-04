@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.CharLaw
-import IntegerFactorization.Sec5.IchLower
-import IntegerFactorization.Params
+module
+
+public import IntegerFactorization.Sec6.CharLaw
+public import IntegerFactorization.Sec5.IchLower
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # The capped `I_ch` sampler: timeout `≤ L_N(1/3, −1)` and Step 2's `98/100` (PDF pp. 41–42, 47)

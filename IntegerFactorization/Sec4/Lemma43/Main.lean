@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Lattice
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Lattice
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 5: depth-3 assemblies, slope-bin clustering, `card_subBlock_fail_le`, `lemma_4_3`.

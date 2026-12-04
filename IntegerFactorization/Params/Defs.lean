@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Values
+module
+
+public import IntegerFactorization.Params.Values
+
+@[expose] public section
 
 /-!
 # Parameters: Definition 2.7 and Lemma 2.8 (PDF pp. 11–14)

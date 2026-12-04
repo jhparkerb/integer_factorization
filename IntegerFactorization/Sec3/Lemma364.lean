@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.Lemma362
+module
+
+public import IntegerFactorization.Sec3.Lemma362
+
+@[expose] public section
 
 /-!
 # Lemma 3.6(4) — composite bad-conductor avoidance on `Λ_{q,r_q} ∩ B_q`

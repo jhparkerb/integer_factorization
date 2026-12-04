@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec4.Lemma43.Main
-import IntegerFactorization.Sec4.Lemma43.CandFibre
-import IntegerFactorization.Sec4.Lemma43.CandPair
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Main
+public import IntegerFactorization.Sec4.Lemma43.CandFibre
+public import IntegerFactorization.Sec4.Lemma43.CandPair
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 6: the diagonal and off-diagonal of the good slope bins.

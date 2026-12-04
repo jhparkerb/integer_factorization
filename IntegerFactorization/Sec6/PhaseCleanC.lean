@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseBlindC
+module
+
+public import IntegerFactorization.Sec6.PhaseBlindC
+
+@[expose] public section
 
 /-!
 # Step 3 over `Comp`: sanitising the trials is null, and the trials are measurable (PDF p. 48)

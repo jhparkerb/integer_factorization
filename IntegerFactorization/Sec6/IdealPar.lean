@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec5.Certification
+module
+
+public import IntegerFactorization.Sec5.Certification
+
+@[expose] public section
 
 /-!
 # Parity of the lengths of `Γ = ∏ γ(a_ν, b_ν)^{σ_ν}` at a maximal ideal of `A = ℤ[θ]`

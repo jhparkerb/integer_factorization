@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.FiberParam
-import IntegerFactorization.Params
+module
+
+public import IntegerFactorization.Sec4.FiberParam
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # L4.2(3)(a): the parameter numerics (PDF p. 31)

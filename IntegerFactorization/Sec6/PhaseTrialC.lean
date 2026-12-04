@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.PhaseSetupC
-import IntegerFactorization.Sec6.LagrangeGaussComp
+module
+
+public import IntegerFactorization.Sec6.PhaseSetupC
+public import IntegerFactorization.Sec6.LagrangeGaussComp
+
+@[expose] public section
 
 /-!
 # Definition 6.1, Step 3, over `Comp` (PDF pp. 45–46)

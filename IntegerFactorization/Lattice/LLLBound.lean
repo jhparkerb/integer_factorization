@@ -1,4 +1,8 @@
-import IntegerFactorization.Lattice.LLLTerm
+module
+
+public import IntegerFactorization.Lattice.LLLTerm
+
+@[expose] public section
 
 /-!
 # The integral LLL algorithm (part 6): size bounds along the run

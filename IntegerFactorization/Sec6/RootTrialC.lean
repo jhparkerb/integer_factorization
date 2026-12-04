@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.NodeTrialC
-import IntegerFactorization.Sec6.TreeRoot
+module
+
+public import IntegerFactorization.Sec6.NodeTrialC
+public import IntegerFactorization.Sec6.TreeRoot
+
+@[expose] public section
 
 /-!
 # One trial of the capped root step against the exact trial (Lemma 4.6(2), PDF p. 40)

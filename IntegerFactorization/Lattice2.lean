@@ -1,17 +1,21 @@
-import Mathlib.Algebra.GroupWithZero.Action.Prod
-import Mathlib.Algebra.Module.NatInt
-import Mathlib.Algebra.Order.Ring.Star
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.GroupTheory.GroupAction.Ring
-import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.Bound
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Monotonicity.Lemmas
-import Mathlib.Tactic.Polynomial.Basic
-import Mathlib.Tactic.ReduceModChar
-import Mathlib.Topology.Sheaves.Presheaf
+module
+
+public import Mathlib.Algebra.GroupWithZero.Action.Prod
+public import Mathlib.Algebra.Module.NatInt
+public import Mathlib.Algebra.Order.Ring.Star
+public import Mathlib.Algebra.Order.Star.Int
+public import Mathlib.GroupTheory.GroupAction.Ring
+public import Mathlib.RingTheory.Coprime.Basic
+public import Mathlib.RingTheory.WittVector.IsPoly
+public import Mathlib.Tactic.Basify
+public import Mathlib.Tactic.Bound
+public import Mathlib.Tactic.ENatToNat
+public import Mathlib.Tactic.Monotonicity.Lemmas
+public import Mathlib.Tactic.Polynomial.Basic
+public import Mathlib.Tactic.ReduceModChar
+public import Mathlib.Topology.Sheaves.Presheaf
+
+@[expose] public section
 
 /-!
 # Proposition 2.3: Lagrange–Gauss reduction and smooth modular-ratio splitting

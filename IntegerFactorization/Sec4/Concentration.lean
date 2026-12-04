@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Level0
+module
+
+public import IntegerFactorization.Sec4.Level0
+
+@[expose] public section
 
 /-!
 # Lemma 4.4 — local second-moment concentration across all descent levels

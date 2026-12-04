@@ -1,4 +1,8 @@
-import IntegerFactorization.CostModel
+module
+
+public import IntegerFactorization.CostModel
+
+@[expose] public section
 
 /-!
 # Capped rejection loops over `Comp` (PDF pp. 8, 45)

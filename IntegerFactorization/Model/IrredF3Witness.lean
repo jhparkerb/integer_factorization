@@ -1,5 +1,9 @@
-import IntegerFactorization.Model.SamplerWitness
-import IntegerFactorization.IrredCount
+module
+
+public import IntegerFactorization.Model.SamplerWitness
+public import IntegerFactorization.IrredCount
+
+@[expose] public section
 
 /-!
 # A witness for the sampler `irredF3` of `Primitives`

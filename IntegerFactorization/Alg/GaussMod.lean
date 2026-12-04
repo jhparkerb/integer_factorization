@@ -1,11 +1,15 @@
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.Polynomial.Degree.Defs
-import Mathlib.Algebra.Polynomial.Eval.Defs
-import Mathlib.Analysis.Normed.Ring.Lemmas
-import Mathlib.RingTheory.Polynomial.GaussLemma
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Polynomial.Basic
+module
+
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.Algebra.Polynomial.Degree.Defs
+public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.Analysis.Normed.Ring.Lemmas
+public import Mathlib.RingTheory.Polynomial.GaussLemma
+public import Mathlib.Tactic.Basify
+public import Mathlib.Tactic.ENatToNat
+public import Mathlib.Tactic.Polynomial.Basic
+
+@[expose] public section
 
 /-!
 # Gauss's lemma, mod-`p` form

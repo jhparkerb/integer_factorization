@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Computed
+module
+
+public import IntegerFactorization.Params.Computed
+
+@[expose] public section
 
 /-!
 # The computed roundings of Definition 2.7 (proof of Lemma 2.8, PDF p. 13)

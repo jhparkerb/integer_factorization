@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.TreeBadC
-import IntegerFactorization.Sec6.LapSamplerDist
+module
+
+public import IntegerFactorization.Sec6.TreeBadC
+public import IntegerFactorization.Sec6.LapSamplerDist
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2) for the capped `DescentTree` (PDF p. 39 statement, pp. 39–41 proof)

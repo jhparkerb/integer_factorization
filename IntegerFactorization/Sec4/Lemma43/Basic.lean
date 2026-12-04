@@ -1,9 +1,13 @@
-import Mathlib.Analysis.SpecialFunctions.Log.Monotone
-import IntegerFactorization.Sec3.Lemma354a
-import IntegerFactorization.Sec4.BoxCount
-import IntegerFactorization.Sec4.Level0
-import IntegerFactorization.Sec3.Lemma364
-import IntegerFactorization.Asymp.PrimeCount
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Monotone
+public import IntegerFactorization.Sec3.Lemma354a
+public import IntegerFactorization.Sec4.BoxCount
+public import IntegerFactorization.Sec4.Level0
+public import IntegerFactorization.Sec3.Lemma364
+public import IntegerFactorization.Asymp.PrimeCount
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 1: the objects of the proof, skeleton steps (box density, prime counts),

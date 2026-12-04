@@ -1,4 +1,8 @@
-import IntegerFactorization.Prop24
+module
+
+public import IntegerFactorization.Prop24
+
+@[expose] public section
 
 /-!
 # Box averages and window averages (generic layer of Proposition 2.4)  [unbuilt draft]

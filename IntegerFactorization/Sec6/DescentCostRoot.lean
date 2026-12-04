@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.DescentCostTree
+module
+
+public import IntegerFactorization.Sec6.DescentCostTree
+
+@[expose] public section
 
 /-!
 # The counted cost of `DescentTree(q₀)` (Definition 4.5(1), PDF p. 38; PDF pp. 40, 47, 49)

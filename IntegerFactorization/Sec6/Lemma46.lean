@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeRoot
+module
+
+public import IntegerFactorization.Sec6.TreeRoot
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2): helper lemmas (PDF pp. 39–41)

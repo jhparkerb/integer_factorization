@@ -1,12 +1,16 @@
-import IntegerFactorization.Sec6.FactorC
-import IntegerFactorization.Sec6.PhaseCostC
-import IntegerFactorization.Sec6.SpaceFinC
-import IntegerFactorization.Sec6.FactorCostC
-import IntegerFactorization.Sec6.WaldC
-import IntegerFactorization.Asymptotics
-import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Sec6.CharCostL
-import IntegerFactorization.Asymp.LNotation
+module
+
+public import IntegerFactorization.Sec6.FactorC
+public import IntegerFactorization.Sec6.PhaseCostC
+public import IntegerFactorization.Sec6.SpaceFinC
+public import IntegerFactorization.Sec6.FactorCostC
+public import IntegerFactorization.Sec6.WaldC
+public import IntegerFactorization.Asymptotics
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Sec6.CharCostL
+public import IntegerFactorization.Asymp.LNotation
+
+@[expose] public section
 
 /-!
 # Steps 2 and 4 of the proof of Theorem 1.1 over `Comp` (PDF pp. 46–49)

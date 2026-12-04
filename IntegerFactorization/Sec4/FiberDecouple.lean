@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.FiberLattice
-import IntegerFactorization.Sec4.FiberTail
+module
+
+public import IntegerFactorization.Sec4.FiberLattice
+public import IntegerFactorization.Sec4.FiberTail
+
+@[expose] public section
 
 /-!
 # L4.2(3)(b): decoupling the mod-`N` condition from a fiber (PDF p. 31, "For (b)")

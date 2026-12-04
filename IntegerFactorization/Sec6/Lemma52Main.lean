@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.Lemma52Newton
+module
+
+public import IntegerFactorization.Sec6.Lemma52Newton
+
+@[expose] public section
 
 /-!
 # Lemma 5.2 over `Comp` (PDF p. 43 statement, pp. 43–44 proof)

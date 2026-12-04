@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.LLTMain
+module
+
+public import IntegerFactorization.Sec3.LLTMain
+
+@[expose] public section
 
 /-!
 # Local limit bound: the error terms are `o(1/√m)`

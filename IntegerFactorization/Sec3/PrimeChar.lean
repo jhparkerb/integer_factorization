@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec3.PrimeSums
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+module
+
+public import IntegerFactorization.Sec3.PrimeSums
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+
+@[expose] public section
 
 /-!
 # Lemma 3.5(3), PDF p. 20: mean, variance and characteristic function of `Q`

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.Descent
+module
+
+public import IntegerFactorization.Sec6.Descent
+
+@[expose] public section
 
 /-!
 # A gcd fact for the descent invariants

@@ -1,5 +1,9 @@
-import Mathlib.Algebra.Order.Floor.Semifield
-import IntegerFactorization.Params.Ladder
+module
+
+public import Mathlib.Algebra.Order.Floor.Semifield
+public import IntegerFactorization.Params.Ladder
+
+@[expose] public section
 
 /-!
 # Lemma 2.8(2) and `ParamsValid(N)`

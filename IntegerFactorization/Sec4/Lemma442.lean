@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec4.Lemma441
-import IntegerFactorization.Sec3.Lemma354a
-import IntegerFactorization.Sec6.ShiftCore
-import IntegerFactorization.Sec4.BoxWindow
+module
+
+public import IntegerFactorization.Sec4.Lemma441
+public import IntegerFactorization.Sec3.Lemma354a
+public import IntegerFactorization.Sec6.ShiftCore
+public import IntegerFactorization.Sec4.BoxWindow
+
+@[expose] public section
 
 /-!
 # Lemma 4.4(2) — level-0 rational roots (PDF pp. 35, 37–38), item L4.4(2)

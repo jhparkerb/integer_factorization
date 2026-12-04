@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.APAsymptotic
+module
+
+public import IntegerFactorization.Sec3.APAsymptotic
+
+@[expose] public section
 
 /-!
 # Counting lemmas for the tail-fixing argument of L3.5(4)(b) / L3.6(3) (PDF pp. 23, 26)

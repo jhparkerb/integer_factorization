@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseAccC
+module
+
+public import IntegerFactorization.Sec6.PhaseAccC
+
+@[expose] public section
 
 /-!
 # The coins of the passes of an overwrite loop are independent (for Step 3's collection)

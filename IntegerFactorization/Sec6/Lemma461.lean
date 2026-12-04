@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.DescentCostBound
-import IntegerFactorization.Sec6.DescentVisits
+module
+
+public import IntegerFactorization.Sec6.DescentCostBound
+public import IntegerFactorization.Sec6.DescentVisits
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(1): tree size and the range of the `Factor` calls (PDF p. 39 statement, p. 39 proof)

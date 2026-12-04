@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.SpaceFinLeaf
+module
+
+public import IntegerFactorization.Sec6.SpaceFinLeaf
+
+@[expose] public section
 
 /-!
 # Bounded space with finitely many outputs: the capped `DescentTree` (Definition 4.5)

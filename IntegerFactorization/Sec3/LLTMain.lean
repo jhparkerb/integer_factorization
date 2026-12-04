@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.LLTInt
+module
+
+public import IntegerFactorization.Sec3.LLTInt
+
+@[expose] public section
 
 /-!
 # Lemma 3.5(3), local limit bound: the window probability `Pwin` via Gaussian kernels

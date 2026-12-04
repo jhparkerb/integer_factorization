@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec3.LatticeBox
-import IntegerFactorization.Prop22Box
+module
+
+public import IntegerFactorization.Sec3.LatticeBox
+public import IntegerFactorization.Prop22Box
+
+@[expose] public section
 
 /-!
 # Definition 4.1 and the data of Lemma 4.2(3)

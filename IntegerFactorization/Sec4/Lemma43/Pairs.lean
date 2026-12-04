@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Moment
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Moment
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 3: second moment, set-up and the lattice progression bound `pair_AP`.

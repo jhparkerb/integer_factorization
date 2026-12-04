@@ -1,16 +1,20 @@
-import Mathlib.NumberTheory.MulChar.Duality
-import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.NumberTheory.LSeries.DirichletContinuation
-import Mathlib.NumberTheory.NumberField.DedekindZeta
-import Mathlib.Order.CompletePartialOrder
-import Mathlib.Probability.Distributions.Bernoulli
-import Mathlib.Probability.ProductMeasure
-import Mathlib.RingTheory.Frobenius
-import Mathlib.RingTheory.Unramified.Locus
-import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import IntegerFactorization.Sec5.QuadChar
-import IntegerFactorization.Sec5.FormField
+module
+
+public import Mathlib.NumberTheory.MulChar.Duality
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import Mathlib.NumberTheory.NumberField.DedekindZeta
+public import Mathlib.Order.CompletePartialOrder
+public import Mathlib.Probability.Distributions.Bernoulli
+public import Mathlib.Probability.ProductMeasure
+public import Mathlib.RingTheory.Frobenius
+public import Mathlib.RingTheory.Unramified.Locus
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import IntegerFactorization.Sec5.QuadChar
+public import IntegerFactorization.Sec5.FormField
+
+@[expose] public section
 
 /-!
 # Classical inputs (Proposition 2.6, PDF pp. 10–11, and AKS, §2.1, PDF pp. 7–8)

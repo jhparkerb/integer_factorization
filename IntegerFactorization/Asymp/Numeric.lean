@@ -1,4 +1,8 @@
-import IntegerFactorization.Asymp.Growth
+module
+
+public import IntegerFactorization.Asymp.Growth
+
+@[expose] public section
 
 /-!
 # Eventual numerical comparisons

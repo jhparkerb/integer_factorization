@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Part2
+module
+
+public import IntegerFactorization.Params.Part2
+
+@[expose] public section
 
 /-!
 # Lemma 2.8(4): the tuned smoothness grid

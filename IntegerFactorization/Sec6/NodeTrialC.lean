@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.DescentTreeChecks
-import IntegerFactorization.Sec6.TrialCompare
-import IntegerFactorization.Sec6.TreeCancel
+module
+
+public import IntegerFactorization.Sec6.DescentTreeChecks
+public import IntegerFactorization.Sec6.TrialCompare
+public import IntegerFactorization.Sec6.TreeCancel
+
+@[expose] public section
 
 /-!
 # One trial of the capped `AlgNode` against the exact trial (Lemma 4.6(2), PDF p. 40)

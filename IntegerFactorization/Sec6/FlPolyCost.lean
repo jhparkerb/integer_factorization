@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.CharSampler
+module
+
+public import IntegerFactorization.Sec6.CharSampler
+
+@[expose] public section
 
 /-!
 # Time and space of the `𝔽_ℓ[X]` routines (Lemma 5.1(3), PDF pp. 41–42)

@@ -1,24 +1,28 @@
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Algebra.Polynomial.Basic
-import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Data.Nat.Squarefree
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.ZMod.Units
-import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Monotonicity.Lemmas
-import Mathlib.Tactic.Polynomial.Basic
-import Mathlib.Tactic.ReduceModChar
-import IntegerFactorization.Lattice2
-import IntegerFactorization.Sec6.LagrangeGaussComp
-import IntegerFactorization.Prop23Comb
-import IntegerFactorization.Dixon
+module
+
+public import Mathlib.Algebra.Order.Star.Int
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Algebra.Polynomial.Basic
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Data.Nat.Squarefree
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.ZMod.Units
+public import Mathlib.RingTheory.Coprime.Basic
+public import Mathlib.RingTheory.WittVector.IsPoly
+public import Mathlib.Tactic.Basify
+public import Mathlib.Tactic.ENatToNat
+public import Mathlib.Tactic.Monotonicity.Lemmas
+public import Mathlib.Tactic.Polynomial.Basic
+public import Mathlib.Tactic.ReduceModChar
+public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Sec6.LagrangeGaussComp
+public import IntegerFactorization.Prop23Comb
+public import IntegerFactorization.Dixon
+
+@[expose] public section
 
 /-!
 # Proposition 2.3(2): smooth modular-ratio splitting (assembly)

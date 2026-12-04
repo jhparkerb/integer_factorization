@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.Step3DetC
-import IntegerFactorization.Sec6.PhaseOneThirdC
-import IntegerFactorization.Asymp.Numeric
-import IntegerFactorization.Sec6.FactorCostC
+module
+
+public import IntegerFactorization.Sec6.Step3DetC
+public import IntegerFactorization.Sec6.PhaseOneThirdC
+public import IntegerFactorization.Asymp.Numeric
+public import IntegerFactorization.Sec6.FactorCostC
+
+@[expose] public section
 
 /-!
 # Step 3 of the outer phase: expected time and worst-case space (PDF pp. 45–49)

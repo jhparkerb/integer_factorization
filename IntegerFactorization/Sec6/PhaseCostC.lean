@@ -1,9 +1,13 @@
-import IntegerFactorization.Sec6.DescentCostC
-import IntegerFactorization.Sec6.FactorC
-import IntegerFactorization.Sec6.SetupCostC
-import IntegerFactorization.Sec6.Step3CostC
-import IntegerFactorization.Sec6.Step45CostC
-import IntegerFactorization.Sec6.Step45TimeC
+module
+
+public import IntegerFactorization.Sec6.DescentCostC
+public import IntegerFactorization.Sec6.FactorC
+public import IntegerFactorization.Sec6.SetupCostC
+public import IntegerFactorization.Sec6.Step3CostC
+public import IntegerFactorization.Sec6.Step45CostC
+public import IntegerFactorization.Sec6.Step45TimeC
+
+@[expose] public section
 
 /-!
 # One outer phase of `SingleSplit(N)`: expected time and worst-case space (PDF pp. 47–49)

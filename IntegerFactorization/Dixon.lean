@@ -1,17 +1,21 @@
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Algebra.Order.Ring.Star
-import Mathlib.Basic.Real.Basic
-import Mathlib.CategoryTheory.Category.Basic
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.Probability.UniformOn
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.Bound
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Polynomial.Basic
-import Mathlib.Tactic.ReduceModChar
+module
+
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.Ring.Star
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.UniformOn
+public import Mathlib.RingTheory.WittVector.IsPoly
+public import Mathlib.Tactic.Basify
+public import Mathlib.Tactic.Bound
+public import Mathlib.Tactic.ENatToNat
+public import Mathlib.Tactic.Polynomial.Basic
+public import Mathlib.Tactic.ReduceModChar
+
+@[expose] public section
 
 /-!
 # Lemma 5.3: transcript-symmetric Dixon congruence-of-squares fruitfulness

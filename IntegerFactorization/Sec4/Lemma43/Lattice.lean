@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.LatticeAux
+module
+
+public import IntegerFactorization.Sec4.Lemma43.LatticeAux
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 4b: uniform comparison along one lattice (`far_lattice`).

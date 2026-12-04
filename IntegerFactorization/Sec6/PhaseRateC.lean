@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.PhaseBridgeC
-import IntegerFactorization.Sec6.DescentSplitC
-import IntegerFactorization.Sec6.Step3
+module
+
+public import IntegerFactorization.Sec6.PhaseBridgeC
+public import IntegerFactorization.Sec6.DescentSplitC
+public import IntegerFactorization.Sec6.Step3
+
+@[expose] public section
 
 /-!
 # Step 3 over `Comp`: the per-trial hit rate `p` (PDF pp. 47–48)

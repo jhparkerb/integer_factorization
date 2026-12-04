@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec3.Weight
-import Mathlib.Data.Nat.Choose.Multinomial
+module
+
+public import IntegerFactorization.Sec3.Weight
+public import Mathlib.Data.Nat.Choose.Multinomial
+
+@[expose] public section
 
 /-!
 # The closed form of `w̃_{y₁,u₀}(n)` (proof of Lemma 3.5(1), PDF p. 19)

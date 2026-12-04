@@ -1,4 +1,8 @@
-import IntegerFactorization.CostModel
+module
+
+public import IntegerFactorization.CostModel
+
+@[expose] public section
 
 /-!
 # The steps whose cost the paper states: a hypothesis of `Theorem_1_1`
@@ -9,8 +13,9 @@ of Lemma 2.8, and so on (`docs/costs.md` §B). A step whose
 cost the paper states but which `Factor` performs as a composition of §2.1 primitives has no
 field: it is charged those primitives, and its stated bound is a theorem (the enumeration of the
 primes `p ≤ B` and of the factor bases, `PhaseC.enumC`, bounded by `PhaseC.detB_enumC`; the
-evaluation of `Y`, `Z` and `gcd(Z − Y, N)`, `PhaseC.yzComp`; the steps of Lemma 3.6(2), `DescCtx.nonSkewC` and `DescCtx.boxPtC`; `w̃` from a
-factorization, `Primitives.wtC`; Gaussian elimination over `𝔽₂`, `PhaseC.gaussC`, bounded by
+evaluation of `Y`, `Z` and `gcd(Z − Y, N)`, `PhaseC.yzComp`; the steps of Lemma 3.6(2),
+`DescCtx.nonSkewC` and `DescCtx.boxPtC`; `w̃` from a factorization, `Primitives.wtC`; Gaussian
+elimination over `𝔽₂`, `PhaseC.gaussC`, bounded by
 `PhaseC.detB_gaussC_of_le`; `A_adj` by fraction-free Gaussian elimination,
 `Primitives.aadjC`, bounded by `Primitives.detB_aadjC`). The algorithm `Factor` charges each
 step of the first kind through one field of the

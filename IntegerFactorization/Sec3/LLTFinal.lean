@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.LLTNum
+module
+
+public import IntegerFactorization.Sec3.LLTNum
+
+@[expose] public section
 
 /-!
 # Lemma 3.5(3), PDF p. 20: the abstract uniform local limit bound

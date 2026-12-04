@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeMassC
+module
+
+public import IntegerFactorization.Sec6.TreeMassC
+
+@[expose] public section
 
 /-!
 # Failure localization over `Comp` (Lemma 4.6(2), PDF p. 40): the toolkit

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseValuesC
+module
+
+public import IntegerFactorization.Sec6.PhaseValuesC
+
+@[expose] public section
 
 /-!
 # Step 3(b)'s verification over `Comp`: its value under `FacSpec` (Definition 6.1, PDF p. 45)

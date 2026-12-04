@@ -1,7 +1,11 @@
-import IntegerFactorization.ClassicalInputs
-import Mathlib.NumberTheory.RamificationInertia.Galois
-import Mathlib.NumberTheory.RamificationInertia.Unramified
-import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+module
+
+public import IntegerFactorization.ClassicalInputs
+public import Mathlib.NumberTheory.RamificationInertia.Galois
+public import Mathlib.NumberTheory.RamificationInertia.Unramified
+public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
+
+@[expose] public section
 
 /-!
 # The two cases of effective Chebotarev used in Lemma 5.1(3) (PDF pp. 42–43)

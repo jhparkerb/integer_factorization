@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.DescentTreeValues
-import IntegerFactorization.Sec3.Lemma362
+module
+
+public import IntegerFactorization.Sec6.DescentTreeValues
+public import IntegerFactorization.Sec3.Lemma362
+
+@[expose] public section
 
 /-!
 # Definition 4.5's capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` (PDF p. 38)

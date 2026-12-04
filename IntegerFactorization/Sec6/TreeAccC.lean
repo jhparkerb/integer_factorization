@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.AEOutC
-import IntegerFactorization.Sec6.TreeLocalC
-import IntegerFactorization.Sec6.Step3
+module
+
+public import IntegerFactorization.Sec6.AEOutC
+public import IntegerFactorization.Sec6.TreeLocalC
+public import IntegerFactorization.Sec6.Step3
+
+@[expose] public section
 
 /-!
 # What an accepted trial of the capped `DescentTree` carries, almost surely (Definition 4.5)

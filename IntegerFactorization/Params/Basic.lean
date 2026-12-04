@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Defs
+module
+
+public import IntegerFactorization.Params.Defs
+
+@[expose] public section
 
 /-!
 # Lemma 2.8: basic toolkit

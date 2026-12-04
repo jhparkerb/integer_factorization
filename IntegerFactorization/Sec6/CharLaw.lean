@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.CharSampler
-import IntegerFactorization.Sec6.CharTuple
-import IntegerFactorization.Sec5.IchLower
+module
+
+public import IntegerFactorization.Sec6.CharSampler
+public import IntegerFactorization.Sec6.CharTuple
+public import IntegerFactorization.Sec5.IchLower
+
+@[expose] public section
 
 /-!
 # The law of the capped `I_ch(ι)` sampler (Lemma 5.1(3), PDF pp. 41–42, 45)

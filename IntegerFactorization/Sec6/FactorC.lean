@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.RaceC
-import IntegerFactorization.Sec6.PhaseOneThirdC
+module
+
+public import IntegerFactorization.Sec6.RaceC
+public import IntegerFactorization.Sec6.PhaseOneThirdC
+
+@[expose] public section
 
 /-!
 # `Factor` and `SingleSplit` (Definition 6.1, PDF pp. 44–45) over `Comp`; Step 1 of the proof of

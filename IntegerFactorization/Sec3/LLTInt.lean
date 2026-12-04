@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.LLTPhi
+module
+
+public import IntegerFactorization.Sec3.LLTPhi
+
+@[expose] public section
 
 /-!
 # Local limit bound (PDF p. 20): the three ranges for the Fourier integral

@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.TreeLocalCBase
-import IntegerFactorization.Sec6.CharSampler
-import IntegerFactorization.Sec6.CharTuple
-import IntegerFactorization.Sec6.Phase
+module
+
+public import IntegerFactorization.Sec6.TreeLocalCBase
+public import IntegerFactorization.Sec6.CharSampler
+public import IntegerFactorization.Sec6.CharTuple
+public import IntegerFactorization.Sec6.Phase
+
+@[expose] public section
 
 /-!
 # Definition 6.1, Steps 1–2, over `Comp` (PDF p. 45)

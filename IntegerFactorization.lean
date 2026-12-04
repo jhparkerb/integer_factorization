@@ -1,190 +1,192 @@
-import IntegerFactorization.CostModel
-import IntegerFactorization.StatedStepCosts
-import IntegerFactorization.StatedStepCostsExact
-import IntegerFactorization.Capped
-import IntegerFactorization.PrimSteps
-import IntegerFactorization.Statement
-import IntegerFactorization.Elementary
-import IntegerFactorization.Dixon
-import IntegerFactorization.Asymptotics
-import IntegerFactorization.Lattice2
-import IntegerFactorization.Prop22
-import IntegerFactorization.Prop23Comb
-import IntegerFactorization.Prop23
-import IntegerFactorization.IrredCount
-import IntegerFactorization.Prop25
-import IntegerFactorization.Lemma52
-import IntegerFactorization.Prop22LLL
-import IntegerFactorization.Asymp.LNotation
-import IntegerFactorization.Asymp.Growth
-import IntegerFactorization.Asymp.Numeric
-import IntegerFactorization.Asymp.PrimeCount
-import IntegerFactorization.ClassicalInputs
-import IntegerFactorization.Params.Consts
-import IntegerFactorization.Params.Defs
-import IntegerFactorization.Params.Basic
-import IntegerFactorization.Params.Ladder
-import IntegerFactorization.Params.Part2
-import IntegerFactorization.Params.Exists
-import IntegerFactorization.Params.FixedPoint
-import IntegerFactorization.Params.Values
-import IntegerFactorization.Params.Tuned
-import IntegerFactorization.Params.Cases
-import IntegerFactorization.Params
-import IntegerFactorization.Prop22Box
-import IntegerFactorization.Prop24
-import IntegerFactorization.Alg.Lengths
-import IntegerFactorization.Sec3.Gevrey
-import IntegerFactorization.Sec3.HybridLargeSieve
-import IntegerFactorization.Sec3.Brun
-import IntegerFactorization.Sec3.Weight
-import IntegerFactorization.Sec3.WeightMultinomial
-import IntegerFactorization.Sec3.APAsymptotic
-import IntegerFactorization.Sec3.LatticeBox
-import IntegerFactorization.Sec3.Lemma362
-import IntegerFactorization.Sec3.Lemma364
-import IntegerFactorization.Sec3.Lemma354a
-import IntegerFactorization.Sec4.Laplace
-import IntegerFactorization.Alg.GaussMod
-import IntegerFactorization.Sec4.Lemma421
-import IntegerFactorization.Sec4.BoxCount
-import IntegerFactorization.Sec4.Level0
-import IntegerFactorization.Sec4.Lemma43
-import IntegerFactorization.Sec4.Concentration
-import IntegerFactorization.Sec4.Lemma441
-import IntegerFactorization.Sec4.BoxWindow
-import IntegerFactorization.Sec4.Lemma442
-import IntegerFactorization.Sec5.Certification
-import IntegerFactorization.Sec5.ChebCases
-import IntegerFactorization.Sec5.Lemma513
-import IntegerFactorization.Sec5.SamplerAlgebra
-import IntegerFactorization.Sec5.IchLower
-import IntegerFactorization.Sec6.Dist
-import IntegerFactorization.Sec6.DrawCond
-import IntegerFactorization.Sec6.PhaseCore
-import IntegerFactorization.Sec6.Descent
-import IntegerFactorization.Sec6.ShiftCore
-import IntegerFactorization.Sec6.ShiftSteps
-import IntegerFactorization.Sec6.Lemma46Tree
-import IntegerFactorization.Sec6.TreeCancel
-import IntegerFactorization.Sec6.TreeNode
-import IntegerFactorization.Sec6.TreeRoot
-import IntegerFactorization.Sec6.Lemma46
-import IntegerFactorization.Sec6.Phase
-import IntegerFactorization.Sec6.Gauss
-import IntegerFactorization.Sec6.GaussComp
-import IntegerFactorization.Sec6.Caps
-import IntegerFactorization.Sec6.AdjElim
-import IntegerFactorization.Sec6.GboxDraw
-import IntegerFactorization.Sec6.LagrangeGaussComp
-import IntegerFactorization.Sec6.RadiusDraw
-import IntegerFactorization.Sec6.LatticeDraw
-import IntegerFactorization.Sec6.LapSampler
-import IntegerFactorization.Sec6.LapSamplerLaw
-import IntegerFactorization.Sec6.LapSamplerDist
-import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Sec6.LapSamplerTime
-import IntegerFactorization.Sec6.LapSamplerU
-import IntegerFactorization.Sec6.Lemma422
-import IntegerFactorization.Sec6.CharTuple
-import IntegerFactorization.Sec6.FlPolyComp
-import IntegerFactorization.Sec6.CharSampler
-import IntegerFactorization.Sec6.CharLaw
-import IntegerFactorization.Sec6.CharStep2
-import IntegerFactorization.Sec6.FlPolyCost
-import IntegerFactorization.Sec6.ZPolyComp
-import IntegerFactorization.Sec6.Lemma52Comp
-import IntegerFactorization.Sec6.Lemma52Newton
-import IntegerFactorization.Sec6.Lemma52Main
-import IntegerFactorization.Sec6.CharCost
-import IntegerFactorization.Sec6.CharDrawCost
-import IntegerFactorization.Sec6.CharCostL
-import IntegerFactorization.Sec6.CharCert
-import IntegerFactorization.Sec6.DescentTreeComp
-import IntegerFactorization.Sec6.WeightComp
-import IntegerFactorization.Sec6.FixedPointComp
-import IntegerFactorization.Sec6.WeightCost
-import IntegerFactorization.Sec6.DescentTreeValues
-import IntegerFactorization.Sec6.BoxSampler
-import IntegerFactorization.Sec6.DescentTreeChecks
-import IntegerFactorization.Sec6.TrialCompare
-import IntegerFactorization.Sec6.NodeTrialC
-import IntegerFactorization.Sec6.RootTrialC
-import IntegerFactorization.Sec6.TrialLoopC
-import IntegerFactorization.Sec6.CapNumeric
-import IntegerFactorization.Sec6.NodeTimeoutC
-import IntegerFactorization.Sec6.RootTimeoutC
-import IntegerFactorization.Sec6.TreeMassC
-import IntegerFactorization.Sec6.TreeLocalCBase
-import IntegerFactorization.Sec6.TreeLocalC
-import IntegerFactorization.Sec6.FuelValid
-import IntegerFactorization.Sec6.TreeBadC
-import IntegerFactorization.Sec6.Lemma46C
-import IntegerFactorization.Sec6.Finisher
-import IntegerFactorization.Sec6.PhaseSetupC
-import IntegerFactorization.Sec6.SetupNumC
-import IntegerFactorization.Sec6.PhaseTrialC
-import IntegerFactorization.Sec6.PhaseC
-import IntegerFactorization.Sec6.PhaseStep3C
-import IntegerFactorization.Sec6.PhaseValuesC
-import IntegerFactorization.Sec6.PhaseStep1C
-import IntegerFactorization.Sec6.PhaseStep2C
-import IntegerFactorization.Sec6.PhaseDrawZC
-import IntegerFactorization.Sec6.PhaseRelCheckC
-import IntegerFactorization.Sec6.PhaseTrialValC
-import IntegerFactorization.Sec6.AEOutC
-import IntegerFactorization.Sec6.TreeAccC
-import IntegerFactorization.Sec6.TreeInvC
-import IntegerFactorization.Sec6.WtCostRange
-import IntegerFactorization.Sec6.PhaseAccC
-import IntegerFactorization.Sec6.PassCoinsC
-import IntegerFactorization.Sec6.DescentSplitC
-import IntegerFactorization.Sec6.PhaseAccPC
-import IntegerFactorization.Sec6.PiCountC
-import IntegerFactorization.Sec6.PhaseBlindC
-import IntegerFactorization.Sec6.PhaseCleanC
-import IntegerFactorization.Sec6.PhaseBridgeC
-import IntegerFactorization.Sec6.PhaseRateC
-import IntegerFactorization.Sec6.PhaseOneThirdC
-import IntegerFactorization.Sec6.RaceC
-import IntegerFactorization.Sec6.FactorC
-import IntegerFactorization.Sec6.WaldC
-import IntegerFactorization.Sec6.BudgetC
-import IntegerFactorization.Sec6.CostFrameC
-import IntegerFactorization.Sec6.SpaceFinC
-import IntegerFactorization.Sec6.SpaceFinBase
-import IntegerFactorization.Sec6.SpaceFinLeaf
-import IntegerFactorization.Sec6.SpaceFinDesc
-import IntegerFactorization.Sec6.SpaceFinPhase
-import IntegerFactorization.Sec6.DescentCostFrame
-import IntegerFactorization.Sec6.DescentCostOps
-import IntegerFactorization.Sec6.DescentCostNumDef
-import IntegerFactorization.Sec6.DescentCostNum
-import IntegerFactorization.Sec6.DescentCostTrial
-import IntegerFactorization.Sec6.DescentCostTree
-import IntegerFactorization.Sec6.DescentCostRoot
-import IntegerFactorization.Sec6.DescentCostBound
-import IntegerFactorization.Sec6.DescentVisits
-import IntegerFactorization.Sec6.Lemma461
-import IntegerFactorization.Sec6.DescentCostC
-import IntegerFactorization.Sec6.PhaseCostC
-import IntegerFactorization.Sec6.Step3DetC
-import IntegerFactorization.Sec6.Step3CostC
-import IntegerFactorization.Sec6.Step45CostC
-import IntegerFactorization.Sec6.Step45TimeC
-import IntegerFactorization.Sec6.FactorCostC
-import IntegerFactorization.Sec6.SetupDrawsC
-import IntegerFactorization.Sec6.SetupGateC
-import IntegerFactorization.Sec6.FactorBaseCost
-import IntegerFactorization.Sec6.SetupCostC
-import IntegerFactorization.Sec6.Step3
-import IntegerFactorization.Lattice.GSProj
-import IntegerFactorization.Lattice.GSInt
-import IntegerFactorization.Lattice.LLLAlg
-import IntegerFactorization.Lattice.LLLStep
-import IntegerFactorization.Lattice.LLLTerm
-import IntegerFactorization.Lattice.LLLBound
-import IntegerFactorization.Model.PrimitivesWitness
-import IntegerFactorization.Model.SamplerWitness
-import IntegerFactorization.Model.IrredF3Witness
-import IntegerFactorization.PrimitivesInhabited
+module
+
+public import IntegerFactorization.CostModel
+public import IntegerFactorization.StatedStepCosts
+public import IntegerFactorization.StatedStepCostsExact
+public import IntegerFactorization.Capped
+public import IntegerFactorization.PrimSteps
+public import IntegerFactorization.Statement
+public import IntegerFactorization.Elementary
+public import IntegerFactorization.Dixon
+public import IntegerFactorization.Asymptotics
+public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Prop22
+public import IntegerFactorization.Prop23Comb
+public import IntegerFactorization.Prop23
+public import IntegerFactorization.IrredCount
+public import IntegerFactorization.Prop25
+public import IntegerFactorization.Lemma52
+public import IntegerFactorization.Prop22LLL
+public import IntegerFactorization.Asymp.LNotation
+public import IntegerFactorization.Asymp.Growth
+public import IntegerFactorization.Asymp.Numeric
+public import IntegerFactorization.Asymp.PrimeCount
+public import IntegerFactorization.ClassicalInputs
+public import IntegerFactorization.Params.Consts
+public import IntegerFactorization.Params.Defs
+public import IntegerFactorization.Params.Basic
+public import IntegerFactorization.Params.Ladder
+public import IntegerFactorization.Params.Part2
+public import IntegerFactorization.Params.Exists
+public import IntegerFactorization.Params.FixedPoint
+public import IntegerFactorization.Params.Values
+public import IntegerFactorization.Params.Tuned
+public import IntegerFactorization.Params.Cases
+public import IntegerFactorization.Params
+public import IntegerFactorization.Prop22Box
+public import IntegerFactorization.Prop24
+public import IntegerFactorization.Alg.Lengths
+public import IntegerFactorization.Sec3.Gevrey
+public import IntegerFactorization.Sec3.HybridLargeSieve
+public import IntegerFactorization.Sec3.Brun
+public import IntegerFactorization.Sec3.Weight
+public import IntegerFactorization.Sec3.WeightMultinomial
+public import IntegerFactorization.Sec3.APAsymptotic
+public import IntegerFactorization.Sec3.LatticeBox
+public import IntegerFactorization.Sec3.Lemma362
+public import IntegerFactorization.Sec3.Lemma364
+public import IntegerFactorization.Sec3.Lemma354a
+public import IntegerFactorization.Sec4.Laplace
+public import IntegerFactorization.Alg.GaussMod
+public import IntegerFactorization.Sec4.Lemma421
+public import IntegerFactorization.Sec4.BoxCount
+public import IntegerFactorization.Sec4.Level0
+public import IntegerFactorization.Sec4.Lemma43
+public import IntegerFactorization.Sec4.Concentration
+public import IntegerFactorization.Sec4.Lemma441
+public import IntegerFactorization.Sec4.BoxWindow
+public import IntegerFactorization.Sec4.Lemma442
+public import IntegerFactorization.Sec5.Certification
+public import IntegerFactorization.Sec5.ChebCases
+public import IntegerFactorization.Sec5.Lemma513
+public import IntegerFactorization.Sec5.SamplerAlgebra
+public import IntegerFactorization.Sec5.IchLower
+public import IntegerFactorization.Sec6.Dist
+public import IntegerFactorization.Sec6.DrawCond
+public import IntegerFactorization.Sec6.PhaseCore
+public import IntegerFactorization.Sec6.Descent
+public import IntegerFactorization.Sec6.ShiftCore
+public import IntegerFactorization.Sec6.ShiftSteps
+public import IntegerFactorization.Sec6.Lemma46Tree
+public import IntegerFactorization.Sec6.TreeCancel
+public import IntegerFactorization.Sec6.TreeNode
+public import IntegerFactorization.Sec6.TreeRoot
+public import IntegerFactorization.Sec6.Lemma46
+public import IntegerFactorization.Sec6.Phase
+public import IntegerFactorization.Sec6.Gauss
+public import IntegerFactorization.Sec6.GaussComp
+public import IntegerFactorization.Sec6.Caps
+public import IntegerFactorization.Sec6.AdjElim
+public import IntegerFactorization.Sec6.GboxDraw
+public import IntegerFactorization.Sec6.LagrangeGaussComp
+public import IntegerFactorization.Sec6.RadiusDraw
+public import IntegerFactorization.Sec6.LatticeDraw
+public import IntegerFactorization.Sec6.LapSampler
+public import IntegerFactorization.Sec6.LapSamplerLaw
+public import IntegerFactorization.Sec6.LapSamplerDist
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Sec6.LapSamplerTime
+public import IntegerFactorization.Sec6.LapSamplerU
+public import IntegerFactorization.Sec6.Lemma422
+public import IntegerFactorization.Sec6.CharTuple
+public import IntegerFactorization.Sec6.FlPolyComp
+public import IntegerFactorization.Sec6.CharSampler
+public import IntegerFactorization.Sec6.CharLaw
+public import IntegerFactorization.Sec6.CharStep2
+public import IntegerFactorization.Sec6.FlPolyCost
+public import IntegerFactorization.Sec6.ZPolyComp
+public import IntegerFactorization.Sec6.Lemma52Comp
+public import IntegerFactorization.Sec6.Lemma52Newton
+public import IntegerFactorization.Sec6.Lemma52Main
+public import IntegerFactorization.Sec6.CharCost
+public import IntegerFactorization.Sec6.CharDrawCost
+public import IntegerFactorization.Sec6.CharCostL
+public import IntegerFactorization.Sec6.CharCert
+public import IntegerFactorization.Sec6.DescentTreeComp
+public import IntegerFactorization.Sec6.WeightComp
+public import IntegerFactorization.Sec6.FixedPointComp
+public import IntegerFactorization.Sec6.WeightCost
+public import IntegerFactorization.Sec6.DescentTreeValues
+public import IntegerFactorization.Sec6.BoxSampler
+public import IntegerFactorization.Sec6.DescentTreeChecks
+public import IntegerFactorization.Sec6.TrialCompare
+public import IntegerFactorization.Sec6.NodeTrialC
+public import IntegerFactorization.Sec6.RootTrialC
+public import IntegerFactorization.Sec6.TrialLoopC
+public import IntegerFactorization.Sec6.CapNumeric
+public import IntegerFactorization.Sec6.NodeTimeoutC
+public import IntegerFactorization.Sec6.RootTimeoutC
+public import IntegerFactorization.Sec6.TreeMassC
+public import IntegerFactorization.Sec6.TreeLocalCBase
+public import IntegerFactorization.Sec6.TreeLocalC
+public import IntegerFactorization.Sec6.FuelValid
+public import IntegerFactorization.Sec6.TreeBadC
+public import IntegerFactorization.Sec6.Lemma46C
+public import IntegerFactorization.Sec6.Finisher
+public import IntegerFactorization.Sec6.PhaseSetupC
+public import IntegerFactorization.Sec6.SetupNumC
+public import IntegerFactorization.Sec6.PhaseTrialC
+public import IntegerFactorization.Sec6.PhaseC
+public import IntegerFactorization.Sec6.PhaseStep3C
+public import IntegerFactorization.Sec6.PhaseValuesC
+public import IntegerFactorization.Sec6.PhaseStep1C
+public import IntegerFactorization.Sec6.PhaseStep2C
+public import IntegerFactorization.Sec6.PhaseDrawZC
+public import IntegerFactorization.Sec6.PhaseRelCheckC
+public import IntegerFactorization.Sec6.PhaseTrialValC
+public import IntegerFactorization.Sec6.AEOutC
+public import IntegerFactorization.Sec6.TreeAccC
+public import IntegerFactorization.Sec6.TreeInvC
+public import IntegerFactorization.Sec6.WtCostRange
+public import IntegerFactorization.Sec6.PhaseAccC
+public import IntegerFactorization.Sec6.PassCoinsC
+public import IntegerFactorization.Sec6.DescentSplitC
+public import IntegerFactorization.Sec6.PhaseAccPC
+public import IntegerFactorization.Sec6.PiCountC
+public import IntegerFactorization.Sec6.PhaseBlindC
+public import IntegerFactorization.Sec6.PhaseCleanC
+public import IntegerFactorization.Sec6.PhaseBridgeC
+public import IntegerFactorization.Sec6.PhaseRateC
+public import IntegerFactorization.Sec6.PhaseOneThirdC
+public import IntegerFactorization.Sec6.RaceC
+public import IntegerFactorization.Sec6.FactorC
+public import IntegerFactorization.Sec6.WaldC
+public import IntegerFactorization.Sec6.BudgetC
+public import IntegerFactorization.Sec6.CostFrameC
+public import IntegerFactorization.Sec6.SpaceFinC
+public import IntegerFactorization.Sec6.SpaceFinBase
+public import IntegerFactorization.Sec6.SpaceFinLeaf
+public import IntegerFactorization.Sec6.SpaceFinDesc
+public import IntegerFactorization.Sec6.SpaceFinPhase
+public import IntegerFactorization.Sec6.DescentCostFrame
+public import IntegerFactorization.Sec6.DescentCostOps
+public import IntegerFactorization.Sec6.DescentCostNumDef
+public import IntegerFactorization.Sec6.DescentCostNum
+public import IntegerFactorization.Sec6.DescentCostTrial
+public import IntegerFactorization.Sec6.DescentCostTree
+public import IntegerFactorization.Sec6.DescentCostRoot
+public import IntegerFactorization.Sec6.DescentCostBound
+public import IntegerFactorization.Sec6.DescentVisits
+public import IntegerFactorization.Sec6.Lemma461
+public import IntegerFactorization.Sec6.DescentCostC
+public import IntegerFactorization.Sec6.PhaseCostC
+public import IntegerFactorization.Sec6.Step3DetC
+public import IntegerFactorization.Sec6.Step3CostC
+public import IntegerFactorization.Sec6.Step45CostC
+public import IntegerFactorization.Sec6.Step45TimeC
+public import IntegerFactorization.Sec6.FactorCostC
+public import IntegerFactorization.Sec6.SetupDrawsC
+public import IntegerFactorization.Sec6.SetupGateC
+public import IntegerFactorization.Sec6.FactorBaseCost
+public import IntegerFactorization.Sec6.SetupCostC
+public import IntegerFactorization.Sec6.Step3
+public import IntegerFactorization.Lattice.GSProj
+public import IntegerFactorization.Lattice.GSInt
+public import IntegerFactorization.Lattice.LLLAlg
+public import IntegerFactorization.Lattice.LLLStep
+public import IntegerFactorization.Lattice.LLLTerm
+public import IntegerFactorization.Lattice.LLLBound
+public import IntegerFactorization.Model.PrimitivesWitness
+public import IntegerFactorization.Model.SamplerWitness
+public import IntegerFactorization.Model.IrredF3Witness
+public import IntegerFactorization.PrimitivesInhabited

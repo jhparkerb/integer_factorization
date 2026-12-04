@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.Lemma52Comp
+module
+
+public import IntegerFactorization.Sec6.Lemma52Comp
+
+@[expose] public section
 
 /-!
 # Lemma 5.2: the residues mod `3^{2^k}`, the Newton loop and the final test (PDF pp. 43–44)

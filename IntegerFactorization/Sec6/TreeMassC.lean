@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.RootTimeoutC
+module
+
+public import IntegerFactorization.Sec6.RootTimeoutC
+
+@[expose] public section
 
 /-!
 # The failure mass of the capped relaxed tree (Lemma 4.6(2), PDF pp. 40–41)

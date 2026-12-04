@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.ZPolyInt
-import IntegerFactorization.Sec5.Lemma52Bounds
-import IntegerFactorization.StatedStepCosts
+module
+
+public import IntegerFactorization.Sec6.ZPolyInt
+public import IntegerFactorization.Sec5.Lemma52Bounds
+public import IntegerFactorization.StatedStepCosts
+
+@[expose] public section
 
 /-!
 # Lemma 5.2 as a computation (PDF pp. 43–44)

@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.FlPolyCost
-import IntegerFactorization.Sec6.CharLaw
+module
+
+public import IntegerFactorization.Sec6.FlPolyCost
+public import IntegerFactorization.Sec6.CharLaw
+
+@[expose] public section
 
 /-!
 # Expected time and space of one proposal of the `I_ch` sampler (Lemma 5.1(3), PDF pp. 41–42)

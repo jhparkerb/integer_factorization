@@ -1,16 +1,20 @@
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
-import IntegerFactorization.Alg.Lengths
-import IntegerFactorization.Sec5.VAprime
-import IntegerFactorization.Sec5.FormField
-import IntegerFactorization.Sec5.DiscBound
-import IntegerFactorization.Sec5.CoeffBound
-import IntegerFactorization.Sec5.Standard
-import IntegerFactorization.Sec5.LenPOf
-import IntegerFactorization.Sec5.LenPOfIndex
-import IntegerFactorization.Sec5.RelDisc
-import IntegerFactorization.Params
-import IntegerFactorization.Prop25
-import IntegerFactorization.Sec3.Brun
+module
+
+public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+public import IntegerFactorization.Alg.Lengths
+public import IntegerFactorization.Sec5.VAprime
+public import IntegerFactorization.Sec5.FormField
+public import IntegerFactorization.Sec5.DiscBound
+public import IntegerFactorization.Sec5.CoeffBound
+public import IntegerFactorization.Sec5.Standard
+public import IntegerFactorization.Sec5.LenPOf
+public import IntegerFactorization.Sec5.LenPOfIndex
+public import IntegerFactorization.Sec5.RelDisc
+public import IntegerFactorization.Params
+public import IntegerFactorization.Prop25
+public import IntegerFactorization.Sec3.Brun
+
+@[expose] public section
 
 /-!
 # Lemma 5.1 — enlarged obstruction group and Stark–Chebotarev certification

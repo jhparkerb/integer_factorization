@@ -1,9 +1,13 @@
-import IntegerFactorization.Dixon
-import IntegerFactorization.Sec6.DrawCond
-import IntegerFactorization.Prop23
-import IntegerFactorization.Sec4.Level0
-import IntegerFactorization.Sec6.Dist
-import IntegerFactorization.Sec6.Binomial
+module
+
+public import IntegerFactorization.Dixon
+public import IntegerFactorization.Sec6.DrawCond
+public import IntegerFactorization.Prop23
+public import IntegerFactorization.Sec4.Level0
+public import IntegerFactorization.Sec6.Dist
+public import IntegerFactorization.Sec6.Binomial
+
+@[expose] public section
 
 /-!
 # §6 Step 3: the blind collector

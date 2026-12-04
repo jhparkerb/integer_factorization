@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.CharCost
-import IntegerFactorization.Sec6.CharStep2
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.CharCost
+public import IntegerFactorization.Sec6.CharStep2
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Expected time and space of the capped `I_ch` sampler and of the `L_ch` draws (Lemma 5.1(3))

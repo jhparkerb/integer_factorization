@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.ZPolyComp
+module
+
+public import IntegerFactorization.Sec6.ZPolyComp
+
+@[expose] public section
 
 /-!
 # Costs of the loops mod `(3ⁿ, f̃)` (Lemma 5.2, PDF p. 43)

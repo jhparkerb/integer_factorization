@@ -1,5 +1,9 @@
-import IntegerFactorization.Alg.ClassBound
-import IntegerFactorization.Alg.Lengths
+module
+
+public import IntegerFactorization.Alg.ClassBound
+public import IntegerFactorization.Alg.Lengths
+
+@[expose] public section
 
 /-!
 # Lemma 5.1(2), discriminant part: ideal-theoretic helpers (PDF p. 42)

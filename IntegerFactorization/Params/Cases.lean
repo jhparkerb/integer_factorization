@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.Tuned
+module
+
+public import IntegerFactorization.Params.Tuned
+
+@[expose] public section
 
 /-!
 # Lemma 2.8(4): the three cases

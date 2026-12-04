@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.Phase
-import IntegerFactorization.Sec6.TreeInvBase
-import IntegerFactorization.Params
-import IntegerFactorization.Sec3.Weight
+module
+
+public import IntegerFactorization.Sec6.Phase
+public import IntegerFactorization.Sec6.TreeInvBase
+public import IntegerFactorization.Params
+public import IntegerFactorization.Sec3.Weight
+
+@[expose] public section
 
 /-!
 # Tree invariants for the length bookkeeping of Step 4 (Lemma 5.1(1))

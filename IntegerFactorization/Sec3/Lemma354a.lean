@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec3.APAsymptotic
-import IntegerFactorization.Sec3.Gevrey
-import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
+module
+
+public import IntegerFactorization.Sec3.APAsymptotic
+public import IntegerFactorization.Sec3.Gevrey
+public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
+
+@[expose] public section
 
 /-!
 # Lemma 3.5(4)(a) — Siegel-free short-interval AP asymptotic (PDF pp. 21–23), item L3.5(4a)

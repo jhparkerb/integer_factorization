@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.PhaseC
-import IntegerFactorization.Sec6.DescentCostC
-import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Sec6.SetupDrawsC
+module
+
+public import IntegerFactorization.Sec6.PhaseC
+public import IntegerFactorization.Sec6.DescentCostC
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Sec6.SetupDrawsC
+
+@[expose] public section
 
 /-!
 # Steps 4–5 of the outer phase: expected time and worst-case space (PDF pp. 46–49)

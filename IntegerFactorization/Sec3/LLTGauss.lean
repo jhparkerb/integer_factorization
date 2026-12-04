@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec3.PrimeChar
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+module
+
+public import IntegerFactorization.Sec3.PrimeChar
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+
+@[expose] public section
 
 /-!
 # Local limit bound (PDF p. 20): Gaussian kernel and Fourier inversion for a finite law

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Basic
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Basic
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 2: first moment and pruning (rounding boundary, sharp fibre chain,

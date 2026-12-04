@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.RaceC
+module
+
+public import IntegerFactorization.Sec6.RaceC
+
+@[expose] public section
 
 /-!
 # Expected time of the race: Wald's identity and "× 2" (proof of Theorem 1.1, Step 4, PDF p. 49)

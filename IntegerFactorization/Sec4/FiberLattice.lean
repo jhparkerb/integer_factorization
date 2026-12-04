@@ -1,4 +1,8 @@
-import IntegerFactorization.Prop22Box
+module
+
+public import IntegerFactorization.Prop22Box
+
+@[expose] public section
 
 /-!
 # The sublattice `Λ_{n,q} = Λ_n ∩ L_q` of `L4.2(3)(b)` (PDF p. 31)

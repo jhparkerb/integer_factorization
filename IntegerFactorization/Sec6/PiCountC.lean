@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.Binomial
-import Mathlib.MeasureTheory.Constructions.Pi
+module
+
+public import IntegerFactorization.Sec6.Binomial
+public import Mathlib.MeasureTheory.Constructions.Pi
+
+@[expose] public section
 
 /-!
 # The count of hits of `M` independent trials, for trials on a measure space (PDF p. 47)

@@ -1,6 +1,10 @@
-import IntegerFactorization.Statement
-import IntegerFactorization.Model.PrimitivesWitness
-import IntegerFactorization.Model.IrredF3Witness
+module
+
+public import IntegerFactorization.Statement
+public import IntegerFactorization.Model.PrimitivesWitness
+public import IntegerFactorization.Model.IrredF3Witness
+
+@[expose] public section
 
 /-!
 # `Primitives` is inhabited, and `Theorem_1_1` instantiates

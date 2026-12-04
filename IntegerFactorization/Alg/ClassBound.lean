@@ -1,28 +1,32 @@
-import Mathlib.Algebra.AffineMonoid.Basic
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Set.Card.Arithmetic
-import Mathlib.NumberTheory.NumberField.ClassNumber
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
-import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-import Mathlib.NumberTheory.RamificationInertia.Basic
-import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.Adjoin.PowerBasis
-import Mathlib.RingTheory.DedekindDomain.Factorization
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.OrderOfVanishing.Basic
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
-import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.WittVector.IsPoly
-import Mathlib.Tactic.Basify
-import Mathlib.Tactic.ENatToNat
-import Mathlib.Tactic.Monotonicity.Lemmas
-import Mathlib.Tactic.Polynomial.Basic
-import Mathlib.Tactic.ReduceModChar
-import Mathlib.Topology.Sheaves.Presheaf
-import IntegerFactorization.Prop25
+module
+
+public import Mathlib.Algebra.AffineMonoid.Basic
+public import Mathlib.Algebra.Order.Star.Int
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Data.Set.Card.Arithmetic
+public import Mathlib.NumberTheory.NumberField.ClassNumber
+public import Mathlib.NumberTheory.NumberField.Discriminant.Different
+public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+public import Mathlib.NumberTheory.RamificationInertia.Basic
+public import Mathlib.Order.CompletePartialOrder
+public import Mathlib.RingTheory.Adjoin.PowerBasis
+public import Mathlib.RingTheory.DedekindDomain.Factorization
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.OrderOfVanishing.Basic
+public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.RingTheory.WittVector.IsPoly
+public import Mathlib.Tactic.Basify
+public import Mathlib.Tactic.ENatToNat
+public import Mathlib.Tactic.Monotonicity.Lemmas
+public import Mathlib.Tactic.Polynomial.Basic
+public import Mathlib.Tactic.ReduceModChar
+public import Mathlib.Topology.Sheaves.Presheaf
+public import IntegerFactorization.Prop25
+
+@[expose] public section
 
 /-!
 # Number-field inputs for P2.5(2) (PDF pp. 52–53)

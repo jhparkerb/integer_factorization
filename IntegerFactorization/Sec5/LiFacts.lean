@@ -1,4 +1,8 @@
-import IntegerFactorization.Asymp.PrimeCount
+module
+
+public import IntegerFactorization.Asymp.PrimeCount
+
+@[expose] public section
 
 /-!
 # Elementary facts on the logarithmic integral `Li` (used in L5.1(3))

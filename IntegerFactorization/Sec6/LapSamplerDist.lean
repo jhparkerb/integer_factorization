@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.Lemma422
-import IntegerFactorization.Sec6.Lemma46
+module
+
+public import IntegerFactorization.Sec6.Lemma422
+public import IntegerFactorization.Sec6.Lemma46
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2) for Lemma 4.6(2) and Step 1 of the proof of Theorem 1.1

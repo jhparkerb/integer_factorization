@@ -1,4 +1,8 @@
-import IntegerFactorization.Params.FixedPoint
+module
+
+public import IntegerFactorization.Params.FixedPoint
+
+@[expose] public section
 
 /-!
 # The parameter record the algorithm computes (proof of Lemma 2.8, PDF pp. 12–13)

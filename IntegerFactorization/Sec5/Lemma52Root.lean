@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec5.Certification
+module
+
+public import IntegerFactorization.Sec5.Certification
+
+@[expose] public section
 
 /-!
 # Lemma 5.2, integrality and the Lagrange coefficient bound (PDF p. 43)

@@ -1,4 +1,8 @@
-import IntegerFactorization.Lattice.LLLAlg
+module
+
+public import IntegerFactorization.Lattice.LLLAlg
+
+@[expose] public section
 
 /-!
 # The integral LLL algorithm (part 4): effect of one step

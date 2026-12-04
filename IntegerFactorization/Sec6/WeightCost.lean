@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.WeightComp
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.WeightComp
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # The cost of `w̃_{y₁,u₀}(n)` from the factorization of `n` (Lemma 3.5(1), PDF p. 18)

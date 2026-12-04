@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.TreeInvC
-import IntegerFactorization.Sec6.PhaseTrialValC
+module
+
+public import IntegerFactorization.Sec6.TreeInvC
+public import IntegerFactorization.Sec6.PhaseTrialValC
+
+@[expose] public section
 
 /-!
 # The accepted relations of a Comp trial satisfy the relation invariants, almost surely

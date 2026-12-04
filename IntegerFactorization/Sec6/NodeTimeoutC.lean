@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.TrialLoopC
-import IntegerFactorization.Sec6.CapNumeric
+module
+
+public import IntegerFactorization.Sec6.TrialLoopC
+public import IntegerFactorization.Sec6.CapNumeric
+
+@[expose] public section
 
 /-!
 # The timeout of the capped `AlgNode` (Lemma 4.6(2), PDF p. 40)

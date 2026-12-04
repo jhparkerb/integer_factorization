@@ -1,4 +1,8 @@
-import IntegerFactorization.Params
+module
+
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # The caps of Definition 6.1 (PDF p. 45)

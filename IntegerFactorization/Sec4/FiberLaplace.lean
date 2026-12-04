@@ -1,8 +1,12 @@
-import IntegerFactorization.Sec4.EvalDef
-import IntegerFactorization.Sec4.FiberTail
-import IntegerFactorization.Sec4.FiberNumeric
-import IntegerFactorization.Sec4.FiberDecouple
-import IntegerFactorization.Params
+module
+
+public import IntegerFactorization.Sec4.EvalDef
+public import IntegerFactorization.Sec4.FiberTail
+public import IntegerFactorization.Sec4.FiberNumeric
+public import IntegerFactorization.Sec4.FiberDecouple
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # L4.2(3)(a),(b): fiber tail and mod-`N` decoupling (PDF pp. 30–31)

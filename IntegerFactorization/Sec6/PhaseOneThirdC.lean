@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.PhaseRateC
-import IntegerFactorization.Sec6.PiCountC
-import IntegerFactorization.Sec6.PhaseDrawZC
+module
+
+public import IntegerFactorization.Sec6.PhaseRateC
+public import IntegerFactorization.Sec6.PiCountC
+public import IntegerFactorization.Sec6.PhaseDrawZC
+
+@[expose] public section
 
 /-!
 # Step 3 of the proof of Theorem 1.1 over `Comp`: Steps 3–5 split `N` (PDF pp. 47–48)

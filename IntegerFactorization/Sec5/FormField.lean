@@ -1,4 +1,8 @@
-import IntegerFactorization.Alg.Lengths
+module
+
+public import IntegerFactorization.Alg.Lengths
+
+@[expose] public section
 
 /-!
 # The number field attached to a binary form (PDF pp. 41–43)

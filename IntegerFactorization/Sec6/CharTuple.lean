@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.LatticeDraw
-import IntegerFactorization.Sec6.RadiusDraw
+module
+
+public import IntegerFactorization.Sec6.LatticeDraw
+public import IntegerFactorization.Sec6.RadiusDraw
+
+@[expose] public section
 
 /-!
 # Step 2's `L_ch` i.i.d. character draws, and their coupling bound (PDF pp. 41, 45, 47)

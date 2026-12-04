@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeInvC
+module
+
+public import IntegerFactorization.Sec6.TreeInvC
+
+@[expose] public section
 
 /-!
 # The arguments of `w̃` at its four calls lie in the range of Lemma 3.5(1)'s statement

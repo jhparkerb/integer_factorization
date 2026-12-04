@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.TreeLocalC
-import IntegerFactorization.Sec6.DescentCostFrame
+module
+
+public import IntegerFactorization.Sec6.TreeLocalC
+public import IntegerFactorization.Sec6.DescentCostFrame
+
+@[expose] public section
 
 /-!
 # The loop bounds of `AlgNode` and the bucket search are never reached under `ParamsValid`

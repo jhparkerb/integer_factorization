@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseAccPC
+module
+
+public import IntegerFactorization.Sec6.PhaseAccPC
+
+@[expose] public section
 
 /-!
 # Step 3 over `Comp`: the blind collector for frozen tail coins (PDF pp. 47–48)

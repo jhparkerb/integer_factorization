@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec4.Laplace
-import IntegerFactorization.Alg.GaussMod
-import IntegerFactorization.Params.Cases
+module
+
+public import IntegerFactorization.Sec4.Laplace
+public import IntegerFactorization.Alg.GaussMod
+public import IntegerFactorization.Params.Cases
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(1): algebraic and Archimedean properties of `f_{c̃}` (PDF pp. 29–30)

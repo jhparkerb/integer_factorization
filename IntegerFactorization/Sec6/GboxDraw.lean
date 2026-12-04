@@ -1,8 +1,12 @@
-import IntegerFactorization.PrimSteps
-import IntegerFactorization.Capped
-import IntegerFactorization.Sec6.Caps
-import IntegerFactorization.Sec4.Level0
-import IntegerFactorization.Sec4.Lemma43.Basic
+module
+
+public import IntegerFactorization.PrimSteps
+public import IntegerFactorization.Capped
+public import IntegerFactorization.Sec6.Caps
+public import IntegerFactorization.Sec4.Level0
+public import IntegerFactorization.Sec4.Lemma43.Basic
+
+@[expose] public section
 
 /-!
 # The capped `G_box` draw (Lemma 4.3, PDF p. 32; Definition 6.1 Step 1, PDF p. 45)

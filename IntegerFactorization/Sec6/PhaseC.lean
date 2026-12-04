@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.PhaseTrialC
-import IntegerFactorization.Sec6.Finisher
-import IntegerFactorization.Sec6.GaussComp
+module
+
+public import IntegerFactorization.Sec6.PhaseTrialC
+public import IntegerFactorization.Sec6.Finisher
+public import IntegerFactorization.Sec6.GaussComp
+
+@[expose] public section
 
 /-!
 # Definition 6.1 — one outer phase of `SingleSplit`, over `Comp` (PDF pp. 45–46)

@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.DescentCostNumDef
-import IntegerFactorization.Sec6.CapNumeric
-import IntegerFactorization.Sec6.DescentTraceNum
+module
+
+public import IntegerFactorization.Sec6.DescentCostNumDef
+public import IntegerFactorization.Sec6.CapNumeric
+public import IntegerFactorization.Sec6.DescentTraceNum
+
+@[expose] public section
 
 /-!
 # The parameter facts behind Lemma 4.6(1) hold for large `N` (PDF pp. 12–14, 39–40)

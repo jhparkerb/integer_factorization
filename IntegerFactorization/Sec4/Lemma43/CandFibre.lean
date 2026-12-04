@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.CandDefs
+module
+
+public import IntegerFactorization.Sec4.Lemma43.CandDefs
+
+@[expose] public section
 
 /-!
 # Lemma 4.3: the fibre estimates for an arbitrary candidate tuned pair

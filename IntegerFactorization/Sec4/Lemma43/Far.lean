@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Pairs
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Pairs
+
+@[expose] public section
 
 /-!
 # Lemma 4.3, part 4: column bounds, `pair_of_AP`, `far_pair`/`small_pair`, `far_total`.

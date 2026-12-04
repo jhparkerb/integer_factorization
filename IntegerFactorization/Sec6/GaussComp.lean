@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.Gauss
-import IntegerFactorization.Sec6.Step3
-import IntegerFactorization.Sec6.LapSamplerCost
+module
+
+public import IntegerFactorization.Sec6.Gauss
+public import IntegerFactorization.Sec6.Step3
+public import IntegerFactorization.Sec6.LapSamplerCost
+
+@[expose] public section
 
 /-!
 # Step 4's `𝔽₂` linear algebra from the bitwise XOR (Definition 6.1, Step 4, PDF p. 46)

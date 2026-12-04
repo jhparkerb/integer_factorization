@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.TreeRoot
-import IntegerFactorization.Sec6.TreeCancel
-import IntegerFactorization.Sec6.Lemma46
+module
+
+public import IntegerFactorization.Sec6.TreeRoot
+public import IntegerFactorization.Sec6.TreeCancel
+public import IntegerFactorization.Sec6.Lemma46
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(1): the size estimates

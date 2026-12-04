@@ -1,8 +1,12 @@
-import IntegerFactorization.Sec5.Certification
-import IntegerFactorization.Sec5.LiFacts
-import IntegerFactorization.Sec5.ChebAnalytic
-import IntegerFactorization.Sec5.ChebCases
-import IntegerFactorization.Sec5.QuadSubfield
+module
+
+public import IntegerFactorization.Sec5.Certification
+public import IntegerFactorization.Sec5.LiFacts
+public import IntegerFactorization.Sec5.ChebAnalytic
+public import IntegerFactorization.Sec5.ChebCases
+public import IntegerFactorization.Sec5.QuadSubfield
+
+@[expose] public section
 
 /-!
 # Lemma 5.1(3), certification probability (PDF pp. 42–43), item L5.1(3)

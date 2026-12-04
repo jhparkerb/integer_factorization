@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Concentration
+module
+
+public import IntegerFactorization.Sec4.Concentration
+
+@[expose] public section
 
 /-!
 # Algebra of the one-sided expectation `E0`

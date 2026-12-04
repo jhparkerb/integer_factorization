@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.SpaceFinDesc
+module
+
+public import IntegerFactorization.Sec6.SpaceFinDesc
+
+@[expose] public section
 
 /-!
 # Bounded space with finitely many outputs: one outer phase of `SingleSplit` (Definition 6.1)

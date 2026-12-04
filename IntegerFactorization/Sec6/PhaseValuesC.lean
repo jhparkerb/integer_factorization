@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.PhaseC
+module
+
+public import IntegerFactorization.Sec6.PhaseC
+
+@[expose] public section
 
 /-!
 # The values of the Comp phase's deterministic steps (Definition 6.1, PDF pp. 45–46)

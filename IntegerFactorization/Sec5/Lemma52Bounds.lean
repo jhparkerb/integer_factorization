@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec5.Lemma52Alg
+module
+
+public import IntegerFactorization.Sec5.Lemma52Alg
+
+@[expose] public section
 
 /-!
 # Lemma 5.2: the sizes the algorithm handles (PDF pp. 43–44)

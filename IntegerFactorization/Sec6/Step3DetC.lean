@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.DescentCostC
-import IntegerFactorization.Sec6.PhaseRelCheckC
-import IntegerFactorization.Sec6.LapSamplerCost
-import IntegerFactorization.Sec6.DescentSplitC
+module
+
+public import IntegerFactorization.Sec6.DescentCostC
+public import IntegerFactorization.Sec6.PhaseRelCheckC
+public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Sec6.DescentSplitC
+
+@[expose] public section
 
 /-!
 # Step 3 of the outer phase: the deterministic steps' time and space (Definition 6.1, PDF pp. 45–46)

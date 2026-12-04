@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.RadiusDraw
-import IntegerFactorization.Sec6.LatticeDraw
+module
+
+public import IntegerFactorization.Sec6.RadiusDraw
+public import IntegerFactorization.Sec6.LatticeDraw
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2), the whole sampler and its law (PDF pp. 29–30)

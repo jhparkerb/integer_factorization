@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.TreeNode
-import IntegerFactorization.Sec4.Lemma421
-import IntegerFactorization.Sec4.Lemma43
-import IntegerFactorization.Sec6.ShiftSteps
+module
+
+public import IntegerFactorization.Sec6.TreeNode
+public import IntegerFactorization.Sec4.Lemma421
+public import IntegerFactorization.Sec4.Lemma43
+public import IntegerFactorization.Sec6.ShiftSteps
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2), one telescoping level at the root (PDF p. 40) — `E2_rootStep_le`

@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec3.Weight
-import IntegerFactorization.ClassicalInputs
-import IntegerFactorization.Asymp.PrimeCount
-import Mathlib.NumberTheory.AbelSummation
+module
+
+public import IntegerFactorization.Sec3.Weight
+public import IntegerFactorization.ClassicalInputs
+public import IntegerFactorization.Asymp.PrimeCount
+public import Mathlib.NumberTheory.AbelSummation
+
+@[expose] public section
 
 /-!
 # Abel summation over the dyadic primes, with the PNT error term

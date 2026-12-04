@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.TreeLocalC
+module
+
+public import IntegerFactorization.Sec6.TreeLocalC
+
+@[expose] public section
 
 /-!
 # Lemma 4.6(2) for the capped tree: the bad node, the bad root, the telescoping (PDF p. 40–41)

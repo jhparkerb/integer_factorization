@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.SpaceFinPhase
+module
+
+public import IntegerFactorization.Sec6.SpaceFinPhase
+
+@[expose] public section
 
 /-!
 # The worst-case workspace of `Factor(N)` is finite (PDF p. 47)

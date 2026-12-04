@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.PhaseStep3C
-import IntegerFactorization.Sec6.Lemma46C
+module
+
+public import IntegerFactorization.Sec6.PhaseStep3C
+public import IntegerFactorization.Sec6.Lemma46C
+
+@[expose] public section
 
 /-!
 # Step 3 of the proof of Theorem 1.1: Step 1 of the Comp phase finishes well with probability

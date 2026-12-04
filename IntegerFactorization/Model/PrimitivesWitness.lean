@@ -1,6 +1,10 @@
-import IntegerFactorization.CostModel
-import IntegerFactorization.Prop22Box
-import IntegerFactorization.Lattice.LLLBound
+module
+
+public import IntegerFactorization.CostModel
+public import IntegerFactorization.Prop22Box
+public import IntegerFactorization.Lattice.LLLBound
+
+@[expose] public section
 
 /-!
 # A witness for the deterministic primitives

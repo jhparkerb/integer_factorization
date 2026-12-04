@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.PhaseAccC
-import IntegerFactorization.Sec6.PhaseValuesC
-import IntegerFactorization.Sec6.PhaseStep2C
+module
+
+public import IntegerFactorization.Sec6.PhaseAccC
+public import IntegerFactorization.Sec6.PhaseValuesC
+public import IntegerFactorization.Sec6.PhaseStep2C
+
+@[expose] public section
 
 /-!
 # Accepted records of the Comp trial: the unit facts of `Y` (p. 48)

@@ -1,7 +1,11 @@
-import IntegerFactorization.Sec6.GboxDraw
-import IntegerFactorization.Sec4.FiberNumeric
-import IntegerFactorization.Sec4.Laplace
-import IntegerFactorization.Sec6.FlPolyComp
+module
+
+public import IntegerFactorization.Sec6.GboxDraw
+public import IntegerFactorization.Sec4.FiberNumeric
+public import IntegerFactorization.Sec4.Laplace
+public import IntegerFactorization.Sec6.FlPolyComp
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2), the radius draw (PDF p. 30)

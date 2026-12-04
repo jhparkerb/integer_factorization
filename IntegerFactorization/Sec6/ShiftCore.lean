@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec4.Laplace
-import IntegerFactorization.Params
+module
+
+public import IntegerFactorization.Sec4.Laplace
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # Shift argument of Lemma 4.6(2) (PDF pp. 39–40)

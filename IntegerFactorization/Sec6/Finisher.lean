@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.Step3
-import IntegerFactorization.Sec6.Gauss
-import IntegerFactorization.Sec6.Lemma52Main
+module
+
+public import IntegerFactorization.Sec6.Step3
+public import IntegerFactorization.Sec6.Gauss
+public import IntegerFactorization.Sec6.Lemma52Main
+
+@[expose] public section
 
 /-!
 # The paper's Step 4 finisher (Definition 6.1, Step 4, PDF p. 46)

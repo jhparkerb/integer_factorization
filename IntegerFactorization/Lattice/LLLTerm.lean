@@ -1,5 +1,9 @@
-import Mathlib.Data.Nat.Size
-import IntegerFactorization.Lattice.LLLStep
+module
+
+public import Mathlib.Data.Nat.Size
+public import IntegerFactorization.Lattice.LLLStep
+
+@[expose] public section
 
 /-!
 # The integral LLL algorithm (part 5): termination, step count, correctness

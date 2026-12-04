@@ -1,9 +1,13 @@
-import IntegerFactorization.Capped
-import Mathlib.Algebra.Polynomial.FieldDivision
-import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.RingTheory.Polynomial.Content
-import Mathlib.Data.List.GetD
-import Mathlib.Data.List.TakeWhile
+module
+
+public import IntegerFactorization.Capped
+public import Mathlib.Algebra.Polynomial.FieldDivision
+public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.RingTheory.Polynomial.Content
+public import Mathlib.Data.List.GetD
+public import Mathlib.Data.List.TakeWhile
+
+@[expose] public section
 
 /-!
 # Arithmetic in `𝔽_ℓ[X]` as computations (Lemma 5.1(3), PDF p. 42)

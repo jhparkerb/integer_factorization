@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec4.Lemma43.Main
+module
+
+public import IntegerFactorization.Sec4.Lemma43.Main
+
+@[expose] public section
 
 /-!
 # Lemma 4.3: candidate tuned pairs for the rounding-boundary points `Rd`

@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec6.NodeTimeoutC
+module
+
+public import IntegerFactorization.Sec6.NodeTimeoutC
+
+@[expose] public section
 
 /-!
 # The timeout of the capped root step (Lemma 4.6(2), PDF p. 40)

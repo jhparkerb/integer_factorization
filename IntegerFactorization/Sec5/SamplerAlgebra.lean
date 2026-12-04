@@ -1,8 +1,12 @@
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.NumberTheory.JacobiSum.Basic
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import IntegerFactorization.Sec5.DiscBound
+module
+
+public import Mathlib.FieldTheory.Finite.Basic
+public import Mathlib.NumberTheory.JacobiSum.Basic
+public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import IntegerFactorization.Sec5.DiscBound
+
+@[expose] public section
 
 /-!
 # The algebra behind Lemma 5.1(3)'s sampler of `I_ch(ι)` (PDF p. 42)

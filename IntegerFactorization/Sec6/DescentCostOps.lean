@@ -1,5 +1,9 @@
-import IntegerFactorization.Sec6.DescentCostFrame
-import IntegerFactorization.Sec6.DescentTreeValues
+module
+
+public import IntegerFactorization.Sec6.DescentCostFrame
+public import IntegerFactorization.Sec6.DescentTreeValues
+
+@[expose] public section
 
 /-!
 # Counted costs of the steps of `DescentTree` (Definition 4.5, PDF pp. 38–39)

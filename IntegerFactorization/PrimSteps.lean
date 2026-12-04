@@ -1,4 +1,8 @@
-import IntegerFactorization.Capped
+module
+
+public import IntegerFactorization.Capped
+
+@[expose] public section
 
 /-!
 # Steps built from the §2.1 primitives (PDF pp. 7–8)

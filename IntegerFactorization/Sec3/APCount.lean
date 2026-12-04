@@ -1,4 +1,8 @@
-import IntegerFactorization.Sec3.Weight
+module
+
+public import IntegerFactorization.Sec3.Weight
+
+@[expose] public section
 
 /-!
 # Counting `w` along an arithmetic progression (proof of L3.5(4)(b), PDF p. 23)

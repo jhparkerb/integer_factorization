@@ -1,6 +1,10 @@
-import IntegerFactorization.Sec6.Step45CostC
-import IntegerFactorization.Sec6.Step3DetC
-import IntegerFactorization.Sec6.SetupGateC
+module
+
+public import IntegerFactorization.Sec6.Step45CostC
+public import IntegerFactorization.Sec6.Step3DetC
+public import IntegerFactorization.Sec6.SetupGateC
+
+@[expose] public section
 
 /-!
 # Steps 4–5: `Y, Z, gcd(Z − Y, N)` at its §2.1 primitives' own time (PDF pp. 46, 49)

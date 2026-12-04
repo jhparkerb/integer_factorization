@@ -1,9 +1,13 @@
-import IntegerFactorization.Sec6.GboxDraw
-import IntegerFactorization.Sec6.AdjElim
-import IntegerFactorization.Sec6.LagrangeGaussComp
-import IntegerFactorization.StatedStepCosts
-import IntegerFactorization.Sec4.FiberParam
-import IntegerFactorization.Params
+module
+
+public import IntegerFactorization.Sec6.GboxDraw
+public import IntegerFactorization.Sec6.AdjElim
+public import IntegerFactorization.Sec6.LagrangeGaussComp
+public import IntegerFactorization.StatedStepCosts
+public import IntegerFactorization.Sec4.FiberParam
+public import IntegerFactorization.Params
+
+@[expose] public section
 
 /-!
 # Lemma 4.2(2), the lattice-point rejection loop (PDF p. 30)
