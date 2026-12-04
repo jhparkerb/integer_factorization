@@ -288,3 +288,47 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   loose `e = C n³ lg N` there (`Params.EadjOK`, `Params.Ba`); that looseness inflates the
   lemma's own exponents, which are themselves loose, and is a charge above the paper's, never
   below it.
+- **(x) `B = B(N₂)` is computed from §2.1 primitives, and its cost is `2^64 C E⁸` time and
+  `2^32 (C+1) E³` space for `N_alg < N₂ < 2^E`: inside the paper's `(ln N₂)^{O(1)}`, but not
+  `C (lg N₂)^C` for the one constant `C ≥ 1`.** Lemma 2.8 (PDF p. 12) states that "all
+  algorithmic quantities in Definition 2.7 … are deterministically computable in `(ln N)^{O(1)}`
+  bit operations and `(ln N)^{O(1)}` space", and its proof (pp. 12–13) gives the chain for
+  `B = ⌈exp(18 Λ̂_{1/3})⌉`: `ln̂ N₂` at `P₀`, its reduction to lowest terms, `ln̂ ln̂ N₂`, the
+  rounding `L̂₂` to `2^{−30}ℤ`, `P_log = ⌈60 L̂₂² + 40⌉`, `Λ̂_{1/3}` by the binary search on cubes,
+  `t = 18 Λ̂_{1/3}` in lowest terms, `m = ⌈2t⌉`, and the exponential series.
+  `Primitives.paramBCore` (Sec6/ParamBComp.lean) is that chain and `Primitives.detB_paramBCore`
+  prices it from the §2.1 charges alone: value `(Params.ofN N₂).B` (`ParamB.BVal_eq`), time
+  `≤ 2^64 (C E⁸)`, space `≤ 2^32 ((C+1) E³)`, the honest count being at most `206585 E²`
+  primitive steps on operands below `2^{BE E}`, `BE E = 2^22 E³`. The step is therefore no longer
+  a field of `StatedStepCosts` (the three that remain are all Lemma 2.8's), and `docs/costs.md`
+  moves its row from §B to §C.
+
+  The bound is polylogarithmic in `N₂`, which is what `(ln N₂)^{O(1)}` asks. What fails is only
+  this development's convention of reading each `O(·)` as `C · (…)` with the single constant
+  `C = prim.C ≥ 1` (`docs/costs.md`, the rule at the head): at `C = 1` the field's
+  `C (lg N₂)^C` asks for `lg N₂` bit operations, and no computation of `B` can meet that. The
+  chain's first step divides `N₂` itself, and §2.1 charges a division with remainder on `n`-bit
+  operands `C n²` (PDF p. 7), so any `B` computed from the §2.1 primitives costs at least
+  `C (lg N₂)²`. Here the stated shape is **unreachable**, where in (v) the honest count was
+  smaller than the stated one; in both cases the count is inside the paper's own `O(·)`.
+
+  Nothing needs the stricter form. The charge is read by `Primitives.findDivC_expTime_le` (the
+  expected time of the search for `d*`), `Primitives.fdS` and `Primitives.aS` (its workspace),
+  `Primitives.time_findDivC_le` and `Primitives.fQ` (the worst case) and the real constant of
+  `factorC_expTime_le_singleSplitC`, and each is absorbed where the paper absorbs it: into
+  `L_N(1/3, 19)` for the own steps of the `< 2 log₂ N` worklist items (PDF p. 48,
+  `Primitives.time_absorb`) and into `L_N(1/3, 1)` for `Factor`'s own workspace (p. 47,
+  `Primitives.space_absorb`); both swallow any fixed polynomial in `lg N`. No stated bound
+  changed: `Theorem_1_1`'s `LeL13Paper … 105` and `… 40` and Steps 4–5's `L_N(1/3, 55.05)` and
+  `L_N(1/3, 37.3)` are what they were. What moved are the internal constants of the absorptions
+  (`time_absorb`'s polylog factor `9 + e²⁰` became `2^64 + 8 + e²⁰`, `Primitives.sS_le`'s `100`
+  became `2^33` with `space_absorb` following, `Primitives.fQ_le`'s `16` became `2^66`, and the
+  existential constant of `exists_factorC_time_le` with it). This is the accounting of (v) and of
+  the Gaussian-elimination discharge: a step the paper prices, computed here, whose honest count
+  the enclosing bound absorbs.
+
+  The two explicit constants are loose. `2^64` and `2^32` come from charging every step of the
+  chain against **one** operand exponent `ParamB.BE E = 2^22 E³`, the maximum over the chain
+  (§4 of Sec6/ParamBComp.lean), rather than against its own operands, which are mostly `O(E)` or
+  `O(E²)` bits. Per-step exponents would shrink both constants by many orders of magnitude
+  without changing the shape, and are deferred.

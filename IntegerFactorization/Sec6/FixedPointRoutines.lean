@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.FixedPointComp
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -690,6 +691,7 @@ theorem detB_log2FloorC {u v : ℤ} (hv : v ≠ 0) {L E : ℕ} (hu : 0 ≤ u) (h
 
 /-- **The numerator of `roundDy P W R`**: `⌊(R + 2^{W−P−1})/2^{W−P}⌋`, by two `pow2C`, one `add`
 and one `divmod`. -/
+@[glue_allow HSub.hSub@Nat rPrec]
 noncomputable def roundDyC (P W : ℕ) (R : ℤ) : Comp ℤ :=
   prim.pow2C (W - P - 1) >>=ᶜ fun h =>
   (prim.add R h).run >>=ᶜ fun Rh =>
@@ -895,6 +897,7 @@ theorem detB_lnFixC {W u v E : ℕ} (h : LnFixBound W u v E) :
 /-- **`ln̂(u/v)` at precision `P`** (Definition 2.7(1), PDF p. 11): `⌊log₂(u/v)⌋`, then `lnFix` at
 the working precision `lnPrec P u v = 2P + ⌊log₂(u/v)⌋ + 10`, rounded to `2^{−P}ℤ`. Returns the
 numerator: `lnDy P (u/v) = ·/2^P` (`FixedPoint.lnDy_eq_num`). -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec]
 noncomputable def lnDyC (P : ℕ) (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : Comp ℤ :=
   prim.log2FloorC u v hv L >>=ᶜ fun mp =>
   prim.lnFixC (2 * P + mp.1.toNat + 10) u v mp.1 mp.2 >>=ᶜ fun R =>
@@ -1122,6 +1125,7 @@ theorem detB_rootFloorC {k : ℕ} (hk : 1 ≤ k) {A : ℤ} (hA0 : 0 ≤ A) {L E 
 
 /-- **`rootDy k A` for a dyadic `A = num/2^s`** (`30k ≤ s`): the search on the `2^{−30}` grid,
 `⌊A 2^{30k}⌋ = ⌊num/2^{s−30k}⌋`. -/
+@[glue_allow HMul.hMul@Nat rPrec, glue_allow HSub.hSub@Nat rPrec]
 noncomputable def rootDyC (k : ℕ) (num : ℤ) (s L : ℕ) : Comp ℤ :=
   prim.pow2C (s - 30 * k) >>=ᶜ fun D =>
   if hD : D = 0 then Comp.pure 0 else

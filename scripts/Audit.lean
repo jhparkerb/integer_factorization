@@ -250,7 +250,7 @@ elab "#audit_project" : command => do
 paper quantity at the paper's stated cost (`docs/costs.md` §B). -/
 def polyLogCharges : List Name := [
   `IntegerFactorization.DescCtx.tunedC, `IntegerFactorization.DescCtx.eqTtryC,
-  `IntegerFactorization.Primitives.paramBC, `IntegerFactorization.Primitives.paramsC]
+  `IntegerFactorization.Primitives.paramsC]
 
 /-- Fails if a definition of the project other than the `polyLogCharges` (and `polyLogC` itself)
 mentions `Primitives.polyLogC` in its value: every `(ln N)^{O(1)}` charge must be one of the named

@@ -17,7 +17,9 @@ evaluation of `Y`, `Z` and `gcd(Z − Y, N)`, `PhaseC.yzComp`; the steps of Lemm
 elimination over `𝔽₂`, `PhaseC.gaussC`, bounded by
 `PhaseC.detB_gaussC_of_le`; `A_adj` by fraction-free Gaussian elimination,
 `Primitives.aadjC`, bounded by `Primitives.detB_aadjC`; `Γ̃(X) mod f̃` of Lemma 5.2,
-`Primitives.gamC`, bounded by `Primitives.detB_gamListC`). The algorithm `Factor` charges each
+`Primitives.gamC`, bounded by `Primitives.detB_gamListC`; the smoothness bound `B = B(N₂)` of
+Definition 2.7(2), `Primitives.paramBCore`, bounded by `Primitives.detB_paramBCore`). The
+algorithm `Factor` charges each
 step of the first kind through one field of the class `StatedStepCosts`, which `Theorem_1_1`
 takes as the hypothesis `sc`. A field is a cost
 within the stated bound, in the parameters the paper states the bound in; the step returns the
@@ -82,10 +84,6 @@ class StatedStepCosts (C : ℕ) : Type where
   Lemma 2.8: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
   deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space". -/
   params : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- The factor-base smoothness bound `B = B(N₂)` of Definition 2.7 (`paramBC`). PDF p. 12,
-  Lemma 2.8: "all algorithmic quantities in Definition 2.7 … are deterministically computable in
-  `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space". -/
-  smoothnessBound : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `E_q`, with the window `T_try(q, κ)` (`DescCtx.eqTtryC`). PDF p. 12, Lemma 2.8:
   "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand, … in
   `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"; the paper states no separate cost
@@ -101,7 +99,6 @@ set_option warn.classDefReducibility false in
 (it is passed explicitly, so it stays semireducible). -/
 def exact (C : ℕ) : StatedStepCosts C where
   params _ := .atBound _ _
-  smoothnessBound _ := .atBound _ _
   eqTtry _ := .atBound _ _
   tuned _ := .atBound _ _
 

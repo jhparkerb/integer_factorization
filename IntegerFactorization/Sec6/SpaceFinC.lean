@@ -83,9 +83,11 @@ theorem finB_singleSplitC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
 theorem finB_findDivC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
     (N2 : ℕ) : (prim.findDivC fac N2).FinB := by
   unfold findDivC
-  split
+  split_ifs with hNa
   · exact prim.finB_minDivC N2
-  · refine Comp.finB_bind (prim.finB_polyLogC _ _) fun B =>
+  · refine Comp.finB_bind
+      ((prim.detB_paramBCore (N := N2) (E := lg N2)
+        ⟨by omega, one_le_lg N2, LapCost.lt_two_pow_lg N2⟩).finB) fun B =>
       Comp.finB_bind (prim.finB_trialDivC _ _) fun o => ?_
     rcases o with _ | d
     · refine prim.finB_singleSplitC (fun m => ?_) N2

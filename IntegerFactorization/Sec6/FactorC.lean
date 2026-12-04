@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.RaceC
 public import IntegerFactorization.Sec6.PhaseOneThirdC
+public import IntegerFactorization.Sec6.ParamBComp
 import IntegerFactorization.AuditAttr
 
 @[expose] public section
@@ -94,6 +95,11 @@ theorem detFin_pure (a : α) : (Comp.pure a).DetFin :=
 
 theorem detFin_charge (t s : ℕ) (a : α) : (Comp.charge t s a).DetFin :=
   ⟨a, t, fun _ => ⟨rfl, by simp [Comp.time, Comp.charge]⟩⟩
+
+/-- A step with a proved value and time bound returns that value in that time on every coin
+sequence, so it reads no coin in effect. -/
+theorem DetB.detFin {c : Comp α} {v : α} {t s : ℕ} (h : DetB c v t s) : c.DetFin :=
+  ⟨v, t, fun ω => ⟨h.out ω, h.time ω⟩⟩
 
 theorem DetFin.timeBdd {c : Comp α} (h : c.DetFin) : c.TimeBdd := by
   obtain ⟨_, t, h⟩ := h
@@ -835,20 +841,12 @@ noncomputable def singleSplitC [StatedStepCosts prim.C] (N : ℕ) : Comp ℕ :=
     if pv.2 then race (PhaseC.phaseC prim pv.1 fac) (prim.bgC N)
     else prim.minDivC N
 
-/-- `B = B(N₂)` (Definition 2.7(2); Definition 6.1 (2), PDF p. 45: "Otherwise compute
-`B = B(N₂)` (Definition 2.7)"), charged as Lemma 2.8 (PDF p. 12) states it: "all algorithmic
-quantities in Definition 2.7 … are deterministically computable in `(ln N)^{O(1)}` bit operations
-and `(ln N)^{O(1)}` space" (the field `smoothnessBound` of `StatedStepCosts`). -/
-@[stated_cost smoothnessBound,
-  glue_ledger "IntegerFactorization.Params.B" "field smoothnessBound (costs.md §B, parameters row)"]
-noncomputable def paramBC [sc : StatedStepCosts prim.C] (N2 : ℕ) : Comp ℕ :=
-  prim.polyLogC (sc.smoothnessBound N2) (Params.ofN N2).B
-
 /-- The search for `d*` of one worklist item `N₂` (Definition 6.1 (2), PDF p. 45): "If
 `N₂ ≤ N_alg`, set `d* := min{t ≥ 3 : t | N₂}`. Otherwise compute `B = B(N₂)` (Definition 2.7)
 and trial-divide `N₂` by all odd `3 ≤ t ≤ min(B, N₂ − 2)`. If a divisor `1 < d* < N₂` is found,
-… Otherwise invoke `d* ← SingleSplit(N₂)`." `B` is charged as one Lemma 2.8 quantity
-(`paramBC`). Inside `SingleSplit(N₂)` the recursive `Factor` is `Factor(m)` for `m < N₂` (every
+… Otherwise invoke `d* ← SingleSplit(N₂)`." `B` is computed from the §2.1 primitives
+(`paramBCore`, Sec6/ParamBComp.lean; its cost `detB_paramBCore`), as the proof of Lemma 2.8
+computes it. Inside `SingleSplit(N₂)` the recursive `Factor` is `Factor(m)` for `m < N₂` (every
 call of Definition 6.1 Step 3 and of `DescentTree` is on `m ≤ ⌊½√N₂⌋`, Lemma 4.6(1), PDF p. 40);
 the restriction is how Lean sees that the recursion terminates, and it makes the cost of
 `SingleSplit(N₂)` a function of `N₂` alone. -/
@@ -858,7 +856,7 @@ the restriction is how Lean sees that the recursion terminates, and it makes the
   glue_allow oddList rCount]
 noncomputable def findDivC [StatedStepCosts prim.C] (N2 : ℕ) : Comp ℕ :=
   if N2 ≤ Nalg then prim.minDivC N2 else
-  prim.paramBC N2 >>=ᶜ fun B =>
+  prim.paramBCore N2 >>=ᶜ fun B =>
     prim.trialDivC N2 (oddList (min B (N2 - 2))) >>=ᶜ fun o => match o with
       | some d => Comp.pure d
       | none => prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
@@ -876,7 +874,7 @@ theorem ok_findDivC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
   unfold findDivC
   split
   · exact prim.ok_minDivC N2
-  · refine Comp.ok_bind (prim.ok_polyLogC _ _) fun B =>
+  · refine Comp.ok_bind (prim.ok_paramBCore _) fun B =>
       Comp.ok_bind (prim.ok_trialDivC _ _) fun o => ?_
     rcases o with _ | d
     · exact prim.ok_singleSplitC _ (fun m => by
@@ -1251,9 +1249,12 @@ theorem timeBdd_singleSplitC [StatedStepCosts prim.C]
 
 theorem timeBdd_findDivC [StatedStepCosts prim.C] (N2 : ℕ) : (prim.findDivC fac N2).TimeBdd := by
   unfold findDivC
-  split
+  split_ifs with hNa
   · exact (prim.detFin_minDivC N2).timeBdd
-  · refine Comp.timeBdd_bind_detFin (prim.detFin_polyLogC _ _) fun B =>
+  · refine Comp.timeBdd_bind_detFin
+      ((prim.detB_paramBCore (N := N2) (E := lg N2)
+        ⟨by omega, one_le_lg N2, LapCost.lt_two_pow_lg N2⟩).detFin)
+      fun B =>
       Comp.timeBdd_bind_detFin (prim.detFin_trialDivC _ _) fun o => ?_
     rcases o with _ | d
     · exact prim.timeBdd_singleSplitC _ N2

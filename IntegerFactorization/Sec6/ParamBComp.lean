@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.FixedPointRoutines
 public import IntegerFactorization.Params.Exists
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -97,14 +98,6 @@ theorem fits_negMod {p D : ℤ} {K : ℕ} (hD : 0 < D) (hDE : D.natAbs < 2 ^ K) 
   have h1 := Int.emod_nonneg (-p) (ne_of_gt hD)
   have h2 := Int.emod_lt_of_pos (-p) hD
   set r := (-p) % D with hr
-  omega
-
-/-- A pair of integers below `2^K` occupies at most `2(K+1)` cells. -/
-theorem bits_pair_le {a b : ℤ} {K : ℕ} (ha : a.natAbs < 2 ^ K) (hb : b.natAbs < 2 ^ K) :
-    Sized.bits ((a, b)) ≤ 2 * (K + 1) := by
-  have h1 := bits_int_le ha
-  have h2 := bits_int_le hb
-  show Sized.bits a + Sized.bits b ≤ 2 * (K + 1)
   omega
 
 end FixedPoint
@@ -1274,6 +1267,8 @@ open ParamB
 (PDF pp. 12–13): `ln̂ N₂` at `P₀`, its reduction to lowest terms, `ln̂ ln̂ N₂`, the rounding `L̂₂`,
 `P_log = ⌈60 L̂₂² + 40⌉`, `Λ̂_{1/3}` by the binary search on cubes, `t = 18 Λ̂_{1/3}` in lowest
 terms, `m = ⌈2t⌉`, and `⌈exp t⌉` by the exponential series. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec,
+  glue_allow ParamsVal.P0 rPrec, glue_allow lg rPrec]
 noncomputable def paramBCore (N : ℕ) : Comp ℕ :=
   prim.lnDyC (P0 N) (N : ℤ) ((1 : ℕ) : ℤ) (by norm_num) (lg N) >>=ᶜ fun R1 =>
   prim.reduce2C R1 (P0 N) >>=ᶜ fun s1 =>
@@ -1327,9 +1322,9 @@ set_option maxHeartbeats 2000000 in
 /-- **`B(N₂)` from the §2.1 primitives**: value `(Params.ofN N₂).B`, time `2^64 (C E⁸)`,
 space `2^32 ((C+1) E³)`, for `N₂` above the threshold of Lemma 2.8 and below `2^E`. The honest
 count is at most `206585 E²` primitive charges on operands below `2 ^ BE E`, `BE E = 2^22 E³`.
-The bound is not of the shape `C (lg N₂)^C` that the `StatedStepCosts` field `smoothnessBound`
-asserts for the same step; it is polylogarithmic in `N₂`, which is what Lemma 2.8's
-`(ln N)^{O(1)}` asks (`docs/known-defects.md#f1`). -/
+The bound is not of the shape `C (lg N₂)^C` that the departed `StatedStepCosts` field for this
+step asserted; it is polylogarithmic in `N₂`, which is what Lemma 2.8's `(ln N)^{O(1)}` asks
+(`docs/DEVIATIONS.md` (x)). -/
 theorem detB_paramBCore {N E : ℕ} (h : BOK N E) :
     DetB (prim.paramBCore N) ((Params.ofN N).B) (2 ^ 64 * (prim.C * E ^ 8))
       (2 ^ 32 * ((prim.C + 1) * E ^ 3)) := by
@@ -1608,7 +1603,7 @@ theorem detB_paramBCore {N E : ℕ} (h : BOK N E) :
       ring
     have hE3 : 1 ≤ E ^ 3 := Nat.one_le_pow _ _ (by omega)
     have b1 := bits_int_le (fits_R1 h)
-    have b2 := bits_pair_le hu1 (fits_j1 h)
+    have b2 := bits_two_le hu1 (fits_j1 h)
     have b3 := bits_int_le (fits_v1 h)
     have b4 := bits_int_le (fits_R2 h)
     have b5 := bits_int_le (fits_L2num h)
@@ -1620,7 +1615,7 @@ theorem detB_paramBCore {N E : ℕ} (h : BOK N E) :
     have hpn : (0 : ℤ) ≤ 60 * (L2num N * L2num N) + 40 * 2 ^ 60 :=
       add_nonneg (mul_nonneg (by norm_num) (mul_nonneg (L2num_nonneg N) (L2num_nonneg N)))
         (by positivity)
-    have b11 := bits_pair_le
+    have b11 := bits_two_le
       (fits_negDiv (p := 60 * (L2num N * L2num N) + 40 * (2 : ℤ) ^ 60) (D := (2 : ℤ) ^ 60)
         hpn (by positivity) (fits_pnum h))
       (fits_negMod (p := 60 * (L2num N * L2num N) + 40 * (2 : ℤ) ^ 60) (D := (2 : ℤ) ^ 60)
@@ -1629,11 +1624,11 @@ theorem detB_paramBCore {N E : ℕ} (h : BOK N E) :
     have b13 := bits_int_le (fits_Anum h)
     have b14 := bits_int_le hrt
     have b15 := bits_int_le (fits_c0 h)
-    have b16 := bits_pair_le hcn (fits_j2 h)
+    have b16 := bits_two_le hcn (fits_j2 h)
     have b17 := bits_int_le (fits_dden h)
     have b18 := bits_int_le (fits_c2 h)
     have hddz : (0 : ℤ) < ((dden N : ℕ) : ℤ) := by exact_mod_cast hddpos
-    have b19 := bits_pair_le
+    have b19 := bits_two_le
       (fits_negDiv (p := 2 * ((cnum N : ℕ) : ℤ)) (D := ((dden N : ℕ) : ℤ))
         (by positivity) hddz (fits_c2 h))
       (fits_negMod (p := 2 * ((cnum N : ℕ) : ℤ)) (D := ((dden N : ℕ) : ℤ))

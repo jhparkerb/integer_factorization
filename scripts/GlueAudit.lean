@@ -838,6 +838,14 @@ def rLin : String :=
   "linear arithmetic whose result only feeds a comparison (costs.md §A, arithmetic done only \
   to feed a comparison)"
 def rIndex : String := "index advance i + 1 (costs.md §A, index advance)"
+def rPrec : String :=
+  "a working precision, scale, pass count or series length of the fixed-point chain of \
+  Lemma 2.8, computed from the bit length of the input: P₀ = 2⌈log₂ lg N₂⌉ + 80 \
+  (ParamsVal.P0), the working precision 2P + ⌊log₂(u/v)⌋ + 10 of lnDyC, the rounding shifts \
+  W − P and W − P − 1 of roundDyC, the grid exponent s − 30k of rootDyC, the pass counts \
+  lg N₂, P₀ + lg N₂ + 3 and P₀ + 2 lg N₂ + 37 and the scale 3P₀ of the searches, and the \
+  series length 2P_log + m + 8. Each is a pass count of pow2C or of an overwrite loop, or an \
+  exponent, never an operand of a charged step (costs.md §A, precisions of the Lemma 2.8 chain)"
 def rFuel : String :=
   "termination fuel of a loop that stops by its own test (costs.md §A, termination fuel)"
 def rHalve : String :=
@@ -875,7 +883,8 @@ and `setupStored` entries, which carry their own checks. -/
 def reasonKeys : List (Name × String) :=
   [(`rMove, rMove), (`rCount, rCount), (`rTest, rTest), (`rNeg, rNeg), (`rSign, rSign),
     (`rBit, rBit), (`rRecord, rRecord), (`rUnit, rUnit), (`rConst, rConst), (`rLin, rLin),
-    (`rIndex, rIndex), (`rFuel, rFuel), (`rHalve, rHalve), (`rNorm, rNorm), (`rPolyEq, rPolyEq),
+    (`rIndex, rIndex), (`rPrec, rPrec), (`rFuel, rFuel), (`rHalve, rHalve), (`rNorm, rNorm),
+    (`rPolyEq, rPolyEq),
     (`rSort, rSort), (`rQuot, rQuot), (`rBbit, rBbit), (`rFinal, rFinal), (`rK, rK),
     (`rRelShape, rRelShape), (`rFlist, rFlist)]
 
@@ -919,6 +928,8 @@ def reasonScope : List (Name × List String) :=
     (`rLin, [opAt ``HAdd.hAdd ``Int, opAt ``HAdd.hAdd ``Nat, opAt ``HDiv.hDiv ``Int,
       opAt ``HMul.hMul ``Int, opAt ``HSub.hSub ``Nat, opAt ``Min.min ``Nat]),
     (`rIndex, [opAt ``HAdd.hAdd ``Int]),
+    (`rPrec, [opAt ``HAdd.hAdd ``Nat, opAt ``HMul.hMul ``Nat, opAt ``HSub.hSub ``Nat,
+      op ``lg, op ``ParamsVal.P0]),
     (`rFuel, [opAt ``HAdd.hAdd ``Nat, op ``Nat.size]),
     (`rHalve, [opAt ``HMod.hMod ``Nat, op ``Primitives.powExps]),
     (`rNorm, [op ``FlPoly.normV]),

@@ -892,8 +892,7 @@ theorem findDivC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) 
     (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).expTime ≤ K) :
     (prim.findDivC fac N2).expTime ≤
-      ((prim.C * E ^ prim.C + (Params.ofN N2).B * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K := by
-  have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
+      ((2 ^ 64 * (prim.C * E ^ 8) + (Params.ofN N2).B * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K := by
   set B := (Params.ofN N2).B
   set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
   have hok : ∀ m, ((fun m => if m < N2 then fac m else Comp.pure []) m).Ok := fun m => by
@@ -903,6 +902,7 @@ theorem findDivC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) 
   have hts : ∀ t ∈ oddList (min B (N2 - 2)), t ≤ N2 := fun t ht => by
     have := mem_oddList ht; omega
   have htd := prim.detB_trialDivC hE hNE hts
+  have hB := prim.detB_paramBCore (N := N2) (E := E) ⟨hN, hE, hNE⟩
   have hcont : ∀ o : Option ℕ, (match o with
       | some d => Comp.pure d
       | none => ss).Meas := fun o => by
@@ -911,12 +911,12 @@ theorem findDivC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) 
     · exact meas_pure _
   unfold findDivC
   rw [if_neg (by omega)]
-  refine (expTime_bind_le (prim.ok_polyLogC _ _).1 (fun B' => meas_bind (prim.ok_trialDivC _ _).1
-    hcont) (expTime_le_of_time_le (fun ω => (detB_charge _ _ B).time ω))
+  refine (expTime_bind_le (prim.ok_paramBCore _).1 (fun B' => meas_bind (prim.ok_trialDivC _ _).1
+    hcont) (expTime_le_of_time_le hB.time)
     (B := (((oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K)
     fun ω B' hB' => ?_).trans ?_
-  · simp only [paramBC, polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
-    subst hB'
+  · rw [hB.out] at hB'
+    cases hB'
     refine expTime_bind_le (prim.ok_trialDivC _ _).1 hcont (expTime_le_of_time_le htd.time)
       fun ω' o ho => ?_
     rw [htd.out] at ho
@@ -928,15 +928,12 @@ theorem findDivC_expTime_le [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) 
     · simp only [expTime_pure]; exact zero_le
   · have hlen : (oddList (min B (N2 - 2))).length ≤ B := by
       rw [length_oddList]; omega
-    have h1 : (StatedStepCosts.smoothnessBound (C := prim.C) N2).time ≤ prim.C * E ^ prim.C :=
-      (StatedStepCosts.smoothnessBound (C := prim.C) N2).time_le.trans
-        (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _))
     have h2 : (oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) ≤ B * (prim.C * E ^ 2) :=
       Nat.mul_le_mul_right _ hlen
     rw [← add_assoc]
     gcongr
     push_cast
-    exact_mod_cast add_le_add h1 h2
+    exact_mod_cast add_le_add (le_refl (2 ^ 64 * (prim.C * E ^ 8))) h2
 
 /-- Bits of a trial-division result below `2^E`. -/
 theorem bits_find_le {n E : ℕ} {ts : List ℕ} (hts : ∀ t ∈ ts, t ≤ n) (hn : n < 2 ^ E) :
@@ -949,7 +946,8 @@ theorem bits_find_le {n E : ℕ} {ts : List ℕ} (hts : ∀ t ∈ ts, t ≤ n) (
 /-- The workspace of the search for `d*` outside `SingleSplit`: `B(N₂)`'s computation and value,
 the trial division and its result. -/
 noncomputable def fdS (N2 E : ℕ) : ℕ :=
-  prim.C * E ^ prim.C + Sized.bits (Params.ofN N2).B + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
+  2 ^ 32 * ((prim.C + 1) * E ^ 3) + Sized.bits (Params.ofN N2).B +
+    (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
 
 /-- **The search for `d*`, workspace** (Definition 6.1 (2), PDF p. 45; Step 2, PDF p. 47: "each
 call to `SingleSplit(N₂)` overwrites the same tape segment"): on every coin sequence, `B(N₂)`, the
@@ -960,7 +958,6 @@ theorem findDivC_space_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (
     (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace ≤ W)
     (ω : ℕ → Bool) : (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) + W := by
-  have hlg : lg N2 ≤ E := lg_le_of_lt hNE hE
   set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
   unfold findDivC
   split_ifs with hN
@@ -980,16 +977,13 @@ theorem findDivC_space_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (
       have := mem_oddList ht; omega
     have htd := prim.detB_trialDivC hE hNE hts
     have hb := bits_find_le hts hNE
+    have hBc := prim.detB_paramBCore (N := N2) (E := E) ⟨by omega, hE, hNE⟩
     refine Comp.space_bind_le (fun ω => ?_) (fun ω B' hB' ω' => ?_) ω
-    · simp only [paramBC, polyLogC, Comp.space, Comp.charge, Option.elim_some]
-      refine le_trans ?_ le_self_add
-      have : (StatedStepCosts.smoothnessBound (C := prim.C) N2).space ≤ prim.C * E ^ prim.C :=
-        (StatedStepCosts.smoothnessBound (C := prim.C) N2).space_le.trans
-          (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg _))
+    · refine (hBc.space ω).trans (le_trans ?_ le_self_add)
       unfold fdS
-      exact_mod_cast (show (StatedStepCosts.smoothnessBound (C := prim.C) N2).space ≤ _ by omega)
-    simp only [paramBC, polyLogC, Comp.out, Comp.charge, Option.map_some, Option.some.injEq] at hB'
-    subst hB'
+      exact_mod_cast (show 2 ^ 32 * ((prim.C + 1) * E ^ 3) ≤ _ by omega)
+    rw [hBc.out] at hB'
+    cases hB'
     refine le_trans (add_le_add le_rfl (Comp.space_bind_le
       (S := ((prim.C * E + 3 * (E + 1) + 2 + (E + 2) : ℕ) : ℕ∞) + W)
       (fun ω => (htd.space ω).trans (le_trans (by exact_mod_cast (by omega)) le_self_add))
@@ -1209,7 +1203,7 @@ theorem pow_le_pow_of {E a b : ℕ} (hE : 1 ≤ E) (h : a ≤ b) : E ^ a ≤ E ^
 theorem tSF_ownT_le {E : ℕ} (hE : 1 ≤ E) :
     prim.tSF E ≤ 4 * (prim.C * E ^ (prim.C + 13)) ∧
       prim.ownT E ≤ 4 * (prim.C * E ^ (prim.C + 13)) ∧
-      prim.C * E ^ prim.C ≤ prim.C * E ^ (prim.C + 13) ∧
+      prim.C * E ^ 8 ≤ prim.C * E ^ (prim.C + 13) ∧
       prim.C * E ^ 2 ≤ prim.C * E ^ (prim.C + 13) := by
   have m : ∀ a ≤ prim.C + 13, prim.C * E ^ a ≤ prim.C * E ^ (prim.C + 13) := fun a ha =>
     Nat.mul_le_mul_left _ (pow_le_pow_of hE ha)
@@ -1222,8 +1216,8 @@ theorem tSF_ownT_le {E : ℕ} (hE : 1 ≤ E) :
   have h5 := m 5 (by omega)
   have h11 := m 11 (by omega)
   have h2 := m 2 (by omega)
-  have hC := m prim.C (by omega)
-  refine ⟨?_, ?_, hC, h2⟩
+  have h8 := m 8 (by omega)
+  refine ⟨?_, ?_, h8, h2⟩
   · unfold tSF; rw [e3, e12, e5]; omega
   · unfold ownT; rw [e5']; omega
 
@@ -1232,10 +1226,10 @@ worklist items, preprocessing, perfect-power tests, AKS certifications, and tria
 to `B(N₂) ≤ 2B(N)` cost at most `L_N(1/3, 19)`"), with `E = lg N + 1` and `B(N₂) ≤ e^{18Λ+20}`. -/
 theorem time_absorb : ∀ᶠ N : ℕ in atTop,
     ((prim.tSF (lg N + 1) : ℕ) : ℝ) + 2 * logb 2 N * ((prim.ownT (lg N + 1) : ℝ) +
-      ((prim.C : ℝ) * ((lg N + 1 : ℕ) : ℝ) ^ prim.C +
+      (2 ^ 64 * ((prim.C : ℝ) * ((lg N + 1 : ℕ) : ℝ) ^ 8) +
         exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * ((lg N + 1 : ℕ) : ℝ) ^ 2))) ≤ L13 N 19 := by
   set k := prim.C + 13
-  filter_upwards [polylog_le_L13 ((9 + exp 20) * prim.C * 4 ^ (k + 1)) (k + 1)
+  filter_upwards [polylog_le_L13 ((2 ^ 64 + 8 + exp 20) * prim.C * 4 ^ (k + 1)) (k + 1)
       (show (0 : ℝ) < 0.5 by norm_num), polylog_le_L13 2 0 (show (0 : ℝ) < 0.5 by norm_num),
     eventually_exp_one_le_log, eventually_ge_atTop 1] with N hQ h2 he hN1
   simp only [pow_zero, mul_one] at h2
@@ -1252,7 +1246,7 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
     linarith
   have hT' : ((prim.tSF E : ℕ) : ℝ) ≤ 4 * ((prim.C : ℝ) * (E : ℝ) ^ k) := by exact_mod_cast hT
   have hO' : ((prim.ownT E : ℕ) : ℝ) ≤ 4 * ((prim.C : ℝ) * (E : ℝ) ^ k) := by exact_mod_cast hO
-  have hC' : (prim.C : ℝ) * (E : ℝ) ^ prim.C ≤ (prim.C : ℝ) * (E : ℝ) ^ k := by exact_mod_cast hC
+  have hC' : (prim.C : ℝ) * (E : ℝ) ^ 8 ≤ (prim.C : ℝ) * (E : ℝ) ^ k := by exact_mod_cast hC
   have h2' : (prim.C : ℝ) * (E : ℝ) ^ 2 ≤ (prim.C : ℝ) * (E : ℝ) ^ k := by exact_mod_cast h2E
   set Y : ℝ := (prim.C : ℝ) * (E : ℝ) ^ k
   have hY0 : 0 ≤ Y := by positivity
@@ -1266,44 +1260,51 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
   have he20 : 0 ≤ exp (20 : ℝ) := (exp_pos _).le
   have hYG : Y ≤ Y * G := le_mul_of_one_le_right hY0 hG1
   have hO0 : (0 : ℝ) ≤ ((prim.ownT E : ℕ) : ℝ) := Nat.cast_nonneg _
-  have hc0 : (0 : ℝ) ≤ (prim.C : ℝ) * (E : ℝ) ^ prim.C := by positivity
+  have hc0 : (0 : ℝ) ≤ (prim.C : ℝ) * (E : ℝ) ^ 8 := by positivity
   have hc2 : (0 : ℝ) ≤ (prim.C : ℝ) * (E : ℝ) ^ 2 := by positivity
   -- the inner bracket
-  set I := ((prim.ownT E : ℕ) : ℝ) + ((prim.C : ℝ) * (E : ℝ) ^ prim.C +
+  set I := ((prim.ownT E : ℕ) : ℝ) + (2 ^ 64 * ((prim.C : ℝ) * (E : ℝ) ^ 8) +
       exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2))
   have hI0 : 0 ≤ I := by positivity
-  have hin : I ≤ (5 + exp 20) * Y * G := by
+  have hin : I ≤ (2 ^ 64 + 4 + exp 20) * Y * G := by
     have h1 : exp 20 * G * ((prim.C : ℝ) * (E : ℝ) ^ 2) ≤ exp 20 * G * Y :=
       mul_le_mul_of_nonneg_left h2' (by positivity)
-    have h2 : (5 + exp 20) * Y * G = 5 * (Y * G) + exp 20 * G * Y := by ring
+    have h2 : (2 ^ 64 + 4 + exp 20) * Y * G
+        = 2 ^ 64 * (Y * G) + 4 * (Y * G) + exp 20 * G * Y := by ring
+    have h3 : 2 ^ 64 * ((prim.C : ℝ) * (E : ℝ) ^ 8) ≤ 2 ^ 64 * (Y * G) := by
+      have := mul_le_mul_of_nonneg_left (hC'.trans hYG) (show (0 : ℝ) ≤ 2 ^ 64 by positivity)
+      linarith
     simp only [I]
     rw [hexp, h2]
     linarith
-  have hQ' : (9 + exp 20) * prim.C * X ^ (k + 1) ≤ exp (0.5 * Lambda13 N) := by
-    calc (9 + exp 20) * prim.C * X ^ (k + 1)
-        = (9 + exp 20) * prim.C * 4 ^ (k + 1) * (log N + 1) ^ (k + 1) := by
+  have hQ' : (2 ^ 64 + 8 + exp 20) * prim.C * X ^ (k + 1) ≤ exp (0.5 * Lambda13 N) := by
+    calc (2 ^ 64 + 8 + exp 20) * prim.C * X ^ (k + 1)
+        = (2 ^ 64 + 8 + exp 20) * prim.C * 4 ^ (k + 1) * (log N + 1) ^ (k + 1) := by
           simp only [X, mul_pow]; ring
       _ ≤ _ := hQ
   have hXY : X * Y ≤ prim.C * X ^ (k + 1) := by
     calc X * Y ≤ X * (prim.C * X ^ k) := mul_le_mul_of_nonneg_left hYX (by linarith)
       _ = _ := by ring
-  have hstep : 2 * logb 2 (N : ℝ) * I ≤ X * ((5 + exp 20) * Y * G) :=
+  have hstep : 2 * logb 2 (N : ℝ) * I ≤ X * ((2 ^ 64 + 4 + exp 20) * Y * G) :=
     mul_le_mul hLg hin hI0 (by linarith)
-  have hsum : ((prim.tSF E : ℕ) : ℝ) + 2 * logb 2 (N : ℝ) * I ≤ (9 + exp 20) * (X * Y) * G := by
+  have hsum : ((prim.tSF E : ℕ) : ℝ) + 2 * logb 2 (N : ℝ) * I ≤
+      (2 ^ 64 + 8 + exp 20) * (X * Y) * G := by
     have hXYG : Y * G ≤ X * Y * G := by
       have := mul_le_mul_of_nonneg_right hX1 (by positivity : 0 ≤ Y * G)
       linarith
-    have e : X * ((5 + exp 20) * Y * G) = 5 * (X * Y * G) + exp 20 * (X * Y * G) := by ring
-    have e' : (9 + exp 20) * (X * Y) * G = 9 * (X * Y * G) + exp 20 * (X * Y * G) := by ring
+    have e : X * ((2 ^ 64 + 4 + exp 20) * Y * G)
+        = (2 ^ 64 + 4) * (X * Y * G) + exp 20 * (X * Y * G) := by ring
+    have e' : (2 ^ 64 + 8 + exp 20) * (X * Y) * G
+        = (2 ^ 64 + 8) * (X * Y * G) + exp 20 * (X * Y * G) := by ring
     rw [e] at hstep
     rw [e']
     linarith
   have h05 : 1 ≤ exp (0.5 * Lambda13 (N : ℝ)) := le_trans (by norm_num) h2
   calc ((prim.tSF E : ℕ) : ℝ) + 2 * logb 2 (N : ℝ) * I
-      ≤ (9 + exp 20) * (X * Y) * G := hsum
-    _ ≤ (9 + exp 20) * (prim.C * X ^ (k + 1)) * G :=
+      ≤ (2 ^ 64 + 8 + exp 20) * (X * Y) * G := hsum
+    _ ≤ (2 ^ 64 + 8 + exp 20) * (prim.C * X ^ (k + 1)) * G :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hXY (by positivity)) (by linarith)
-    _ = ((9 + exp 20) * prim.C * X ^ (k + 1)) * G := by ring
+    _ = ((2 ^ 64 + 8 + exp 20) * prim.C * X ^ (k + 1)) * G := by ring
     _ ≤ exp (0.5 * Lambda13 N) * G := mul_le_mul_of_nonneg_right hQ' (by linarith)
     _ ≤ exp (0.5 * Lambda13 N) * (exp (0.5 * Lambda13 N) * G) :=
         le_mul_of_one_le_left (by positivity) h05
@@ -1314,7 +1315,7 @@ theorem time_absorb : ∀ᶠ N : ℕ in atTop,
 
 /-- The search for `d*`'s own workspace for `N₂ ≤ N < 2^E` (`bits B(N₂) ≤ E + 1`). -/
 def aS (E : ℕ) : ℕ :=
-  prim.C * E ^ prim.C + (E + 1) + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
+  2 ^ 32 * ((prim.C + 1) * E ^ 3) + (E + 1) + (prim.C * E + 3 * (E + 1) + 2) + (E + 2)
 
 /-- Step (3)'s workspace. -/
 def finS (E : ℕ) : ℕ :=
@@ -1326,12 +1327,13 @@ def sS (E : ℕ) : ℕ :=
   (prim.C * E + 5 * (E + 1) + 1) + 2 * (E + 1) + (E * potD E + prim.ownS E + prim.aS E) +
     (E * (E + 1) + 1) + prim.finS E
 
-theorem sS_le {E : ℕ} (hE : 1 ≤ E) : prim.sS E ≤ 100 * ((prim.C + 1) * E ^ (prim.C + 7)) := by
+theorem sS_le {E : ℕ} (hE : 1 ≤ E) : prim.sS E ≤ 2 ^ 33 * ((prim.C + 1) * E ^ (prim.C + 7)) := by
   set P := (prim.C + 1) * E ^ (prim.C + 7)
   have hp : ∀ a ≤ prim.C + 7, E ^ a ≤ E ^ (prim.C + 7) := fun a ha => Nat.pow_le_pow_right hE ha
   have hP : ∀ a ≤ prim.C + 7, E ^ a ≤ P ∧ prim.C * E ^ a ≤ P := fun a ha =>
     ⟨le_trans (hp a ha) (Nat.le_mul_of_pos_left _ (by omega)),
       le_trans (Nat.mul_le_mul_left _ (hp a ha)) (Nat.mul_le_mul_right _ (by omega))⟩
+  have hP3 : (prim.C + 1) * E ^ 3 ≤ P := Nat.mul_le_mul_left _ (hp 3 (by omega))
   obtain ⟨h0, -⟩ := hP 0 (by omega)
   obtain ⟨h1, hc1⟩ := hP 1 (by omega)
   obtain ⟨h2, hc2⟩ := hP 2 (by omega)
@@ -1348,16 +1350,16 @@ theorem sS_le {E : ℕ} (hE : 1 ≤ E) : prim.sS E ≤ 100 * ((prim.C + 1) * E ^
 /-- **`Factor`'s own workspace is `≤ L_N(1/3, 1)`** (PDF p. 47: "the worklist `W` and multiset
 `O` occupy `O((log₂ N)²)` bits"; the other steps are `(ln N)^{O(1)}`). -/
 theorem space_absorb : ∀ᶠ N : ℕ in atTop, ((prim.sS (lg N + 1) : ℕ) : ℝ) ≤ L13 N 1 := by
-  filter_upwards [polylog_le_L13 (100 * (prim.C + 1) * 4 ^ (prim.C + 7)) (prim.C + 7)
+  filter_upwards [polylog_le_L13 (2 ^ 33 * (prim.C + 1) * 4 ^ (prim.C + 7)) (prim.C + 7)
       (show (0 : ℝ) < 1 by norm_num), eventually_ge_atTop 1] with N hQ hN1
   have hE := lg_add_one_le hN1
   have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast hN1)
   have h := prim.sS_le (E := lg N + 1) (by omega)
   calc ((prim.sS (lg N + 1) : ℕ) : ℝ)
-        ≤ 100 * ((prim.C + 1) * ((lg N + 1 : ℕ) : ℝ) ^ (prim.C + 7)) := by exact_mod_cast h
-    _ ≤ 100 * ((prim.C + 1) * (4 * (log N + 1)) ^ (prim.C + 7)) := by
+        ≤ 2 ^ 33 * ((prim.C + 1) * ((lg N + 1 : ℕ) : ℝ) ^ (prim.C + 7)) := by exact_mod_cast h
+    _ ≤ 2 ^ 33 * ((prim.C + 1) * (4 * (log N + 1)) ^ (prim.C + 7)) := by
         gcongr
-    _ = 100 * (prim.C + 1) * 4 ^ (prim.C + 7) * (log N + 1) ^ (prim.C + 7) := by
+    _ = 2 ^ 33 * (prim.C + 1) * 4 ^ (prim.C + 7) * (log N + 1) ^ (prim.C + 7) := by
         rw [mul_pow]; ring
     _ ≤ _ := hQ
 
@@ -1403,7 +1405,7 @@ theorem factorC_expTime_le_singleSplitC (prim : Primitives) [StatedStepCosts pri
     (by omega))
   set S := ⨆ (N₂ : ℕ) (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂),
     (prim.singleSplitC (prim.facBelow N₂) N₂).expTime
-  set aR : ℝ := (prim.C : ℝ) * (E : ℝ) ^ prim.C +
+  set aR : ℝ := 2 ^ 64 * ((prim.C : ℝ) * (E : ℝ) ^ 8) +
     exp (18 * Lambda13 N + 20) * ((prim.C : ℝ) * (E : ℝ) ^ 2)
   set Kfd : ℝ≥0∞ := ENNReal.ofReal aR + (ENNReal.ofReal T + S)
   have hfac := prim.ok_facBelow N

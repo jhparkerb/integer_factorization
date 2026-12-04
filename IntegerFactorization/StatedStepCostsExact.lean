@@ -30,12 +30,6 @@ example (N : ℕ) :
       Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * lg N ^ prim.C : ℕ)
         (Params.ofN N, decide (Params.ofN N).Valid) := rfl
 
-/-- `B(N₂)` (`smoothnessBound`). -/
-example (N₂ : ℕ) :
-    prim.paramBC (sc := exact prim.C) N₂ =
-      Comp.charge (prim.C * lg N₂ ^ prim.C : ℕ) (prim.C * lg N₂ ^ prim.C : ℕ)
-        (Params.ofN N₂).B := rfl
-
 /-- `E_q` with `T_try` (`eqTtry`). -/
 example (X : DescCtx) (q : ℕ) (κ : ℝ) :
     X.eqTtryC prim (sc := exact prim.C) q κ =

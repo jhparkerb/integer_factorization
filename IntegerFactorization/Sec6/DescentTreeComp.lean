@@ -341,9 +341,9 @@ variable (prim : Primitives)
 
 /-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
 (Lemma 2.8, PDF p. 12): a step returning its value `v`, charged a cost
-`k` within `C (lg N)^C` time and space. It is used only by the four named charges, each one paper
+`k` within `C (lg N)^C` time and space. It is used only by the three named charges, each one paper
 quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`:
-`tunedC`, `eqTtryC` (this file), `paramsC`, `paramBC` (`Sec6/FactorC.lean`);
+`tunedC`, `eqTtryC` (this file) and `paramsC` (`Sec6/FactorC.lean`);
 `#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
 @[glue_ledger "parameter"
   "the (ln N)^{O(1)} charge wrapper; the charged values are its callers' ledger lines (costs.md \
