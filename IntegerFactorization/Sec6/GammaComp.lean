@@ -115,7 +115,7 @@ def gamPassV (fl : List ℤ) (uv : ℤ × ℤ) (r : List ℤ) : List ℤ :=
 /-- The `j`-th coefficient of the monic `X^{|fl|} + fl`, read off the stored list and the known
 leading `1`: uncharged (`docs/costs.md` §A). -/
 def coeffsFZ (fl : List ℤ) : List ℤ :=
-  (List.range fl.length).map (fun j => fl.getD (j + 1) 0 + if j + 1 = fl.length then 1 else 0)
+  (List.range fl.length).map (fun j => if j + 1 = fl.length then 1 else fl.getD (j + 1) 0)
 
 /-- The value of `derivC`: the `|fl|` coefficients of the derivative of the monic
 `X^{|fl|} + fl`. -/
@@ -183,10 +183,14 @@ theorem tz_derivV (fl : List ℤ) : tz (derivV fl) = derivative (fZ fl) := by
   by_cases hj : j < fl.length
   · rw [derivV, getD_zipV _ _ _ (by simp [length_coeffsFZ]) j (by simpa using hj),
       getD_map_range hj, coeffsFZ, getD_map_range hj, coeff_fZ]
-    ring
+    split_ifs with h
+    · rw [List.getD_eq_default _ _ (by omega)]; ring
+    · ring
   · rw [List.getD_eq_default _ _ (by rw [length_derivV]; omega), coeff_fZ,
-      List.getD_eq_default _ _ (by omega), if_neg (by omega)]
-    simp
+      List.getD_eq_default _ _ (by omega)]
+    split_ifs
+    · exfalso; omega
+    · simp
 
 /-! ### The value of the loop -/
 
@@ -304,7 +308,9 @@ theorem natAbs_coeffsFZ {fl : List ℤ} {V : ℕ} (hfl : ∀ c ∈ fl, c.natAbs 
     by_cases hj : j + 1 < fl.length
     · rw [List.getD_eq_getElem _ _ hj]; exact hfl _ (List.getElem_mem hj)
     · rw [List.getD_eq_default _ _ (by omega)]; simp
-  split_ifs <;> omega
+  split_ifs
+  · simp
+  · omega
 
 theorem natAbs_derivV {fl : List ℤ} {V : ℕ} (hfl : ∀ c ∈ fl, c.natAbs ≤ V) :
     ∀ y ∈ derivV fl, y.natAbs ≤ fl.length * (V + 1) := by
@@ -656,8 +662,10 @@ theorem detB_gamC {cd : ℤ} {fl : List ℤ} {ab : List (ℤ × ℤ)} {d h s E H
     intro j
     rw [fZ, coeff_add, coeff_X_pow, coeff_toPolyR, Int.cast_id]
     by_cases hj : j < fl.length
-    · rw [if_neg (by omega), List.getD_eq_getElem _ _ hj]
-      simpa using hfl _ (List.getElem_mem hj)
+    · rw [List.getD_eq_getElem _ _ hj]
+      split_ifs
+      · exfalso; omega
+      · simpa using hfl _ (List.getElem_mem hj)
     · rw [List.getD_eq_default _ _ (by omega)]
       split_ifs
       · simpa using hH1
