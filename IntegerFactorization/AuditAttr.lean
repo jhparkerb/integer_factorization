@@ -35,7 +35,6 @@ structure AllowEntry where
   site : Name
   op : String
   reason : Name
-  deriving Inhabited, Repr
 
 /-- A `@[glue_ledger value reason]` record: the charged value with key `value` at `site`, with its
 `docs/costs.md` row. -/
@@ -43,13 +42,11 @@ structure LedgerEntry where
   site : Name
   value : String
   reason : String
-  deriving Inhabited, Repr
 
 /-- A `@[stated_cost field]` record: `site` reads the field `field` of `StatedStepCosts`. -/
 structure StatedCostEntry where
   site : Name
   field : Name
-  deriving Inhabited, Repr
 
 /-- The records of one attribute: the state is the imported modules' records, one array per
 module, kept as imported (no work at import); the current module's records are the extension's

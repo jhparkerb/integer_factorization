@@ -11,9 +11,10 @@ values use. The roots are:
   `nonempty_primitives`, `primitivesWitness` and `StatedStepCosts.nonempty`;
 * the names in the `example`s of the project (`PrimitivesInhabited.lean`,
   `StatedStepCostsExact.lean` and the smoke tests), read from the source;
-* the names the scripts in `scripts/` quote (``` ``X ``` and `` `X `` in their code, outside
-  comments), and the names of `docs/factor-vs-paper.md`, whose anchors `scripts/FactorMap.lean`
-  checks;
+* the names the scripts in `scripts/` use in their code, outside comments and strings — quoted
+  (``` ``X ```, `` `X ``) or written plainly, as the audit scripts write
+  `AuditAttr.allowRecords` — and the names of `docs/factor-vs-paper.md`, whose anchors
+  `scripts/FactorMap.lean` checks;
 * the keep-list `keep`: supporting evidence that a document cites, each entry with its reason.
 
 Instances and lemmas that a proof uses, through type-class search, `simp` or a tactic, appear in
@@ -261,15 +262,6 @@ def dropTags (s : String) : String := Id.run do
     while i < cs.size && cs[i]! == ' ' do out := out.push ' '; i := i + 1
     while i < cs.size && nameChar cs[i]! do out := out.push ' '; i := i + 1
   return String.ofList out.toList
-
-/-- The tokens of `code` quoted by a backtick (`` `X `` or ``` ``X ```). -/
-def quoted (code : String) : Array String := Id.run do
-  let parts := code.splitOn "`"
-  let mut out := #[]
-  for p in parts.drop 1 do
-    if let some t := (tokens p).toList.head? then
-      if p.startsWith t then out := out.push t
-  return out
 
 /-- The `example` blocks of `code`: from each line that starts with `example` to the next line
 that starts a command at column 0. -/
@@ -534,18 +526,20 @@ elab "#unused_selftest" : command => liftTermElabM do
   let code := leanCode ("def a := 1 -- `Plant.nope\n/- ``Plant.nope -/\n" ++
     "example : Plant.used 0 = 1 := rfl\ntheorem t := ``Plant.dead \"``Plant.nope\"\n")
   let ex := examples code
-  let q := quoted code
+  -- the reader the scripts' names come from: every identifier of the code, quoted or plain,
+  -- with the names in comments and in strings gone
+  let q := tokens (dropTags code)
   let tagOk := tokens (dropTags "induction l with\n  | nil => simp [f]\n  case cons => g\n  | x||y")
     == #["induction", "l", "with", "simp", "f", "case", "g"]
   let srcOk := ex.size == 1 && (tokens ex[0]!).contains "Plant.used" &&
-    q.toList == ["Plant.dead"] && tagOk
+    q.contains "Plant.dead" && q.contains "Plant.used" && !q.contains "Plant.nope" && tagOk
   if wrongDead.isEmpty && missedDead.isEmpty && extraDead.isEmpty && srcOk then
     logInfo m!"self-test: {plantDead.length} planted dead declarations reported, \
       {plantNeeded.length} needed ones not; source readers ok"
   else
     logError m!"self-test failed: needed reported dead {wrongDead}; dead not reported \
       {missedDead}; reported dead, not planted {extraDead}; source readers ok {srcOk} \
-      (examples {ex}, quoted {q})"
+      (examples {ex}, tokens {q})"
 
 #unused_selftest
 
@@ -590,7 +584,10 @@ elab "#unused" : command => liftTermElabM do
       nEx := nEx + 1
       for t in tokens (dropTags b) do roots := roots ++ res os t
     if f.components.head? == some "scripts" then
-      for t in quoted code do
+      -- a script is Lean code that imports the project: every identifier in it is a use, whether
+      -- the script quotes the name (``X``) or writes it plainly (`AuditAttr.allowRecords`).
+      -- Comments and strings are already gone (leanCode), so these are the script's real uses.
+      for t in tokens (dropTags code) do
         let r := res os t
         nScript := nScript + r.size
         roots := roots ++ r
