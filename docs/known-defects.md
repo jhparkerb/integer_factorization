@@ -161,14 +161,44 @@ Fixed so far:
 - The two series. `Primitives.expSumC` and `Primitives.atanhSumC` (Sec6/FixedPointComp.lean)
   compute `FixedPoint.expSum` and `FixedPoint.atanhSum` by §2.1 `pow2C`, `mul`, `divmod`, `add`
   (`detB_expSumC`, `detB_atanhSumC`: time `O((W + n) E²)`, space `O(E)` for operands below
-  `2^E`). Nothing consumes them yet.
+  `2^E`).
+- The scalar routines built on the two series (Sec6/FixedPointRoutines.lean), each returning
+  exactly its `Params/FixedPoint.lean` value, with a `DetB` cost polynomial in the precision and
+  the operand bit bound `E`: `log2FloorC` (`⌊log₂(u/v)⌋` with `2^m`, by the halving loop),
+  `roundDyC`, `lnFixC`, `lnDyC`, `halfLn2DyC` (`κ̂₀`), `rootFloorC`, `rootDyC`, `reduce2C`
+  (a dyadic in lowest terms, which the `num`/`den` of `lnDy`'s and `expDy`'s argument need) and
+  `expCeilC` / `expFloorC` (`⌈expDy P t⌉`, `⌊expDy P t⌋` for `t ≥ 0`). `rootFloorC` is the paper's
+  binary search on `k`-th powers (PDF pp. 12–13), `L` passes of one `divmod`, one `add` and `k`
+  `mul`, in place of `FixedPoint.rootFloor`'s `Nat.findGreatest`. Nothing consumes them yet: the
+  four charges below are what would consume them.
 - `E_q` and `T_try` are no longer record fields that may hold any function in their windows:
   `Params.Efun` and `Params.Tfun` are derived from `P_log`, `L̂₁`, `Λ̂_{1/3}` by `eqEighth` and
   `ttryVal` (Params/Values.lean), and `Spec.E_win`, `Spec.Ttry_win` are theorems.
 
 Open: the charges `params`, `smoothnessBound`, `eqTtry`, `tuned`. Their values are now
-computable functions on integers and rationals; what remains is to write the rest of the
-fixed-point routines (`lnFix`, `roundDy`, `expDy`, `rootDy`, `sqrtDy`) and the records built
-from them as computations from the §2.1 primitives, prove their `(ln N)^{O(1)}` cost, and
-remove the four `StatedStepCosts` fields.
+computable functions on integers and rationals, and the scalar routines they are built from are
+computations from the §2.1 primitives (above). What remains for each charge is to compose those
+routines into the charged value, prove its cost, and remove the field. Per field:
+
+- `smoothnessBound` (`B = B(N₂)`, Sec6/FactorC.lean). A ten-step chain of the routines above:
+  `lnDyC` at `P₀` for `ln N₂`, `reduce2C` for its `num`/`den`, `lnDyC` again for `ln ln N₂`,
+  two `mul` and `rootDyC` with `k = 3` for `Λ̂_{1/3}`, `roundDyC` at `30` for `L̂₂`, the integer
+  ceiling `⌈60 L̂₂² + 40⌉` for `P_log`, one `mul` and `reduce2C` for `t = 18Λ̂_{1/3}`, the
+  ceiling `⌈2t⌉` for `m`, and `expCeilC`. The bridge lemmas for every one of those identities are
+  proved (`lnDy_eq_num`, `num_den_of_strip`, `strip2_eq_div`, `rootDy_eq_num`, `roundDy_eq_div`,
+  `plog_eq_num`, `expM_eq_num`, `expCeil_eq_num`); what is left is the `LnFixBound`,
+  `AtanhBound` and `ExpBound` instances for the actual operands and the arithmetic that bounds
+  them, for which `lnFix_le` and `lnDyNum_le` are the base case.
+- `eqTtry` (`E_q`, `T_try`). Needs `sqrtDy` (`Nat.sqrt`) and the scaled roundings
+  `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0`, which the routines above do not yet
+  cover. `Params.Tfun` also takes the real `κ`, mapped to a rational by the two-case
+  `kappaQ`, so the charge's interface takes a real argument it only compares.
+- `tuned`. Reads `Params.ygrid`, hence `expDy` at a negative argument (the reciprocal branch of
+  `FixedPoint.expDy`), which the routines above do not yet cover.
+- `params`. The charged value is the whole record `Params.ofN N`, and three of its fields are
+  functions: `lnh : ℚ → ℚ`, `Yfun : ℕ → ℕ` and `ygrid : ℕ → ℕ → ℕ`. A computation in bit
+  operations cannot return a function, so this charge cannot be discharged by computing a tuple:
+  `paramsC` has to return the finite fields and let each use site compute `lnh`, `Yfun` and
+  `ygrid` on demand under its own charge (`Yfun` and `ygrid` have finite ranges — `j < J`,
+  `k ≤ J`, `ℓ ≤ Lgrid` — so a table is the other option; `lnh` does not).
 
