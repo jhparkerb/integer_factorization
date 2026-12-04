@@ -597,7 +597,7 @@ def docAnchors (doc : String) : List String :=
 that is neither alphanumeric nor `-`. -/
 def citedAnchor? (r : String) : Option String :=
   match r.splitOn "docs/known-defects.md#" with
-  | [_, rest] => some (String.mk (rest.toList.takeWhile fun c => c.isAlphanum || c == '-'))
+  | [_, rest] => some (String.ofList (rest.toList.takeWhile fun c => c.isAlphanum || c == '-'))
   | _ => none
 
 /-- Whether a known-defect reason names its class and cites the class's section of the
