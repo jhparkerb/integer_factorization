@@ -178,6 +178,7 @@ column.
 | D(t) | none: it is the time charged to the hypothesis field `DetPrimitives.mul`, which every §2.1 arithmetic step of `Factor` reads (`Factor` takes `Primitives` as a hypothesis). The unbalanced charge is at most the balanced one (`mulCost_le_sq`), so it is a stronger hypothesis: no row's value, tag or cost changes, and the steps that need only the balanced bound are charged through `DetPrimitives.mulSq`. |
 | D(u) | none: it is the time charged to the hypothesis field `DetPrimitives.add`, which every §2.1 addition and subtraction step of `Factor` reads (`Factor` takes `Primitives` as a hypothesis). The linear charge is at most the quadratic one (`addCost_le_sq`), so it is a stronger hypothesis: no row's value, tag or cost changes, and the steps whose surrounding bound is quadratic are charged through `DetPrimitives.addSq`. |
 | D(v) | S4.3, I7 |
+| D(w) | none: it is a postcondition of the hypothesis field `DetPrimitives.lll`, which the lattice set-up of Lemma 4.2(2) reads (`Factor` takes `Primitives` as a hypothesis). The added bound on the reduced basis entries, `|b_{ji}| ≤ n B₀`, is the length bound that comes with LLL reduction and that `Witness.lll` proves, so asking for it is a stronger hypothesis: no row's value, tag or cost changes. It is what lets the `A_adj` step of p. 30 be shown at the stated `O(d³ ln N)` space (`Primitives.detB_aadjC_of_lllV`); the composition of Lemma 4.2(2) still charges that step the same, looser, uniform exponent as before. |
 
 ## 5. Findings and where they went
 

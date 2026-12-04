@@ -85,6 +85,7 @@ public import IntegerFactorization.Sec6.LapSampler
 public import IntegerFactorization.Sec6.LapSamplerLaw
 public import IntegerFactorization.Sec6.LapSamplerDist
 public import IntegerFactorization.Sec6.LapSamplerCost
+public import IntegerFactorization.Sec6.AadjSpace
 public import IntegerFactorization.Sec6.LapSamplerTime
 public import IntegerFactorization.Sec6.LapSamplerU
 public import IntegerFactorization.Sec6.Lemma422

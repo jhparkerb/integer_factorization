@@ -858,6 +858,17 @@ noncomputable def lllV {n : ℕ} (N : ℕ) (e : Fin n → ℤ) : Option (Fin n �
     some (prim.lll n h.1 (stdBasis N e) h.2.2.1 N h.2.1 h.2.2.2).val
   else none
 
+/-- **The entries of `B_lat` are below `n N`**: the reduced rows returned by the §2.1 `lll`
+primitive on the standard basis (`B₀ = N`) satisfy `‖b_j‖² ≤ n N²`, so every entry has
+`|b_{ji}| ≤ n N` — about `lg N` bits, as the paper's own sizes on p. 30 require. This is the bound
+the `A_adj` step consumes (`detB_aadjC_of_lllV`); the primitive's space `C n³ lg N` bounds the
+entries too (`lllV_bits`) but is `n³` times larger. -/
+theorem lllV_natAbs_le {n : ℕ} (N : ℕ) (e : Fin n → ℤ) {b : Fin n → Fin n → ℤ}
+    (h : prim.lllV N e = some b) : ∀ j i, (b j i).natAbs ≤ n * N := by
+  unfold lllV at h
+  split_ifs at h with hok
+  · cases h; exact (prim.lll _ _ _ _ _ _ _).spec.2.2
+
 open Classical in
 /-- "apply deterministic `(3/4)`-LLL reduction (Section 2.1) to the standard basis" (p. 30). -/
 @[glue_allow LatDraw.stdBasis rMove]
@@ -1460,7 +1471,7 @@ theorem latSetupV_good {g₀ g₁ m : ℕ} (hN3 : 3 ≤ P.N) (hG : 2 ≤ P.G) (h
   have hok : LLLOk P.N e := ⟨by omega, by omega, hindw, std_norm P.N e (by omega) he'⟩
   set L := prim.lll (P.d + 1) hok.1 (stdBasis P.N e) hok.2.2.1 P.N hok.2.1 hok.2.2.2
   have hV : prim.lllV P.N e = some L.val := by unfold lllV; rw [dite_eq_left hok]
-  obtain ⟨hspanEq, hred⟩ := L.spec
+  obtain ⟨hspanEq, hred, -⟩ := L.spec
   set b := L.val
   have hle : Submodule.span ℤ (Set.range (stdBasis P.N e)) ≤
       LinearMap.ker (polyFormLin (n := P.d + 1) (P.N : ℤ) (m : ℤ)) := by

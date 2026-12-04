@@ -699,12 +699,19 @@ structure DetPrimitives where
       (C * lg e * lg m ^ 2) (C * lg m)
   /-- `(3/4)`-LLL reduction: from a basis `w` of a full-rank lattice in `ℤⁿ` with
   `max_j ‖w_j‖₂ ≤ B₀` (`B₀ ≥ 2`), a `(3/4)`-LLL-reduced basis of the same lattice, in
-  `O(n⁶ (log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space. -/
+  `O(n⁶ (log₂ B₀)³)` bit operations and `O(n³ log₂ B₀)` space.
+  The reduced rows are short: `‖b_j‖² ≤ n B₀²`, so every entry has `|b_{ji}| ≤ n B₀`
+  (`lg n + lg B₀ + 1` bits). This is part of the standard LLL guarantee the paper cites
+  ([11, Prop. 1.26]; the length bound comes with the reduction) and the integral LLL algorithm of
+  `Lattice/LLLTerm.lean` proves it (`LLL.RowsInv`, through `Witness.lll`). Without it the only
+  bound a caller has on the entries is the primitive's own *space* `C n³ lg B₀`, which is `n³`
+  times too large and does not reproduce the `O(d³ ln N)` space the paper states for the step that
+  consumes the reduced basis (PDF p. 30, `A_adj` by exact Gaussian elimination). -/
   lll : (n : ℕ) → 1 ≤ n → (w : Fin n → Fin n → ℤ) → LinearIndependent ℤ w →
       (B₀ : ℕ) → 2 ≤ B₀ → (∀ j, ∑ i, w j i ^ 2 ≤ (B₀ : ℤ) ^ 2) →
       DetPrim (α := Fin n → Fin n → ℤ)
         (fun b => Submodule.span ℤ (Set.range b) = Submodule.span ℤ (Set.range w) ∧
-          ReducedBasis b)
+          ReducedBasis b ∧ ∀ j i, (b j i).natAbs ≤ n * B₀)
         (C * n ^ 6 * lg B₀ ^ 3) (C * n ^ 3 * lg B₀)
   /-- AKS primality test (C8): `n ≥ 2` is prime, in `O((log₂ n)¹¹)` bit operations and
   `O((log₂ n)⁷)` space. -/

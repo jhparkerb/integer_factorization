@@ -81,7 +81,9 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.Params.WtCostRange,
     "costs.md §C, w̃ row: the range of Lemma 3.5(1) that wtC_range_node and wtC_range_root state"⟩,
   ⟨`IntegerFactorization.Params.TunedGood.wtCostRange,
-    "costs.md §C, w̃ row: a good tuned pair is in Lemma 3.5(1)'s range"⟩]
+    "costs.md §C, w̃ row: a good tuned pair is in Lemma 3.5(1)'s range"⟩,
+  ⟨`IntegerFactorization.Primitives.detB_aadjC_of_lllV,
+    "costs.md §C, A_adj row; DEVIATIONS (w): the step runs in the stated O(d³ ln N) space"⟩]
 
 /-- The fixed roots. -/
 def fixedRoots : List Name :=

@@ -54,7 +54,9 @@ Turing machines. The `aks` bound is the one stated bound that rests on fast mult
 `O(len(n)^{16.5})`. The space bound of `modpow` leaves out the exponent `e`, which is charged
 where the caller holds it (`Comp.bind` charges a held value's bits). The `lll` value is the
 integral LLL algorithm of `Lattice/LLLTerm.lean` (`LLL.iter`), whose output rows have
-`‖b_j‖² ≤ n B₀²` (`LLL.RowsInv`), so every entry has absolute value `≤ n B₀`.
+`‖b_j‖² ≤ n B₀²` (`LLL.RowsInv`), so every entry has absolute value `≤ n B₀`; that entry bound is
+part of the `lll` field's postcondition (it is what the `A_adj` step needs, and the field's space
+`C n³ lg B₀` is `n³` times too large to serve as one: `Primitives.detB_aadjC_of_lllV`).
 -/
 
 namespace IntegerFactorization
@@ -340,7 +342,7 @@ noncomputable def lll (C : ℕ) (hC : 3 ≤ C) (n : ℕ) (hn : 1 ≤ n) (w : Fin
     (hw : ∀ j, ∑ i, w j i ^ 2 ≤ (B₀ : ℤ) ^ 2) :
     DetPrim (α := Fin n → Fin n → ℤ)
       (fun b => Submodule.span ℤ (Set.range b) = Submodule.span ℤ (Set.range w) ∧
-        ReducedBasis b)
+        ReducedBasis b ∧ ∀ j i, (b j i).natAbs ≤ n * B₀)
       (C * n ^ 6 * lg B₀ ^ 3) (C * n ^ 3 * lg B₀) := by
   have hP : LLL.Pos n (padRows w) := by
     refine LLL.Pos_of_li ?_
@@ -350,13 +352,8 @@ noncomputable def lll (C : ℕ) (hC : 3 ≤ C) (n : ℕ) (hn : 1 ≤ n) (w : Fin
     rw [e]; exact real_li_of_det w (det_ne_zero_of_linearIndependent w hli)
   obtain ⟨hstop, -, hlat, hred⟩ := LLL.lll_correct hP
   set out := LLL.iter n (LLL.stepBound n (LLL.pot n (padRows w)).toNat) (padRows w) with hout
-  refine ⟨lllOut w, ⟨?_, hred⟩, DetCost.full _ _ _ ?_⟩
-  · -- the lattice is kept
-    have e1 : Set.range (lllOut w) = out '' Set.Iio n := range_fin_eq_image out
-    have e2 : Set.range w = padRows w '' Set.Iio n := by
-      rw [← range_fin_eq_image]; congr 1; funext j; exact (padRows_fin w j).symm
-    rw [e1, e2]; exact hlat
-  · -- every output row has `‖b_j‖² ≤ n B₀²`, so every entry has `|b_ji| ≤ n B₀`
+  -- every output row has `‖b_j‖² ≤ n B₀²`, so every entry has `|b_ji| ≤ n B₀`
+  have hent : ∀ j i : Fin n, (lllOut w j i).natAbs ≤ n * B₀ := by
     have hB1 : 1 ≤ B₀ ^ 2 := Nat.one_le_pow _ _ (by omega)
     have hrow : ∀ j < n, ‖LLL.bR (padRows w) j‖ ^ 2 ≤ ((B₀ ^ 2 : ℕ) : ℝ) := by
       intro j hj
@@ -371,31 +368,36 @@ noncomputable def lll (C : ℕ) (hC : 3 ≤ C) (n : ℕ) (hn : 1 ≤ n) (w : Fin
         (LLL.Inv_init hB1 hP hrow)
     have hR := hI.rows
     simp only [LLL.RowsInv, findSize_eq_none hstop] at hR
-    have hent : ∀ j i : Fin n, (lllOut w j i).natAbs ≤ n * B₀ := by
-      intro j i
-      have h1 := LLL.abs_coord_le (out j) i
-      have h2 := hR j j.2
-      have h3 : ((lllOut w j i : ℤ) : ℝ) ^ 2 ≤ ((n * B₀ : ℕ) : ℝ) ^ 2 := by
-        have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-        have e1 : ‖LLL.bR out j‖ = ‖LLL.toE (out j)‖ := rfl
-        have e2 : lllOut w j i = out j i := rfl
-        rw [e1] at h2; rw [e2]
-        push_cast at h2 ⊢
-        have hB : (0 : ℝ) ≤ (B₀ : ℝ) ^ 2 := sq_nonneg _
-        nlinarith
-      have h4 := sq_le_sq.1 h3
-      rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ ((n * B₀ : ℕ) : ℝ))] at h4
-      have : ((lllOut w j i).natAbs : ℝ) ≤ ((n * B₀ : ℕ) : ℝ) := by
-        rw [Nat.cast_natAbs, Int.cast_abs]; exact h4
-      exact_mod_cast this
-    have hsize : ∀ j i : Fin n, (lllOut w j i).natAbs.size ≤ n + lg B₀ := by
-      intro j i
-      apply size_le_of_lt_pow
-      calc (lllOut w j i).natAbs ≤ n * B₀ := hent j i
-        _ < 2 ^ n * 2 ^ lg B₀ := Nat.mul_lt_mul'' Nat.lt_two_pow_self
-            ((Nat.lt_size_self B₀).trans_le (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)))
-        _ = 2 ^ (n + lg B₀) := (pow_add _ _ _).symm
-    show ∑ j : Fin n, ∑ i : Fin n, ((lllOut w j i).natAbs.size + 1) ≤ _
+    intro j i
+    have h1 := LLL.abs_coord_le (out j) i
+    have h2 := hR j j.2
+    have h3 : ((lllOut w j i : ℤ) : ℝ) ^ 2 ≤ ((n * B₀ : ℕ) : ℝ) ^ 2 := by
+      have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+      have e1 : ‖LLL.bR out j‖ = ‖LLL.toE (out j)‖ := rfl
+      have e2 : lllOut w j i = out j i := rfl
+      rw [e1] at h2; rw [e2]
+      push_cast at h2 ⊢
+      have hB : (0 : ℝ) ≤ (B₀ : ℝ) ^ 2 := sq_nonneg _
+      nlinarith
+    have h4 := sq_le_sq.1 h3
+    rw [abs_of_nonneg (by positivity : (0 : ℝ) ≤ ((n * B₀ : ℕ) : ℝ))] at h4
+    have : ((lllOut w j i).natAbs : ℝ) ≤ ((n * B₀ : ℕ) : ℝ) := by
+      rw [Nat.cast_natAbs, Int.cast_abs]; exact h4
+    exact_mod_cast this
+  have hsize : ∀ j i : Fin n, (lllOut w j i).natAbs.size ≤ n + lg B₀ := by
+    intro j i
+    apply size_le_of_lt_pow
+    calc (lllOut w j i).natAbs ≤ n * B₀ := hent j i
+      _ < 2 ^ n * 2 ^ lg B₀ := Nat.mul_lt_mul'' Nat.lt_two_pow_self
+          ((Nat.lt_size_self B₀).trans_le (Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)))
+      _ = 2 ^ (n + lg B₀) := (pow_add _ _ _).symm
+  refine ⟨lllOut w, ⟨?_, hred, hent⟩, DetCost.full _ _ _ ?_⟩
+  · -- the lattice is kept
+    have e1 : Set.range (lllOut w) = out '' Set.Iio n := range_fin_eq_image out
+    have e2 : Set.range w = padRows w '' Set.Iio n := by
+      rw [← range_fin_eq_image]; congr 1; funext j; exact (padRows_fin w j).symm
+    rw [e1, e2]; exact hlat
+  · show ∑ j : Fin n, ∑ i : Fin n, ((lllOut w j i).natAbs.size + 1) ≤ _
     calc ∑ j : Fin n, ∑ i : Fin n, ((lllOut w j i).natAbs.size + 1)
         ≤ ∑ _j : Fin n, ∑ _i : Fin n, (n + lg B₀ + 1) :=
           Finset.sum_le_sum fun j _ => Finset.sum_le_sum fun i _ => by

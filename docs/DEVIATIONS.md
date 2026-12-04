@@ -267,3 +267,24 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   paper's `O(R_tot³)` and `O(R_tot²)`) — a step the paper prices, computed here, whose honest
   count the enclosing bound absorbs. Tightening the `Q³` coefficient bound of `cb_Γrem` (towards
   `Q^{1+2/d}`) would shrink the constant but not change the shape, and is deferred.
+- **(w) The `lll` primitive's postcondition carries the length bound of the reduced rows.** §2.1
+  (PDF p. 7) states for the `(3/4)`-LLL primitive only its time `O(n⁶ log³ B₀)` and space
+  `O(n³ log B₀)`, citing [11, Prop. 1.26]; it does not display a bound on the entries of the
+  reduced basis. The `lll` field (`CostModel.lean`) asks for one: `|b_{ji}| ≤ n B₀`, alongside
+  "the same lattice" and `ReducedBasis b`. It is not an extra assumption in substance — it is the
+  length bound that comes with LLL reduction (`‖b_j‖² ≤ n B₀²`), the witness proves it for the
+  integral LLL algorithm of `Lattice/LLLTerm.lean` (`LLL.RowsInv`, `Witness.lll`), and the
+  paper's own sizes on p. 30 use entries of `O(ln N)` bits. Asking for it is what lets the step
+  the paper prices there be reproduced at the price it states: `A_adj` by exact Gaussian
+  elimination in space `O(d³ ln N)` (`Primitives.detB_aadjC_of_lllV`, with
+  `Primitives.lllV_natAbs_le`). Without it the only bound a caller has on the entries is the
+  primitive's own space `C n³ lg N` (`Primitives.lllV_bits`, which bounds the bits of the whole
+  matrix and so of each entry); that forces the elimination's operand exponent to
+  `E = Ω(C d⁴ lg N)` and its space to `Ω(C d⁶ lg N)`, a factor `C d³` above the stated
+  `O(d³ ln N)`. Nothing else changed: no stated bound moved (the `lll` field's own time and space
+  are what they were), Lemma 4.2(2)'s bounds and `Theorem_1_1`'s
+  `L_N(1/3, 55.05)` / `L_N(1/3, 37.3)` are untouched, and the composition of Lemma 4.2(2) still
+  charges this step against its one uniform exponent `Ebig C L = 16(C+1)L⁵` and so still pays the
+  loose `e = C n³ lg N` there (`Params.EadjOK`, `Params.Ba`); that looseness inflates the
+  lemma's own exponents, which are themselves loose, and is a charge above the paper's, never
+  below it.
