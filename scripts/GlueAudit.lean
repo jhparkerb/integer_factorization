@@ -837,6 +837,55 @@ def rSetupStored : String :=
   "the coefficient vector c⁽ι⁾ = c̄ + 3c̃⁽ι⁾ or the coefficients of f̃_ι, which Step 1 computes \
   (coeffC, ftilC) and stores with the setup (Setup.storedBits), read (PDF p. 45, Step 1: \"Set \
   f_ι := f_{c̃⁽ι⁾}\"; costs.md §C, Step 1 coefficient rows)"
+def rRelShape : String :=
+  "RelShape decided by comparisons, counts and equality tests on the stored factor lists: \
+  exponents = 1, lengths = r₀, distinct primes, Q₀/2 < q ≤ Q₀ (costs.md §A)"
+def rFlist : String :=
+  "the coefficients of f̃_ι, Lemma 5.2's input (PDF p. 43: the algorithm is given f̃), read: \
+  Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
+  the list Step 1 stored (costs.md §C, Lemma 5.2 input row)"
+
+/-- The reasons a `@[glue_allow op key]` attribute may name, by key (the name of the reason's
+definition). `rStored` and `rSetupStored` are not among them: they belong to the central `stored`
+and `setupStored` entries, which carry their own checks. -/
+def reasonKeys : List (Name × String) :=
+  [(`rMove, rMove), (`rCount, rCount), (`rTest, rTest), (`rNeg, rNeg), (`rSign, rSign),
+    (`rBit, rBit), (`rRecord, rRecord), (`rUnit, rUnit), (`rConst, rConst), (`rLin, rLin),
+    (`rIndex, rIndex), (`rFuel, rFuel), (`rHalve, rHalve), (`rNorm, rNorm), (`rPolyEq, rPolyEq),
+    (`rSort, rSort), (`rQuot, rQuot), (`rBbit, rBbit), (`rFinal, rFinal), (`rK, rK),
+    (`rRelShape, rRelShape), (`rFlist, rFlist)]
+
+open IntegerFactorization.AuditAttr in
+/-- The entries the attributes on the sites record: a `@[glue_allow op key]` on the site `s` is the
+entry `.allow op (.only [s])` with the reason `key` names in `reasonKeys`, a
+`@[glue_ledger value reason]` on `s` the entry `.ledger s value reason`. Also the records whose
+reason key is unknown (`site | op | key`). -/
+def siteEntries (allows : Array AllowEntry) (ledgers : Array LedgerEntry) :
+    List Entry × List String := Id.run do
+  let mut es : List Entry := []
+  let mut unknown : List String := []
+  for a in allows do
+    match reasonKeys.lookup a.reason with
+    | some r => es := .allow a.op (.only [a.site]) r :: es
+    | none => unknown := s!"{a.site} | {a.op} | {a.reason}" :: unknown
+  for l in ledgers do es := .ledger l.site l.value l.reason :: es
+  return (es.reverse, unknown.reverse)
+
+/-- Self-test of `siteEntries`: a record with a known key and a ledger record become entries, a
+record with an unknown key is reported. -/
+elab "#site_entries_selftest" : command => do
+  let (es, unknown) := siteEntries #[⟨`a, "Nat.gcd", `rTest⟩, ⟨`b, "Nat.gcd", `rNope⟩]
+    #[⟨`c, "Nat.gcd", "costs.md §B (self-test)"⟩]
+  let shapeOk := match es with
+    | [.allow "Nat.gcd" (.only [`a]) r, .ledger `c "Nat.gcd" _] => r == rTest
+    | _ => false
+  if shapeOk && unknown == ["b | Nat.gcd | rNope"] then
+    logInfo "site entries self-test: a known reason key and a ledger record read, an unknown \
+      reason key reported"
+  else
+    logError m!"site entries self-test failed: {es.length} entries, unknown keys {unknown}"
+
+#site_entries_selftest
 
 open IntegerFactorization in
 /-- The allowlist of the audit of `Factor`. -/
@@ -991,9 +1040,7 @@ def allowlist : List Entry := [
   .stored ``PhaseC.Th0 rStored,
   .stored ``PolyCtx.d rStored,
   .stored ``Primitives.Tcz rStored,
-  .allow (op ``PhaseC.instDecidableRelShape) (.only [``PhaseC.relCheckC])
-    "RelShape decided by comparisons, counts and equality tests on the stored factor lists: \
-    exponents = 1, lengths = r₀, distinct primes, Q₀/2 < q ≤ Q₀ (costs.md §A)",
+  .allow (op ``PhaseC.instDecidableRelShape) (.only [``PhaseC.relCheckC]) rRelShape,
   -- classical decisions, each with the theorem that settles it
   .oracle ``Primitives.lllC (op ``Classical.propDecidable) ``LatDraw.lllOk_entV
     "the test LLLOk of the basis entries holds for every 2 ≤ N, m < N (lllOk_entV), so lllC's \
@@ -1010,10 +1057,7 @@ def allowlist : List Entry := [
   .setupStored ``PhaseC.cfN rSetupStored,
   .setupStored ``PolyCtx.cd rSetupStored,
   .setupStored ``PolyCtx.ftil rSetupStored,
-  .allow (op ``IntegerFactorization.FormField.flist) (.only [``Primitives.sqrtC])
-    "the coefficients of f̃_ι, Lemma 5.2's input (PDF p. 43: the algorithm is given f̃), read: \
-    Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
-    the list Step 1 stored (costs.md §C, Lemma 5.2 input row)",
+  .allow (op ``IntegerFactorization.FormField.flist) (.only [``Primitives.sqrtC]) rFlist,
   -- the charged values (ledger)
   .ledger ``DescCtx.eqTtryC s!"({op ``Params.Efun}, {op ``Params.Ttry})"
     "field eqTtry (costs.md §B, E_q … row)",
@@ -1108,18 +1152,23 @@ elab "#setup_stored_selftest" : command => liftTermElabM do
 
 /-- Run the walker from `root`, check it against `allow`, print the ledger, the free-closed
 helpers and every allowed finding with its reason, and fail on anything uncovered or stale. -/
-def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
+def runAudit (roots : List Name) (central : List Entry) : CommandElabM Unit := do
   for root in roots do
     unless (← getEnv).contains root do logError m!"root {root} not found"; return
   let r ← liftTermElabM <| walkRoot roots
   if r.sites == 0 then logError "no site walked"; return
+  let env ← getEnv
+  let (onSites, unknown) := siteEntries (IntegerFactorization.AuditAttr.allowRecords env)
+    (IntegerFactorization.AuditAttr.ledgerRecords env)
+  let allow := central ++ onSites
   let anchors := docAnchors (← IO.FS.readFile knownDoc)
   let v := check anchors r allow
   let show1 := fun (f : Finding) => s!"{f.site} | {f.op} | {f.kind}"
   let ledger := r.findings.filter (·.kind == .ledger)
   let other := r.findings.filter (·.kind != .ledger)
   logInfo m!"glue audit of {roots}: {r.sites} sites, {r.helpersFree.size} free-closed helpers, \
-    {other.size} findings, {ledger.size} ledger lines, {allow.length} entries"
+    {other.size} findings, {ledger.size} ledger lines, {central.length} central entries, \
+    {onSites.length} site entries (@[glue_allow], @[glue_ledger])"
   let reasonOf := fun (known : Bool) (f : Finding) =>
     (allow.find? fun e => e.isKnown == known && e.covers f).map (·.reason)
   let lines := fun (known : Bool) (fs : Array Finding) => (fs.filterMap fun f =>
@@ -1137,8 +1186,12 @@ def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
     logError m!"{v.uncovered.size} unexplained findings:\n\
       {"\n".intercalate ((v.uncovered.map show1).qsort (· < ·)).toList}"
   unless v.stale.isEmpty do
-    logError m!"{v.stale.size} stale entries (they cover nothing):\n\
+    logError m!"{v.stale.size} stale entries (they cover nothing; an entry is in `allowlist` or \
+      an attribute @[glue_allow]/@[glue_ledger] on its site):\n\
       {"\n".intercalate (v.stale.toList.map fun (s, o) => s!"{s.getD `all} | {o}")}"
+  unless unknown.isEmpty do
+    logError m!"{unknown.length} @[glue_allow] attributes name a reason key not in `reasonKeys` \
+      (site | op | key):\n{"\n".intercalate unknown}"
   let S ← liftTermElabM storedConsts
   for e in allow do
     if let .stored h _ := e then
@@ -1153,7 +1206,7 @@ def runAudit (roots : List Name) (allow : List Entry) : CommandElabM Unit := do
   unless v.badReason.isEmpty do
     logError m!"entries whose reason cites no costs.md row or PDF page, or (known defects) names \
       no class or cites no section of {knownDoc}: {v.badReason}"
-  if v.uncovered.isEmpty && v.stale.isEmpty && v.badReason.isEmpty then
+  if v.uncovered.isEmpty && v.stale.isEmpty && v.badReason.isEmpty && unknown.isEmpty then
     logInfo m!"glue audit: 0 unexplained findings, 0 stale entries; {allowed.size} allowed \
       findings, {v.known.size} known defects"
 
