@@ -48,21 +48,6 @@ example (X : DescCtx) (num den : ℤ) (k : ℕ) :
       Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
         (X.C.P.tuned ((num : ℚ) / den) k) := rfl
 
-
-/-- `Γ̃(X)` in `ℤ[X]/(f̃_ι)`, the first step of the algorithm of Lemma 5.2 (`gammaTilde`). -/
-example (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
-    prim.sqrtC (sc := exact prim.C) F N M m ab =
-      (Comp.charge (prim.C * F.d ^ 3 * FormField.Bbit F.d M N m ^ 2 : ℕ)
-        (prim.C * F.d ^ 2 * FormField.Bbit F.d M N m : ℕ) (F.Γlist ab) >>=ᶜ fun Γl =>
-      prim.bbitC F.d M N m >>=ᶜ fun B =>
-      prim.initC F.flist Γl F.d >>=ᶜ fun o =>
-      match o with
-      | none => Comp.pure none
-      | some s0 =>
-        prim.kC B >>=ᶜ fun PK => prim.chainC PK.1 PK.2 F.flist Γl >>=ᶜ fun tbl =>
-        prim.newtonC PK.1 tbl PK.2 s0 >>=ᶜ fun s =>
-        prim.finalC (PK.1.getD PK.2 0) B F.flist Γl s.1) := rfl
-
 /-- `Theorem_1_1` at `StatedStepCosts.exact`: the theorem about the algorithm that charges every
 stated-cost step exactly its bound. -/
 example (hC : ClassicalInputs) :

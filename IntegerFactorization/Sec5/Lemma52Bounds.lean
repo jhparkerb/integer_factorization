@@ -310,6 +310,50 @@ theorem one_add_H_pow_le (hN : m = 0 ∨ 1 ≤ N) (hd : 2 ≤ d) (hM : 1 ≤ M) 
         ring_nf; nlinarith [sq_nonneg k])
     _ ≤ _ := A_le_Qv hN (by omega) hM
 
+/-- `d³(1+H)² ≤ Q` (`d ≥ 2`): the coefficients of `f̃′²` before the reduction by `f̃`
+(`Primitives.detB_gamListC`). -/
+theorem d_cube_one_add_H_sq_le (hN : m = 0 ∨ 1 ≤ N) (hd : 2 ≤ d) (hM : 1 ≤ M) :
+    d ^ 3 * (1 + (2 * M) ^ d) ^ 2 ≤ Qv d M N m := by
+  obtain ⟨hX2, hXM, hdX, -⟩ := X_ge (d := d) (by omega) hM
+  have h1 : d ^ 3 ≤ (2 * d * M) ^ 3 := Nat.pow_le_pow_left hdX 3
+  have h2 : (1 + (2 * M) ^ d) ^ 2 ≤ ((2 * d * M) ^ (d + 1)) ^ 2 :=
+    Nat.pow_le_pow_left ((one_add_H_le hM).trans (Nat.pow_le_pow_left hXM _)) 2
+  calc d ^ 3 * (1 + (2 * M) ^ d) ^ 2 ≤ (2 * d * M) ^ 3 * ((2 * d * M) ^ (d + 1)) ^ 2 :=
+        Nat.mul_le_mul h1 h2
+    _ = (2 * d * M) ^ (2 * d + 5) := by rw [← pow_mul, ← pow_add]; ring_nf
+    _ ≤ (2 * d * M) ^ (4 * d ^ 3) := Nat.pow_le_pow_right (by omega) (by
+        obtain ⟨k, rfl⟩ : ∃ k, d = k + 2 := ⟨d - 2, by omega⟩
+        ring_nf; nlinarith [sq_nonneg k])
+    _ ≤ _ := A_le_Qv hN (by omega) hM
+
+/-- `2V(1 + V) ≤ W³` for `V = H(2MN + 1)` and `W = 2NH` when `8M² ≤ H`: one linear-factor update
+multiplies the coefficient bound by at most the cube of the factor `W` by which `Q` grows with
+one more pair (`Primitives.detB_gamListC`). -/
+theorem growth_le_cube {H : ℕ} (hM : 1 ≤ M) (hN : 1 ≤ N) (hH : 8 * M ^ 2 ≤ H) :
+    2 * (H * (2 * M * N + 1)) * (1 + H * (2 * M * N + 1)) ≤ (2 * N * H) ^ 3 := by
+  have hH1 : 1 ≤ H := by nlinarith
+  have h1 : 2 * M * N + 1 ≤ 4 * M * N := by nlinarith
+  have hV : H * (2 * M * N + 1) ≤ 4 * (M * N * H) := by
+    calc H * (2 * M * N + 1) ≤ H * (4 * M * N) := Nat.mul_le_mul_left _ h1
+      _ = 4 * (M * N * H) := by ring
+  have hV1 : 1 ≤ 4 * (M * N * H) := by nlinarith
+  calc 2 * (H * (2 * M * N + 1)) * (1 + H * (2 * M * N + 1))
+      ≤ 2 * (4 * (M * N * H)) * (2 * (4 * (M * N * H))) :=
+        Nat.mul_le_mul (Nat.mul_le_mul_left _ hV) (by omega)
+    _ = 8 * (8 * M ^ 2) * (N ^ 2 * H ^ 2) := by ring
+    _ ≤ 8 * (N * H) * (N ^ 2 * H ^ 2) :=
+        Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (hH.trans (Nat.le_mul_of_pos_left H hN)))
+    _ = (2 * N * H) ^ 3 := by ring
+
+/-- `W^{M_fac} ≤ Q` for `W = (2N)(2M)^d`, the factor by which `Q` grows with one more pair
+(`Primitives.detB_gamListC`). -/
+theorem W_pow_le_Qv (hd : 1 ≤ d) (hM : 1 ≤ M) : (2 * N * (2 * M) ^ d) ^ m ≤ Qv d M N m := by
+  have h1 : 1 ≤ (2 * d * M) ^ (4 * d ^ 3) := Nat.one_le_pow _ _ (by positivity)
+  rw [mul_pow, ← pow_mul]
+  unfold Qv
+  calc (2 * N) ^ m * (2 * M) ^ (d * m) = 1 * (2 * N) ^ m * (2 * M) ^ (d * m) := by ring
+    _ ≤ _ := Nat.mul_le_mul (Nat.mul_le_mul h1 le_rfl) le_rfl
+
 /-- The arithmetic of the bound on `Γ̃(X) mod f̃`: with `H = (2M)^d`,
 `2d·d·(dH)²·(4MN)^{M_fac}·(1+H)^{d−1+M_fac} ≤ Q³` (`d ≥ 2`). -/
 theorem Γrem_numeric (hN : m = 0 ∨ 1 ≤ N) (hd : 2 ≤ d) (hM : 1 ≤ M) :

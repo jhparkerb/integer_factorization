@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.ZPolyInt
+public import IntegerFactorization.Sec6.GammaComp
 public import IntegerFactorization.Sec5.Lemma52Bounds
 public import IntegerFactorization.StatedStepCosts
 import IntegerFactorization.AuditAttr
@@ -11,12 +12,15 @@ import IntegerFactorization.AuditAttr
 # Lemma 5.2 as a computation (PDF pp. 43–44)
 
 The algorithm of the proof of Lemma 5.2 (PDF pp. 43–44) as a deterministic `Comp`, built from
-the §2.1 integer primitives (PDF p. 7) and the one step whose cost the paper states:
+the §2.1 integer primitives (PDF p. 7) alone:
 
-1. **`Γ̃(X) mod f̃`** (`Γlist`), charged within the paper's cost (p. 44: "compute `Γ̃(X)`
-   sequentially in `ℤ[X]/(f̃_ι)` … Each linear-factor update multiplies `O(d)` coefficients of
-   `O(B_bit)` bits by `O(ln N + d ln M)`-bit integers, taking total time `O(d³ B²_bit)` and space
-   `O(d² B_bit)`"), the field `gammaTilde` of `StatedStepCosts`: time `≤ C d³ B²`, space `≤ C d² B`.
+1. **`Γ̃(X) mod f̃`** (`Primitives.gamC`, Sec6/GammaComp.lean), the computation of p. 44: "compute
+   `Γ̃(X)` sequentially in `ℤ[X]/(f̃_ι)` … Each linear-factor update multiplies `O(d)` coefficients
+   of `O(B_bit)` bits by `O(ln N + d ln M)`-bit integers, taking total time `O(d³ B²_bit)` and
+   space `O(d² B_bit)`" — `f̃′`, `f̃′² mod f̃`, then one update per pair `(a_ν, b_ν)`, each update
+   opening with the product `c_d a_ν`. Its cost is
+   `Primitives.detB_gamListC`; `docs/DEVIATIONS.md` (v) records how its space compares with the
+   paper's `O(d² B_bit)`.
 2. **`B_bit`** (`bbitC`; paper silent on computing it): `Q = (2dM)^{4d³}(2N)^{M_fac}(2M)^{dM_fac}`
    by §2.1 multiplications (square-and-multiply, `powSqC`), then `B_bit = ⌈log₂ Q⌉`, the bit
    length of `Q − 1` (one §2.1 subtraction; the bit length is read, not charged).
@@ -277,15 +281,17 @@ variable (prim : Primitives)
 open _root_.IntegerFactorization.Comp
 
 /-- **The algorithm of Lemma 5.2** (PDF pp. 43–44) on the form field `F` (it reads `f̃_ι`), `N`,
-`M` and the `M_fac = m` pairs `ab`: steps 1–7 of the file docstring. `none` is `NOT_SQUARE`. -/
-@[stated_cost gammaTilde,
-  glue_ledger "IntegerFactorization.FormField.Γlist" "field gammaTilde (costs.md §B, Γ̃(X) row)",
-  glue_allow FormField.flist rFlist,
+`M` and the `M_fac = m` pairs `ab`: steps 1–7 of the file docstring. `none` is `NOT_SQUARE`.
+
+No step of this algorithm reads a field of `StatedStepCosts` any more (the four that remain are
+Lemma 2.8's); the instance is kept in the signature so that the Phase C plumbing around
+`Phase.sqrtChargeC` is unchanged. -/
+@[glue_allow FormField.flist rFlist,
+  glue_allow List.ofFn rMove,
   glue_allow List.getD rMove]
-noncomputable def sqrtC [sc : StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+noncomputable def sqrtC [_sc : StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
-  Comp.charge (sc.gammaTilde F.d (FormField.Bbit F.d M N m)).time
-    (sc.gammaTilde F.d (FormField.Bbit F.d M N m)).space (F.Γlist ab) >>=ᶜ fun Γl =>
+  prim.gamC F.cd F.flist (List.ofFn ab) >>=ᶜ fun Γl =>
   prim.bbitC F.d M N m >>=ᶜ fun B =>
   prim.initC F.flist Γl F.d >>=ᶜ fun o =>
   match o with

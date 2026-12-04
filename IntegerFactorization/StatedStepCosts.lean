@@ -8,8 +8,7 @@ public import IntegerFactorization.CostModel
 # The steps whose cost the paper states: a hypothesis of `Theorem_1_1`
 
 Besides the §2.1 primitives (`Primitives`), the paper states the cost of a few larger steps
-without deriving it from primitives: `Γ̃(X)`, the quantities
-of Lemma 2.8, and so on (`docs/costs.md` §B). A step whose
+without deriving it from primitives: the quantities of Lemma 2.8 (`docs/costs.md` §B). A step whose
 cost the paper states but which `Factor` performs as a composition of §2.1 primitives has no
 field: it is charged those primitives, and its stated bound is a theorem (the enumeration of the
 primes `p ≤ B` and of the factor bases, `PhaseC.enumC`, bounded by `PhaseC.detB_enumC`; the
@@ -17,9 +16,10 @@ evaluation of `Y`, `Z` and `gcd(Z − Y, N)`, `PhaseC.yzComp`; the steps of Lemm
 `DescCtx.nonSkewC` and `DescCtx.boxPtC`; `w̃` from a factorization, `Primitives.wtC`; Gaussian
 elimination over `𝔽₂`, `PhaseC.gaussC`, bounded by
 `PhaseC.detB_gaussC_of_le`; `A_adj` by fraction-free Gaussian elimination,
-`Primitives.aadjC`, bounded by `Primitives.detB_aadjC`). The algorithm `Factor` charges each
-step of the first kind through one field of the
-class `StatedStepCosts`, which `Theorem_1_1` takes as the hypothesis `sc`. A field is a cost
+`Primitives.aadjC`, bounded by `Primitives.detB_aadjC`; `Γ̃(X) mod f̃` of Lemma 5.2,
+`Primitives.gamC`, bounded by `Primitives.detB_gamListC`). The algorithm `Factor` charges each
+step of the first kind through one field of the class `StatedStepCosts`, which `Theorem_1_1`
+takes as the hypothesis `sc`. A field is a cost
 within the stated bound, in the parameters the paper states the bound in; the step returns the
 same value whatever the cost. So the theorem holds for every cost of these steps within the
 stated bounds, and the proof uses only the bounds.
@@ -93,10 +93,6 @@ class StatedStepCosts (C : ℕ) : Type where
   eqTtry : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
   tuned : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- `Γ̃(X)` in `ℤ[X]/(f̃_ι)` in degree `d` with `B_bit`-bit coefficients (the first step of
-  `Primitives.sqrtC`). PDF p. 44, proof of Lemma 5.2: "compute `Γ̃(X)` sequentially in
-  `ℤ[X]/(f̃_ι)` … taking total time `O(d³B²_bit)` and space `O(d²B_bit)`". -/
-  gammaTilde : (d Bbit : ℕ) → StatedCost (C * d ^ 3 * Bbit ^ 2) (C * d ^ 2 * Bbit)
 
 namespace StatedStepCosts
 
@@ -108,7 +104,6 @@ def exact (C : ℕ) : StatedStepCosts C where
   smoothnessBound _ := .atBound _ _
   eqTtry _ := .atBound _ _
   tuned _ := .atBound _ _
-  gammaTilde _ _ := .atBound _ _
 
 /-- The hypothesis `StatedStepCosts C` is satisfiable for every `C`. -/
 theorem nonempty (C : ℕ) : Nonempty (StatedStepCosts C) := ⟨exact C⟩

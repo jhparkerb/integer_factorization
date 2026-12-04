@@ -235,3 +235,35 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   either of them tighter, and the quotient of `divmod` and the cofactors of `xgcd` are not
   computable in linear time, so the quadratic charge is the standard one there (Shoup,
   Thm 3.3(iii) and Thm 4.4, the references cited for them).
+- **(v) `Γ̃(X) mod f̃` is computed from §2.1 primitives, and its space is `Θ(d B_bit)`: inside
+  the paper's `O(d² B_bit)`, but not `C d² B_bit` for the one constant `C ≥ 1`.** The proof of
+  Lemma 5.2 (PDF p. 44) computes `Γ̃(X)` "sequentially in `ℤ[X]/(f̃_ι)`", pricing the schedule at
+  "total time `O(d³B²_bit)` and space `O(d²B_bit)`". `Primitives.gamC` (Sec6/GammaComp.lean) is
+  that schedule — `f̃′` from the stored `f̃`, `f̃′² mod f̃`, then one linear-factor update per pair,
+  each update the product `c_d a_ν`, `O(d)` unbalanced products and `O(d)` linear additions — and
+  `Primitives.detB_gamListC` (Sec6/Lemma52Newton.lean) prices it from the §2.1 charges alone:
+  time `≤ 100 C d³ B²_bit`, space `≤ (8d+3)(5B_bit+3) + 7 + C(5B_bit+2)`. The step is therefore no
+  longer a field of `StatedStepCosts` (the four that remain are all Lemma 2.8's), and
+  `docs/costs.md` moves its row from §B to §C.
+
+  The time is of the stated shape; the space is not. The schedule holds `Θ(d)` coefficients of
+  `Θ(B_bit)` bits (the development's bound on a coefficient of `Γ̃ mod f̃` is `Q³`, i.e. `3B_bit`
+  bits: `FormField.cb_Γrem` and `B_bit = ⌈log₂ Q⌉`), and a `Comp` overwrite loop's space is at
+  least the bits of the state it reads on every pass, so the honest space is `Θ(d B_bit)` with a
+  constant above `1`: at `C = 1` and `d = 3` the loop state alone is `d(3B_bit + 1) = 9B_bit + 3`
+  bits where `C d² B_bit = 9B_bit`, and the schedule holds two more lists of that order at its
+  peak. `Θ(d B_bit)` is inside the paper's `O(d² B_bit)` — smaller by a factor `d ≥ 3` — so no
+  fidelity to the paper is lost. What fails is only this development's convention of reading each
+  `O(·)` as `C · (…)` with the single constant `C = prim.C ≥ 1` of §2.1 (`docs/costs.md`, the
+  rule at the head), which here is stricter than the `O(·)` it stands for.
+
+  Nothing needs the stricter form. The one obligation is the enclosing `Primitives.detB_sqrtC`,
+  whose bounds `sqrtTimeConst · d³B²_bit + sqrtTimeConst` and
+  `sqrtSpaceConst · d²B_bit + sqrtSpaceConst` (`sqrtTimeConst = 500000(C+1)³`,
+  `sqrtSpaceConst = 5000(C+1)²`) absorb both counts many times over; no stated bound changed
+  (`detB_sqrtC`'s two bounds, `lemma_5_2_alg`, `sqrtChargeC` and `Theorem_1_1`'s
+  `LeL13Paper` bounds are what they were). This is the accounting of the Gaussian-elimination
+  discharge (`PhaseC.detB_gaussC_of_le`: time `2C·R_tot³`, space `(2C+9)R_tot² + 2`, against the
+  paper's `O(R_tot³)` and `O(R_tot²)`) — a step the paper prices, computed here, whose honest
+  count the enclosing bound absorbs. Tightening the `Q³` coefficient bound of `cb_Γrem` (towards
+  `Q^{1+2/d}`) would shrink the constant but not change the shape, and is deferred.

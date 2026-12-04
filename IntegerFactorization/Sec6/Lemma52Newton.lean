@@ -348,42 +348,6 @@ theorem finalV_eq {f Γ : ℤ[X]} (hf : f.Monic) (N B : ℕ) (βK : List ℤ) :
   apply propext
   rw [pad_eq_iff hrl, hr, hΓv, forall_abs_iff _ _ (by positivity), sub_modByMonic, sub_eq_zero]
 
-theorem mulZV_bound {A : ℕ} {b : List ℤ} (hb : ∀ y ∈ b, y.natAbs ≤ A) :
-    ∀ {a : List ℤ}, (∀ x ∈ a, x.natAbs ≤ A) → ∀ z ∈ mulZV a b, z.natAbs ≤ a.length * A ^ 2
-  | [], _ => by simp [mulZV]
-  | x :: a, ha => by
-    have e : mulZV (x :: a) b = mulZPassV b x (mulZV a b) := foldl_reverse_cons _ _ _ _
-    rw [e]
-    have ih := mulZV_bound hb (a := a) fun y hy => ha y (by simp [hy])
-    have hx := ha x (by simp)
-    have hxb : ∀ u ∈ b.map (x * ·), u.natAbs ≤ A ^ 2 := by
-      intro u hu; obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hu
-      rw [Int.natAbs_mul, sq]; exact Nat.mul_le_mul hx (hb y hy)
-    have hr0 : ∀ v ∈ 0 :: mulZV a b, v.natAbs ≤ a.length * A ^ 2 := by
-      intro v hv; simp only [List.mem_cons] at hv
-      rcases hv with rfl | hv
-      · simp
-      · exact ih v hv
-    simp only [List.length_cons]
-    exact mem_zipV (fun u hu v hv => by
-        have := Int.natAbs_add_le u v; have := hxb u hu; have := hr0 v hv
-        rw [add_mul, one_mul]; omega)
-      (fun u hu => (hxb u hu).trans (by rw [add_mul, one_mul]; omega))
-      (fun v hv => (hr0 v hv).trans (by rw [add_mul, one_mul]; omega))
-
-theorem cb_toPolyR {h : ℕ} {l : List ℤ} (hl : ∀ a ∈ l, a.natAbs ≤ h) : CB h (toPolyR ℤ l) := by
-  intro j
-  rw [coeff_toPolyR, Int.cast_id]
-  by_cases hj : j < l.length
-  · rw [List.getD_eq_getElem _ _ hj]; exact hl _ (List.getElem_mem hj)
-  · rw [List.getD_eq_default _ _ (by omega)]; simp
-
-theorem entries_of_cb {h : ℕ} {l : List ℤ} (hl : CB h (toPolyR ℤ l)) : ∀ a ∈ l, a.natAbs ≤ h := by
-  intro a ha
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem ha
-  have := hl j
-  rwa [coeff_toPolyR, Int.cast_id, List.getD_eq_getElem _ _ hj] at this
-
 end HenselSqrt
 
 open HenselSqrt
@@ -393,6 +357,17 @@ namespace Primitives
 variable (prim : Primitives)
 
 open _root_.IntegerFactorization.Comp
+
+/-- The hypotheses on the pairs, as in `FormField.sqrtV_spec` without coprimality. -/
+theorem pairs_N {N m : ℕ} {ab : Fin m → ℤ × ℤ}
+    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :
+    m = 0 ∨ 1 ≤ N := by
+  rcases Nat.eq_zero_or_pos m with h | h
+  · exact Or.inl h
+  · right; have := hab ⟨0, h⟩; omega
+
+theorem prod3_le {a b c a' b' c' : ℕ} (h1 : a ≤ a') (h2 : b ≤ b') (h3 : c ≤ c') :
+    a * b * c ≤ a' * b' * c' := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
 
 /-! ### The table of residues -/
 
@@ -914,6 +889,292 @@ theorem detB_finalC {fl Γl βK : List ℤ} {N B d H : ℕ} (hd1 : 1 ≤ d) (hfl
       omega
   obtain ⟨T, S, hd', hT, hS⟩ := key
   exact hd'.mono hT hS
+
+end Primitives
+
+/-! ### Step 1: `Γ̃(X) mod f̃` on a form field -/
+
+namespace FormField
+
+variable (F : FormField)
+
+/-- The stored `f̃` (`flist`, its `d` lower coefficients) reads back as the monic `f̃`. -/
+theorem fZ_flist : fZ F.flist = F.ftil := by
+  have h := monic_eq_fz F.ftil_monic
+  rw [F.natDegree_ftil] at h
+  have hl : F.flist.length = F.d := by simp [flist]
+  rw [fZ, hl]
+  exact h.symm
+
+/-- **The sequential schedule of p. 44 computes `Γ̃(X) mod f̃`**: `ZPoly.gamV` on the stored `f̃`
+and the `m` pairs, each multiplied into `(c_d a_ν, b_ν)` by its pass, is the stored
+`Γ̃(X) mod f̃` (`Γlist`). -/
+theorem gamV_ofFn {m : ℕ} (ab : Fin m → ℤ × ℤ) :
+    gamV F.flist ((List.ofFn ab).map fun uv => (F.cd * uv.1, uv.2)) = F.Γlist ab := by
+  have hl : F.flist.length = F.d := by simp [flist]
+  have hlen : (gamV F.flist ((List.ofFn ab).map fun uv => (F.cd * uv.1, uv.2))).length = F.d := by
+    rw [length_gamV, hl]
+  have hval : toPolyR ℤ (gamV F.flist ((List.ofFn ab).map fun uv => (F.cd * uv.1, uv.2)))
+      = F.Γpoly ab %ₘ F.ftil := by
+    rw [tz_gamV, F.fZ_flist, Γpoly, List.map_map, List.map_ofFn, List.prod_ofFn]
+    rfl
+  rw [Γlist, ← hval, range_map_coeff_eq hlen]
+
+end FormField
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open _root_.IntegerFactorization.Comp
+
+/-- **The time count of the schedule for `Γ̃(X) mod f̃`** (PDF p. 44): with `E = 5 B_bit + 2` bits
+per integer, index bits `h ≤ B_bit + 1`, `m s ≤ 4 B_bit` and `m ≤ B_bit`, the derivative, the
+initial `f̃′² mod f̃` and the `m` updates together cost `≤ 100 C d³ B²_bit`. -/
+theorem gam_time_numeric (C d B h s m : ℕ) (hd : 3 ≤ d) (hB : 3 ≤ B) (hh : h ≤ B + 1)
+    (hms : m * s ≤ 4 * B) (hm : m ≤ B) :
+    d * (C * (5 * B + 2) * h) + 7 * (d ^ 2 * (C * (5 * B + 2) ^ 2)) +
+      m * (4 * (d * (C * (5 * B + 2) * s)) + (2 * d + 1) * (C * (5 * B + 2))) ≤
+      100 * (C * d ^ 3 * B ^ 2) := by
+  have hX1 : 9 * (C * d * B ^ 2) ≤ C * d ^ 3 * B ^ 2 := by
+    have h9 : 9 * d ≤ d ^ 3 := by
+      obtain ⟨k, hk⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
+      rw [hk]; nlinarith [sq_nonneg k]
+    calc 9 * (C * d * B ^ 2) = C * (9 * d) * B ^ 2 := by ring
+      _ ≤ C * d ^ 3 * B ^ 2 := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ h9)
+  have hX2 : 3 * (C * d ^ 2 * B ^ 2) ≤ C * d ^ 3 * B ^ 2 := by
+    have h3 : 3 * d ^ 2 ≤ d ^ 3 := by
+      obtain ⟨k, hk⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
+      rw [hk]; nlinarith [sq_nonneg k]
+    calc 3 * (C * d ^ 2 * B ^ 2) = C * (3 * d ^ 2) * B ^ 2 := by ring
+      _ ≤ C * d ^ 3 * B ^ 2 := Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ h3)
+  have p1 : d * (C * (5 * B + 2) * h) ≤ 12 * (C * d * B ^ 2) := by
+    calc d * (C * (5 * B + 2) * h) ≤ d * (C * (6 * B) * (2 * B)) :=
+          Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.mul_le_mul_left _ (by omega)) (by omega))
+      _ = 12 * (C * d * B ^ 2) := by ring
+  have p2 : 7 * (d ^ 2 * (C * (5 * B + 2) ^ 2)) ≤ 252 * (C * d ^ 2 * B ^ 2) := by
+    calc 7 * (d ^ 2 * (C * (5 * B + 2) ^ 2)) ≤ 7 * (d ^ 2 * (C * (6 * B) ^ 2)) :=
+          Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
+            (Nat.pow_le_pow_left (by omega) 2)))
+      _ = 252 * (C * d ^ 2 * B ^ 2) := by ring
+  have p3 : m * (4 * (d * (C * (5 * B + 2) * s)) + (2 * d + 1) * (C * (5 * B + 2))) ≤
+      114 * (C * d * B ^ 2) := by
+    have e : m * (4 * (d * (C * (5 * B + 2) * s)) + (2 * d + 1) * (C * (5 * B + 2))) =
+        4 * (d * (C * (5 * B + 2))) * (m * s) + (2 * d + 1) * (C * (5 * B + 2)) * m := by ring
+    rw [e]
+    have q1 : 4 * (d * (C * (5 * B + 2))) * (m * s) ≤ 96 * (C * d * B ^ 2) := by
+      calc 4 * (d * (C * (5 * B + 2))) * (m * s) ≤ 4 * (d * (C * (6 * B))) * (4 * B) :=
+            Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
+              (Nat.mul_le_mul_left _ (by omega)))) hms
+        _ = 96 * (C * d * B ^ 2) := by ring
+    have q2 : (2 * d + 1) * (C * (5 * B + 2)) * m ≤ 18 * (C * d * B ^ 2) := by
+      calc (2 * d + 1) * (C * (5 * B + 2)) * m ≤ 3 * d * (C * (6 * B)) * B :=
+            Nat.mul_le_mul (Nat.mul_le_mul (by omega) (Nat.mul_le_mul_left _ (by omega))) hm
+        _ = 18 * (C * d * B ^ 2) := by ring
+    omega
+  omega
+
+set_option maxHeartbeats 600000 in
+/-- **`Γ̃(X) mod f̃` of Lemma 5.2** (PDF p. 44: "compute `Γ̃(X)` sequentially in `ℤ[X]/(f̃_ι)`"):
+on a form field `F` (`F.Hyp`), `M ≥ 1`, `|c_i| ≤ 2M` and pairs `(a_ν, b_ν) ∈ [1, N]²`, the
+schedule `gamC` on the stored `c_d`, the stored `f̃` and the pairs `(a_ν, b_ν)` returns the
+stored `Γ̃(X) mod f̃` (`Γlist`) in time `≤ 100 C d³ B²_bit` and space
+`≈ 40 d B_bit + 5 C B_bit`. Each pass forms its own `c_d a_ν` by a charged `mul`.
+
+Every pass is charged the same cost (`DetB.iterate_mem`, uniform in the pass index). That is
+enough: the uniform charge comes to `100 C d³ B²_bit`, far inside `detB_sqrtC`'s
+`sqrtTimeConst · d³ B²_bit + sqrtTimeConst`. Charging pass `k` at the size the partial remainder
+actually has would be about half as much (measured: 0.556 against 1.111 of the removed field's own
+`C d³ B²_bit`), and would only matter if that field's bound had to be met exactly.
+
+Every integer the schedule handles fits in `E = 5 B_bit + 2` bits: the coefficients of `f̃′² mod f̃`
+are at most `Q²` and each of the `m` updates multiplies the bound by `2V(1+V) ≤ W³`, where
+`Q = (2dM)^{4d³} W^{M_fac}` (`HenselSqrt.Qv`, `HenselSqrt.W_pow_le_Qv`).
+
+The paper prices this step at time `O(d³ B²_bit)` and space `O(d² B_bit)`; the space here is
+`Θ(d B_bit)`, inside the paper's bound but not of the form `C d² B_bit` for the one constant
+`C ≥ 1` of §2.1 — `docs/DEVIATIONS.md` (v) records this, and both counts are absorbed by the
+bounds of `detB_sqrtC`. -/
+theorem detB_gamListC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
+    (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) (m : ℕ) (ab : Fin m → ℤ × ℤ)
+    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :
+    DetB (prim.gamC F.cd F.flist (List.ofFn ab)) (F.Γlist ab)
+      (100 * (prim.C * F.d ^ 3 * FormField.Bbit F.d M N m ^ 2))
+      ((8 * F.d + 3) * (5 * FormField.Bbit F.d M N m + 3) + 7 +
+        prim.C * (5 * FormField.Bbit F.d M N m + 2)) := by
+  have hN := pairs_N hab
+  set d := F.d with hd
+  set B := FormField.Bbit d M N m with hBdef
+  set Q := Qv d M N m with hQdef
+  have hd3 : 3 ≤ d := hF.2.2.2.1
+  have hBQ : B = Nat.clog 2 Q := Bbit_eq_clog (by omega) hM hN
+  have hQ1 : 1 ≤ Q := Qv_pos (by omega) hM hN
+  have hQB : Q ≤ 2 ^ B := hBQ ▸ le_two_pow_clog Q
+  have hQ3 : Q ≤ Q ^ 3 := Nat.le_self_pow (by norm_num) Q
+  obtain ⟨hX2, hXM, hdX, -⟩ := X_ge (d := d) (by omega) hM
+  have hAQ := A_le_Qv (N := N) (m := m) hN (by omega : 1 ≤ d) hM
+  have hXQ : 2 * d * M ≤ Q := (Nat.le_self_pow (by positivity) _).trans hAQ
+  have hB3 : 3 ≤ B := by
+    by_contra h
+    have : 2 ^ B ≤ 2 ^ 2 := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have : 6 ≤ 2 * d * M := by nlinarith
+    omega
+  -- the coefficients of `f̃`
+  set H := (2 * M) ^ d with hH
+  have hH1 : 1 ≤ H := Nat.one_le_pow _ _ (by omega)
+  have h8M : 8 * M ^ 2 ≤ H := by
+    have hMM : M ^ 2 ≤ M ^ 3 := Nat.pow_le_pow_right hM (by norm_num)
+    calc 8 * M ^ 2 ≤ (2 * M) ^ 3 := by nlinarith
+      _ ≤ H := Nat.pow_le_pow_right (by omega) hd3
+  have h2HQ : 2 * H ≤ Q := by
+    refine le_trans ?_ hAQ
+    rw [hH]
+    calc 2 * (2 * M) ^ d ≤ 2 * d * M * (2 * d * M) ^ d :=
+          Nat.mul_le_mul hX2 (Nat.pow_le_pow_left hXM d)
+      _ = (2 * d * M) ^ (d + 1) := by rw [pow_succ]; ring
+      _ ≤ (2 * d * M) ^ (4 * d ^ 3) := Nat.pow_le_pow_right (by omega) (by
+            obtain ⟨k, hk⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
+            rw [hk]; nlinarith [sq_nonneg k])
+  have hflen : F.flist.length = d := by simp [FormField.flist, hd]
+  have hfH : ∀ c ∈ F.flist, c.natAbs ≤ H := by
+    intro c hc'
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.1 hc'
+    exact F.cb_ftil hM hc i
+  -- the bound on the pairs, and the growth of one update
+  set Nq := if m = 0 then 0 else N with hNq
+  set V := H * (2 * M * Nq + 1) with hVdef
+  have hHV : H ≤ V := by rw [hVdef]; exact Nat.le_mul_of_pos_right H (by omega)
+  have hV1 : 1 ≤ V := le_trans hH1 hHV
+  have hWQ : (2 * N * H) ^ m ≤ Q := W_pow_le_Qv (by omega) hM
+  have hGW : 1 ≤ m → 2 * V * (1 + V) ≤ (2 * N * H) ^ 3 := fun hm1 => by
+    have hN1 : 1 ≤ N := by
+      rcases hN with h | h
+      · omega
+      · exact h
+    have hNq' : Nq = N := by rw [hNq, if_neg (by omega)]
+    rw [hVdef, hNq']
+    exact growth_le_cube hM hN1 h8M
+  have hWQ3 : 1 ≤ m → (2 * N * H) ^ 3 ≤ Q ^ 3 := fun hm1 =>
+    Nat.pow_le_pow_left (le_trans (Nat.le_self_pow (by omega) _) hWQ) 3
+  have hGmQ : (2 * V * (1 + V)) ^ m ≤ Q ^ 3 := by
+    rcases Nat.eq_zero_or_pos m with rfl | hm1
+    · rw [pow_zero]; exact Nat.one_le_pow 3 Q hQ1
+    · calc (2 * V * (1 + V)) ^ m ≤ ((2 * N * H) ^ 3) ^ m := Nat.pow_le_pow_left (hGW hm1) m
+        _ = ((2 * N * H) ^ m) ^ 3 := by rw [← pow_mul, ← pow_mul, Nat.mul_comm 3 m]
+        _ ≤ Q ^ 3 := Nat.pow_le_pow_left hWQ 3
+  have h2VG : 2 * V ≤ 2 * V * (1 + V) := Nat.le_mul_of_pos_right _ (by omega)
+  have h2VQ : 2 * V ≤ Q ^ 3 := by
+    rcases Nat.eq_zero_or_pos m with rfl | hm1
+    · have hVH : V = H := by rw [hVdef, hNq, if_pos rfl]; ring
+      rw [hVH]
+      exact le_trans h2HQ hQ3
+    · exact le_trans h2VG (le_trans (hGW hm1) (hWQ3 hm1))
+  have hmB : m ≤ B := by
+    rcases Nat.eq_zero_or_pos m with rfl | hm1
+    · omega
+    · have hN1 : 1 ≤ N := by
+        rcases hN with h | h
+        · omega
+        · exact h
+      have h2W : 2 ≤ 2 * N * H := by nlinarith
+      have h2 : (2 : ℕ) ^ m ≤ 2 ^ B :=
+        le_trans (le_trans (Nat.pow_le_pow_left h2W m) hWQ) hQB
+      exact (Nat.pow_le_pow_iff_right (by norm_num)).1 h2
+  -- the bit budget
+  set E := 5 * B + 2 with hE
+  set A1 := d * (H + 1) with hA1
+  have hcube : d ^ 3 * (1 + H) ^ 2 ≤ Q := by
+    rw [hH, hQdef]; exact d_cube_one_add_H_sq_le hN (by omega) hM
+  have hA1Q : 2 * A1 ≤ Q := by
+    refine le_trans ?_ hcube
+    have h2d : 2 * d ≤ d ^ 3 := by
+      obtain ⟨k, hk⟩ : ∃ k, d = k + 3 := ⟨d - 3, by omega⟩
+      rw [hk]; nlinarith [sq_nonneg k]
+    rw [hA1]
+    calc 2 * (d * (H + 1)) = 2 * d * (H + 1) := by ring
+      _ ≤ d ^ 3 * (1 + H) ^ 2 := Nat.mul_le_mul h2d (by nlinarith [sq_nonneg H])
+  set h := Nat.size (2 * A1) with hhdef
+  set s := Nat.size (2 * V) with hsdef
+  have hh1 : 1 ≤ h := Nat.size_pos.2 (by rw [hA1]; nlinarith)
+  have hs1 : 1 ≤ s := Nat.size_pos.2 (by omega)
+  have hhB : h ≤ B + 1 := Nat.size_le.2 (lt_of_le_of_lt (le_trans hA1Q hQB)
+    (Nat.pow_lt_pow_right (by norm_num) (by omega)))
+  have hsB : s ≤ 3 * B + 1 := Nat.size_le.2 (by
+    refine lt_of_le_of_lt (le_trans h2VQ (Nat.pow_le_pow_left hQB 3)) ?_
+    rw [← pow_mul, Nat.mul_comm]
+    exact Nat.pow_lt_pow_right (by norm_num) (by omega))
+  have hms : m * s ≤ 4 * B := by
+    obtain ⟨s', hs'⟩ : ∃ s', s = s' + 1 := ⟨s - 1, by omega⟩
+    have h2sV : 2 ^ s' ≤ 2 * V := Nat.lt_size.1 (show s' < s by omega)
+    have hpow : (2 : ℕ) ^ (s' * m) ≤ 2 ^ (3 * B) := by
+      calc (2 : ℕ) ^ (s' * m) = (2 ^ s') ^ m := by rw [pow_mul]
+        _ ≤ (2 * V) ^ m := Nat.pow_le_pow_left h2sV m
+        _ ≤ (2 * V * (1 + V)) ^ m := Nat.pow_le_pow_left h2VG m
+        _ ≤ Q ^ 3 := hGmQ
+        _ ≤ (2 ^ B) ^ 3 := Nat.pow_le_pow_left hQB 3
+        _ = 2 ^ (3 * B) := by rw [← pow_mul, Nat.mul_comm]
+    have h1 : s' * m ≤ 3 * B := (Nat.pow_le_pow_iff_right (by norm_num)).1 hpow
+    have h2 : m * s = s' * m + m := by rw [hs']; ring
+    omega
+  have hHh : 2 * (d * (H + 1)) < 2 ^ h := by rw [hhdef, hA1]; exact Nat.lt_size_self _
+  have hVs : 2 * V < 2 ^ s := by rw [hsdef]; exact Nat.lt_size_self _
+  clear_value d B Q H Nq V E A1 h s
+  -- the stored leading coefficient and the pairs
+  have hcd2M : F.cd.natAbs ≤ 2 * M := by
+    have h := hc d le_rfl
+    rw [hd, ← Int.natCast_natAbs] at h
+    show (F.c F.d).natAbs ≤ 2 * M
+    omega
+  have h2MH : 2 * M ≤ H := by
+    rw [hH]
+    calc 2 * M = (2 * M) ^ 1 := by ring
+      _ ≤ (2 * M) ^ d := Nat.pow_le_pow_right (by omega) (by omega)
+  have hcdV : F.cd.natAbs ≤ V := le_trans hcd2M (le_trans h2MH hHV)
+  have hablen : (List.ofFn ab).length = m := by simp
+  have hab' : ∀ uv ∈ List.ofFn ab, uv.1.natAbs ≤ V ∧ uv.2.natAbs ≤ V ∧
+      (F.cd * uv.1).natAbs ≤ V := by
+    intro uv huv
+    simp only [List.mem_ofFn] at huv
+    obtain ⟨ν, rfl⟩ := huv
+    have hm1 : 1 ≤ m := ν.pos
+    have hNq' : Nq = N := by rw [hNq, if_neg (by omega)]
+    obtain ⟨h1, h2, h3, h4⟩ := hab ν
+    have ha : (ab ν).1.natAbs ≤ N := by omega
+    have hb : (ab ν).2.natAbs ≤ N := by omega
+    have hNV : N ≤ V := by
+      rw [hVdef, hNq']
+      calc N ≤ 2 * M * N := Nat.le_mul_of_pos_left N (by omega)
+        _ ≤ 2 * M * N + 1 := Nat.le_succ _
+        _ ≤ H * (2 * M * N + 1) := Nat.le_mul_of_pos_left _ (by omega)
+    refine ⟨le_trans ha hNV, le_trans hb hNV, ?_⟩
+    rw [Int.natAbs_mul, hVdef, hNq']
+    calc F.cd.natAbs * (ab ν).1.natAbs ≤ 2 * M * N := Nat.mul_le_mul hcd2M ha
+      _ ≤ 2 * M * N + 1 := Nat.le_succ _
+      _ ≤ H * (2 * M * N + 1) := Nat.le_mul_of_pos_left _ (by omega)
+  -- the bit bound for every integer handled
+  have hAE : d * (d * (H + 1)) ^ 2 * (1 + H) ^ (2 * d) *
+      (2 * V * (1 + V)) ^ (List.ofFn ab).length < 2 ^ E := by
+    rw [hablen]
+    have hpowQ : (1 + H) ^ (2 * d) ≤ Q := by
+      rw [hH, hQdef]; exact one_add_H_pow_le hN (by omega) hM
+    have hAQ2 : d * (d * (H + 1)) ^ 2 * (1 + H) ^ (2 * d) ≤ Q ^ 2 := by
+      have e : d * (d * (H + 1)) ^ 2 * (1 + H) ^ (2 * d)
+          = d ^ 3 * (1 + H) ^ 2 * (1 + H) ^ (2 * d) := by ring
+      rw [e, sq (a := Q)]
+      exact Nat.mul_le_mul hcube hpowQ
+    calc d * (d * (H + 1)) ^ 2 * (1 + H) ^ (2 * d) * (2 * V * (1 + V)) ^ m ≤ Q ^ 2 * Q ^ 3 :=
+          Nat.mul_le_mul hAQ2 hGmQ
+      _ = Q ^ 5 := by ring
+      _ ≤ (2 ^ B) ^ 5 := Nat.pow_le_pow_left hQB 5
+      _ = 2 ^ (5 * B) := by rw [← pow_mul, Nat.mul_comm]
+      _ < 2 ^ E := Nat.pow_lt_pow_right (by norm_num) (by omega)
+  -- the schedule
+  have key := prim.detB_gamC (d := d) (h := h) (s := s) (E := E) (H := H) (V := V)
+    (by omega) hh1 (by omega) hs1 (by omega) hH1 hHV hHh hVs hfH hflen hcdV hab' hAE
+  rw [hablen] at key
+  refine (key.of_eq (F.gamV_ofFn ab)).mono ?_ (le_of_eq (by rw [hE]))
+  refine le_trans (le_of_eq ?_) (gam_time_numeric prim.C d B h s m hd3 hB3 hhB hms hmB)
+  rw [hE]
 
 end Primitives
 

@@ -168,11 +168,10 @@ theorem sqrtChargeC_eq_of_matches (prim : Primitives) [StatedStepCosts prim.C] {
     · rw [h.2.2 i (by omega), h'.2.2 i (by omega)]
   have hf : F.ftil = F'.ftil := by simp only [FormField.ftil, FormField.cd, hd, hc]
   have hl : F.flist = F'.flist := by simp only [FormField.flist, hf, hd]
-  have hΓ : F.Γlist ab = F'.Γlist ab := by
-    simp only [FormField.Γlist, FormField.Γpoly, FormField.cd, hf, hd, hc]
+  have hcd : F.cd = F'.cd := by simp only [FormField.cd, hd, hc]
   rw [sqrtChargeC_eq, sqrtChargeC_eq]
   unfold Primitives.sqrtC
-  rw [hΓ, hl, hd]
+  rw [hcd, hl, hd]
 
 /-- **Time of one Lemma 5.2 invocation** (`sqrtSideC`), on primitive pairs in `[1, N]²`. -/
 theorem tb_sqrtSideC (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}

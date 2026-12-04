@@ -93,7 +93,10 @@ Fixed: Step 1 computes both once, charged, and the setup stores them.
 - The readers keep their names as the names of the stored values. The glue audit accepts them by
   `setupStored` entries, checked by `setupStoredOk` against what `Setup.storedBits` reads, with its
   own self-test. `FormField.flist` at `sqrtC` is an `allow` entry: it is
-  Lemma 5.2's input, and `Factor` passes the form whose `f̃` is the stored `f̃_ι`.
+  Lemma 5.2's input, and `Factor` passes the form whose `f̃` is the stored `f̃_ι`. The same
+  holds for the leading coefficient `FormField.cd` that `sqrtC` hands to `gamC`: it is the
+  stored `c_{ι,d}`, and the products `c_d a_ν` the schedule needs are charged, one `mul` per
+  pass of `gamPassC` (costs.md §C, the `Γ̃(X) mod f̃` row).
 - Constants: `gateS` grew from `100(C+1)(E+1)` to `100(C+d+1)(E+1)` (the two lists held during the
   gate); `gateT` has the slack for the `4d + 5` new operations. `poly_sp` keeps `2^22`, and
   Theorem 1.1's bounds are unchanged.

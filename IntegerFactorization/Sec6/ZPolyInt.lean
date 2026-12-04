@@ -281,6 +281,44 @@ theorem detB_prim2_subC_of_natAbs_le {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA 
   (prim.detB_prim2_of_natAbs_le hE hA ha (by rwa [Int.natAbs_neg] : (-b).natAbs ≤ A)
     (prim.addSq a (-b))).of_out (prim.out_subC a b)
 
+/-- **`mul` on operands of different sizes** (`docs/DEVIATIONS.md` (t)): `|a| < 2^E`,
+`|b| < 2^e` with `e ≤ E`, charged the field's unbalanced bound, so time `C E e` and space `C E`.
+This is the form the sequential `Γ̃` schedule of PDF p. 44 needs (`Primitives.detB_gamC`), where
+each product is a `B_bit`-sized coefficient by a short `O(ln N + d ln M)`-bit integer: charged the
+balanced `detB_prim2_mul` instead, one update would cost `C E²` per product and the `M_fac`
+updates would exceed the `O(d³B²_bit)` of the paper's count. -/
+theorem detB_mul_unbal {a b : ℤ} {E e : ℕ} (hE : 1 ≤ E) (he : 1 ≤ e)
+    (ha : Fits E a) (hb : Fits e b) :
+    DetB (prim.mul a b).run (a * b) (prim.C * E * e) (prim.C * max E e) :=
+  (prim.mul a b).detB.mono
+    (Nat.mul_le_mul (Nat.mul_le_mul_left _ (ilg_le_of_fits hE ha)) (ilg_le_of_fits he hb))
+    (Nat.mul_le_mul_left _ (max_le_max (ilg_le_of_fits hE ha) (ilg_le_of_fits he hb)))
+
+/-- **`add` charged its linear bound** (`docs/DEVIATIONS.md` (u)): `|a|, |b| < 2^E`, so time and
+space `C E`. -/
+theorem detB_add_lin {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : Fits E a) (hb : Fits E b) :
+    DetB (prim.add a b).run (a + b) (prim.C * E) (prim.C * E) :=
+  have hm : max (ilg a) (ilg b) ≤ E := max_le (ilg_le_of_fits hE ha) (ilg_le_of_fits hE hb)
+  (prim.add a b).detB.mono (Nat.mul_le_mul_left _ hm) (Nat.mul_le_mul_left _ hm)
+
+/-- **`subC` charged `add`'s linear bound** (`docs/DEVIATIONS.md` (u)), stated for
+`prim.subC a b` itself so that composing it needs no unfolding. -/
+theorem detB_subC_lin {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : Fits E a) (hb : Fits E b) :
+    DetB (prim.subC a b) (a - b) (prim.C * E) (prim.C * E) :=
+  (prim.detB_add_lin hE ha (by unfold Fits at *; rwa [Int.natAbs_neg])).of_out
+    (prim.out_subC a b)
+
+/-- **`s − t c` with a short multiplier** (`|t|, |s|, |t c| < 2^E`, `|c| < 2^e`, `e ≤ E`): one
+unbalanced product and one linear subtraction, against `detB_subMulC`'s two balanced calls. -/
+theorem detB_subMulC_unbal {t s c : ℤ} {E e : ℕ} (hE : 1 ≤ E) (he : 1 ≤ e) (heE : e ≤ E)
+    (ht : Fits E t) (hs : Fits E s) (hc : Fits e c) (htc : Fits E (t * c)) :
+    DetB (prim.subMulC t s c) (s - t * c) (prim.C * E * e + prim.C * E) (E + 1 + prim.C * E) := by
+  refine (((prim.detB_mul_unbal hE he ht hc).mono le_rfl
+    (Nat.mul_le_mul_left _ (max_le le_rfl heE))).bind
+    (prim.detB_subC_lin hE hs htc)).mono le_rfl ?_
+  have := bits_le_of_fits htc
+  exact max_le (by omega) (by omega)
+
 /-- **Product over `ℤ`** of lists of `≤ L` entries of absolute value `≤ A`, with
 `L A² < 2^E`: `|a|` passes of `≤ 3L` calls. -/
 theorem detB_zMulZC {a b : List ℤ} {L A E : ℕ} (hE : 1 ≤ E) (hL1 : 1 ≤ L)

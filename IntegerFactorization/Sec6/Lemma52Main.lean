@@ -172,6 +172,58 @@ theorem detVal_chainC (K : ℕ) (fl Γl : List ℤ) :
     apply (prim.detVal_zRedC _ _).bind; apply (prim.detVal_zRedC _ _).bind
     exact Comp.detVal_pure _) _
 
+/-- The schoolbook product over `ℤ` reads no coins and returns `mulZV`. -/
+theorem detVal_zMulZC (a b : List ℤ) : (prim.zMulZC a b).DetVal (mulZV a b) :=
+  detVal_iterate_foldl (fun x r => mulZPassV b x r) (fun _ _ =>
+    (detVal_flMapC (fun _ => DetCost.detVal_run _) b).bind
+      (detVal_flZipC (fun _ _ => DetCost.detVal_run _) _ _)) _ _
+
+/-- The remainder by the monic `X^{|fl|} + fl` over `ℤ` reads no coins and returns `remZV`. -/
+theorem detVal_zRemZC (fl a : List ℤ) : (prim.zRemZC fl a).DetVal (remZV fl a) :=
+  detVal_iterate_foldl (fun x r => remZPassV fl x r) (fun _ _ => by
+    unfold zRemZPass remZPassV
+    split_ifs
+    · exact detVal_flZipC (fun _ _ => (DetCost.detVal_run _).bind (prim.detVal_subC _ _)) _ _
+    · exact Comp.detVal_pure _) _ _
+
+/-- `f̃′` reads no coins and returns `derivV`. -/
+theorem detVal_derivC (fl : List ℤ) : (prim.derivC fl).DetVal (derivV fl) :=
+  detVal_flZipC (fun _ _ => DetCost.detVal_run _) _ _
+
+/-- The product by `u − v X` reads no coins and returns `linMulV`. -/
+theorem detVal_linMulC (u v : ℤ) (r : List ℤ) : (prim.linMulC u v r).DetVal (linMulV u v r) := by
+  unfold linMulC linMulV
+  refine (detVal_flMapC (fun _ => DetCost.detVal_run _) r).bind ?_
+  refine (detVal_flMapC (fun _ => DetCost.detVal_run _) r).bind ?_
+  exact detVal_flZipC (fun _ _ => DetCost.detVal_run _) _ _
+
+/-- One reduction by the monic `X^{|fl|} + fl` reads no coins and returns `redStepV`. -/
+theorem detVal_redStepC (fl p : List ℤ) : (prim.redStepC fl p).DetVal (redStepV fl p) :=
+  detVal_flZipC (fun _ _ => (DetCost.detVal_run _).bind (prim.detVal_subC _ _)) _ _
+
+/-- One linear-factor update reads no coins and returns `gamPassV` on the multiplied pair. -/
+theorem detVal_gamPassC (cd : ℤ) (fl : List ℤ) (uv : ℤ × ℤ) (r : List ℤ) :
+    (prim.gamPassC cd fl uv r).DetVal (gamPassV fl (cd * uv.1, uv.2) r) :=
+  (DetCost.detVal_run _).bind ((prim.detVal_linMulC _ _ _).bind (prim.detVal_redStepC _ _))
+
+/-- The loop of updates reads no coins and folds the passes' values. -/
+theorem detVal_gamIter (cd : ℤ) (fl : List ℤ) :
+    ∀ (ab : List (ℤ × ℤ)) (r : List ℤ),
+      (Comp.iterate (prim.gamPassC cd fl) ab r).DetVal
+        ((ab.map fun uv => (cd * uv.1, uv.2)).foldl (fun r uv => gamPassV fl uv r) r)
+  | [], r => Comp.detVal_pure r
+  | uv :: ab, r =>
+    Comp.detVal_iterate_cons (prim.detVal_gamPassC cd fl uv r) (detVal_gamIter cd fl ab _)
+
+/-- **The schedule for `Γ̃(X) mod f̃` reads no coins and returns `gamV`** on every input. -/
+theorem detVal_gamC (cd : ℤ) (fl : List ℤ) (ab : List (ℤ × ℤ)) :
+    (prim.gamC cd fl ab).DetVal (gamV fl (ab.map fun uv => (cd * uv.1, uv.2))) := by
+  unfold gamC gamV
+  refine (prim.detVal_derivC fl).bind ?_
+  refine (prim.detVal_zMulZC _ _).bind ?_
+  refine (prim.detVal_zRemZC _ _).bind ?_
+  exact prim.detVal_gamIter cd fl ab _
+
 theorem detVal_finalC (N B : ℕ) (fl Γl βK : List ℤ) :
     (prim.finalC (3 ^ N) B fl Γl βK).DetVal (finalV N B fl Γl βK) := by
   have hb : (prim.balListC (3 ^ N) βK).DetVal (βK.map (balZ N)) :=
@@ -180,18 +232,8 @@ theorem detVal_finalC (N B : ℕ) (fl Γl βK : List ℤ) :
       split_ifs
       · exact prim.detVal_subC _ _
       · exact Comp.detVal_pure _) βK
-  have hm : ∀ a b, (prim.zMulZC a b).DetVal (mulZV a b) := fun a b =>
-    detVal_iterate_foldl (fun x r => mulZPassV b x r) (fun x r =>
-      (detVal_flMapC (fun y => DetCost.detVal_run _) b).bind
-        (detVal_flZipC (fun u v => DetCost.detVal_run _) _ _)) _ _
-  have hr : ∀ fl a, (prim.zRemZC fl a).DetVal (remZV fl a) := fun fl a =>
-    detVal_iterate_foldl (fun x r => remZPassV fl x r) (fun x r => by
-      unfold zRemZPass remZPassV
-      split_ifs
-      · exact detVal_flZipC (fun u v => (DetCost.detVal_run _).bind (prim.detVal_subC _ _)) _ _
-      · exact Comp.detVal_pure _) _ _
   unfold finalC finalV
-  apply hb.bind; apply (hm _ _).bind; apply (hr _ _).bind
+  apply hb.bind; apply (prim.detVal_zMulZC _ _).bind; apply (prim.detVal_zRemZC _ _).bind
   exact Comp.detVal_pure _
 
 /-- The value of square-and-multiply. -/
@@ -282,10 +324,7 @@ noncomputable def sqrtCV (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × �
 theorem detVal_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     (prim.sqrtC F N M m ab).DetVal (sqrtCV F N M m ab) := by
   unfold sqrtC sqrtCV
-  apply (show (Comp.charge
-    (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).time
-    (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).space
-      (F.Γlist ab)).DetVal (F.Γlist ab) from ⟨_, fun _ => rfl⟩).bind
+  apply ((F.gamV_ofFn ab) ▸ prim.detVal_gamC F.cd F.flist (List.ofFn ab)).bind
   apply (prim.detVal_bbitC _ _ _ _).bind
   apply (prim.detVal_initC _ _ _).bind
   generalize initV F.flist (F.Γlist ab) F.d = o
@@ -304,21 +343,10 @@ def sqrtTimeConst : ℕ := 500000 * (prim.C + 1) ^ 3
 /-- The constant of the space bound: `5000 (C+1)²`. -/
 def sqrtSpaceConst : ℕ := 5000 * (prim.C + 1) ^ 2
 
-/-- The hypotheses on the pairs, as in `FormField.sqrtV_spec` without coprimality. -/
-theorem pairs_N {N m : ℕ} {ab : Fin m → ℤ × ℤ}
-    (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :
-    m = 0 ∨ 1 ≤ N := by
-  rcases Nat.eq_zero_or_pos m with h | h
-  · exact Or.inl h
-  · right; have := hab ⟨0, h⟩; omega
-
-theorem prod3_le {a b c a' b' c' : ℕ} (h1 : a ≤ a') (h2 : b ≤ b') (h3 : c ≤ c') :
-    a * b * c ≤ a' * b' * c' := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
-
 /-- **The time count of Lemma 5.2** (PDF p. 44): the step costs sum to `O(d³ B²)`. -/
 theorem sqrt_time_numeric (C d B K : ℕ) (hd : 1 ≤ d) (hB : 3 ≤ B)
     (h2K : 2 ^ K ≤ 2 * B + 4) :
-    C * d ^ 3 * B ^ 2 + (60 * (C * (B + 1) ^ 2) + (2 * ((d + 1) * (C * (3 * B + 2) ^ 2)) +
+    100 * (C * d ^ 3 * B ^ 2) + (60 * (C * (B + 1) ^ 2) + (2 * ((d + 1) * (C * (3 * B + 2) ^ 2)) +
       700 * ((d + 1) ^ 3 * (16 * C ^ 3)) + (8 * (C * (B + 2) ^ 2) +
         (2 * (d * (C * (3 * B + 2) ^ 2)) + 11 * (d * (C * 4 ^ K)) +
           (11008 * (C * (d ^ 2 * 4 ^ K)) + 300 * (d ^ 2 * (C * (B + 2) ^ 2))))))) ≤
@@ -445,13 +473,8 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
   have hflF : ∀ c ∈ fl, Fits E0 c := fun c h => fits_of_le hQE0 ((hfH c h).trans hHQ)
   have hΓF : ∀ c ∈ Γl, Fits E0 c := fun c h => fits_of_le hQ3 (hΓQ c h)
   -- steps 1–3
-  have c1 : DetB (Comp.charge
-      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).time
-      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).space Γl) Γl
-      (prim.C * d ^ 3 * B ^ 2) (prim.C * d ^ 2 * B) :=
-    (detB_charge _ _ Γl).mono
-      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).time_le
-      (StatedStepCosts.gammaTilde (C := prim.C) F.d (FormField.Bbit F.d M N m)).space_le
+  have c1 := prim.detB_gamListC F hF N M hM hc m ab hab
+  rw [← hd, ← hBdef, ← hΓl] at c1
   have c2 := prim.detB_bbitC (d := d) (M := M) (N := N) (m := m) (by omega) hM hN
   have c3 := prim.detB_initC (fl := fl) (Γl := Γl) (d := d) (A := E0) (by omega) hflen hΓlen
     (by omega) (fun a ha => ilg_le_of_fits hE0p (hflF a ha))
@@ -500,7 +523,6 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
   have yCB : prim.C * B ≤ Y := by
     calc prim.C * B = prim.C * 1 * B := by ring
       _ ≤ Y := prod3_le hCC2 hd2 le_rfl
-  have yCdB : prim.C * d ^ 2 * B ≤ Y := prod3_le hCC2 le_rfl le_rfl
   have yC2d : prim.C ^ 2 * d ≤ Y := by
     calc prim.C ^ 2 * d = prim.C ^ 2 * d * 1 := by ring
       _ ≤ Y := prod3_le (Nat.pow_le_pow_left (by omega) 2) hdd2 (by omega)
@@ -515,6 +537,10 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
   -- the space of the steps up to the test
   have sp1 : Sized.bits Γl ≤ 6 * Y + 1 := by
     have e : d * (E0 + 1) = 3 * (d * B) + 3 * d := by rw [hE0]; ring
+    omega
+  have sp0 : (8 * d + 3) * (5 * B + 3) + 7 + prim.C * (5 * B + 2) ≤ 102 * Y := by
+    have e1 : (8 * d + 3) * (5 * B + 3) = 40 * (d * B) + 24 * d + 15 * B + 9 := by ring
+    have e2 : prim.C * (5 * B + 2) = 5 * (prim.C * B) + 2 * prim.C := by ring
     omega
   have sp2 : 40 * (B + 2) + 4 * (prim.C * (B + 1)) ≤ 128 * Y := by
     have e : prim.C * (B + 1) = prim.C * B + prim.C := by ring
@@ -670,7 +696,7 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
         generalize Sized.bits (some (rep 3 β0, rep 3 γ0)) = g3 at *
         generalize Sized.bits (pow3Table K, K) = g4 at *
         generalize Sized.bits (tblV fl Γl K) = g5 at *
-        clear * - sp1 sp2 sp3 sp4 sp5 sp6 sp7 sp8 sp9 sp10 sp11 sp12 yCdB hl52S1
+        clear * - sp0 sp1 sp2 sp3 sp4 sp5 sp6 sp7 sp8 sp9 sp10 sp11 sp12 hl52S1
         omega
     obtain ⟨T, S, hd', hT', hS'⟩ := key
     exact hd'.mono hT' hS'
@@ -698,7 +724,7 @@ theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : 
         simp only [add_zero, bo]
         generalize Sized.bits Γl = g at *
         generalize Sized.bits B = b at *
-        clear * - sp1 sp2 sp3 sp4 yCdB hl52S1
+        clear * - sp0 sp1 sp2 sp3 sp4 hl52S1
         omega
     obtain ⟨T, S, hd', hT', hS'⟩ := key
     exact hd'.mono hT' hS'

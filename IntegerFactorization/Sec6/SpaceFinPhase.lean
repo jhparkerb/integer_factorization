@@ -171,11 +171,14 @@ theorem finB_newtonC (pw : List ℤ) (tbl : List (List ℤ × List ℤ)) (K : �
 theorem finB_finalC (P : ℤ) (B : ℕ) (fl Γl βK : List ℤ) : (prim.finalC P B fl Γl βK).FinB := by
   unfold finalC; finB_tac
 
+theorem finB_gamC (cd : ℤ) (fl : List ℤ) (ab : List (ℤ × ℤ)) : (prim.gamC cd fl ab).FinB := by
+  unfold gamC gamPassC linMulC redStepC derivC subMulC; finB_fl_tac
+
 /-- **Lemma 5.2's algorithm has bounded space and finitely many outputs** (on every input). -/
 theorem finB_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     (prim.sqrtC F N M m ab).FinB := by
   unfold sqrtC
-  refine Comp.finB_bind (Comp.finB_charge _ _ _) fun Γl =>
+  refine Comp.finB_bind (prim.finB_gamC _ _ _) fun Γl =>
     Comp.finB_bind (prim.finB_bbitC _ _ _ _) fun B =>
     Comp.finB_bind (prim.finB_initC _ _ _) fun o => ?_
   rcases o with _ | s0
