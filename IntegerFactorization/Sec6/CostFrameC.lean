@@ -91,16 +91,6 @@ theorem tb_charge (t s : ℕ∞) (a : α) : (Comp.charge t s a).TB (t : ℝ≥0�
 theorem sb_charge (t s : ℕ∞) (a : α) : (Comp.charge t s a).SB s (· = a) :=
   fun _ => ⟨a, ⟨t, s⟩, rfl, rfl, le_rfl⟩
 
-/-- A step charged a cost `k` within the stated bound `t`; `s` has expected time `≤ t`. -/
-theorem _root_.IntegerFactorization.StatedCost.tb_charge {t s : ℕ} (k : StatedCost t s) (a : α) :
-    (Comp.charge k.time k.space a).TB ((t : ℕ∞) : ℝ≥0∞) (· = a) :=
-  (Comp.tb_charge _ _ a).mono (by exact_mod_cast k.time_le) fun _ h => h
-
-/-- A step charged a cost `k` within the stated bound `t`; `s` runs in space `≤ s`. -/
-theorem _root_.IntegerFactorization.StatedCost.sb_charge {t s : ℕ} (k : StatedCost t s) (a : α) :
-    (Comp.charge k.time k.space a).SB (s : ℕ∞) (· = a) :=
-  (Comp.sb_charge _ _ a).mono (by exact_mod_cast k.space_le) fun _ h => h
-
 theorem DetCost.sb_run [Sized α] {v : α} {t s : ℕ} (k : DetCost v t s) :
     k.run.SB (s : ℕ∞) (· = v) := fun ω =>
   ⟨v, ⟨k.time, k.space⟩, rfl, rfl, by show (k.space : ℕ∞) ≤ s; exact_mod_cast k.space_le⟩
