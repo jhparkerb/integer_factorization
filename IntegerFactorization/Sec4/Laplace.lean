@@ -1325,7 +1325,7 @@ theorem real_core {E Z S ZL SL Zg Zb ZLg ZLb Sg Sb SLg SLb n ε : ℝ}
       have h5 : ((1 + ε) * E + 3 * ε) * Z ≤ (1 - ε) * X * Z :=
         mul_le_mul_of_nonneg_right key2 hZ.le
       have h6 : X * ((1 - ε) * Z) ≤ X * (n * ZL) := mul_le_mul_of_nonneg_left hU1 hX0
-      have h7 : n * SL ≤ n * (X * ZL) := by nlinarith
+      have h7 : n * SL ≤ n * (X * ZL) := by linarith
       exact le_of_mul_le_mul_left h7 hn
     linarith
 

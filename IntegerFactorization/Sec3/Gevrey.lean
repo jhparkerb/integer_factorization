@@ -5,6 +5,8 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Lemma 3.1 — Gevrey-2 logarithmic cutoffs and Mellin decay (PDF pp. 15–16) — item L3.1

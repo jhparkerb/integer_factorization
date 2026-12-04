@@ -1010,7 +1010,8 @@ theorem bins_diag_round (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
         split_ifs with h
         · rw [Nat.cast_one]
           exact one_le_cand hP hL hs hwB hg h.1.2 h.2
-        · exact mul_nonneg (by positivity) (Finset.sum_nonneg fun c _ => Rc_nonneg q w c g)
+        · rw [Nat.cast_zero]
+          exact mul_nonneg (by positivity) (Finset.sum_nonneg fun c _ => Rc_nonneg q w c g)
       have hS2 : ∑ c ∈ P.candSet q s w, ∑ g ∈ P.subBlock s, Rc q w c g ≤
           (20 * L ^ 3) * (L ^ 4 * I * (30 * L ^ 5 * (ν0 / q))) := by
         have hb : ∀ c ∈ P.candSet q s w, ∑ g ∈ P.subBlock s, Rc q w c g ≤

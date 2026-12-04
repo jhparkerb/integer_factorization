@@ -228,10 +228,10 @@ theorem exp_neg_sub_one_le {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     |exp (-x) - (1 - x)| ≤ 3 / 4 * x ^ 2 := by
   have h := Real.exp_bound (x := -x) (by rw [abs_neg, abs_of_nonneg hx0]; exact hx1) (n := 2)
     (by norm_num)
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, Nat.cast_one, pow_zero,
-    pow_one, Nat.cast_ofNat] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, Nat.succ_eq_add_one,
+    zero_add, mul_one, Nat.cast_one, pow_zero, pow_one, Nat.cast_ofNat] at h
   rw [abs_neg, abs_of_nonneg hx0] at h
-  have e : exp (-x) - (1 - x) = exp (-x) - (0 + 1 / 1 + -x / 1) := by ring
+  have e : exp (-x) - (1 - x) = exp (-x) - (1 / 1 + -x / 1) := by ring
   rw [e]
   refine h.trans (le_of_eq ?_)
   norm_num [Nat.factorial]; ring

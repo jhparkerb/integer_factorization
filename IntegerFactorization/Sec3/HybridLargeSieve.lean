@@ -1,4 +1,5 @@
 import IntegerFactorization.ClassicalInputs
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
