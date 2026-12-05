@@ -32,6 +32,14 @@ the precision and the operand bit bound:
 * `Primitives.expCeilC`, `Primitives.expFloorC`: `⌈expDy P t⌉`, `⌊expDy P t⌋` (`expCeil`,
   `expFloor`), the integer roundings of the
   exponential series.
+* `Primitives.expScaleCeilC`, `Primitives.expScaleFloorC`: `⌈a · expDy P t⌉`, `⌊a · expDy P t⌋`
+  for a rational `a = an/ad ≥ 0` and **either sign of `t`**, the reciprocal branch
+  `2^W / expSum` of `expDy` included (the flag `neg`); the series, then two `mul` on the
+  numerator and the denominator and one `divmod`. `FixedPoint.scaleCeil_nonneg`,
+  `FixedPoint.scaleCeil_neg`, `FixedPoint.scaleFloor_nonneg`, `FixedPoint.scaleFloor_neg` are
+  their values, and `detB_expScaleCeilC`, `detB_expScaleFloorC` their cost.
+* `FixedPoint.rootFloor_two`: `Nat.sqrt` is the same binary search at `k = 2`, so `sqrtDy`
+  (`FixedPoint.sqrtDy_eq_rootFloor`) is `rootFloorC`, not a search of its own.
 
 Every integer these routines handle is charged to a §2.1 primitive. The precisions and loop
 lengths (`W`, the number of terms, the fuel of a loop that stops by its own test) are counters
@@ -519,6 +527,98 @@ theorem lnDyNum_le (P : ℕ) {u v : ℕ} (hv : 1 ≤ v) (hvu : v ≤ u) :
       ≤ ((2 ^ (P + 1) * (m + 1) + 1) * 2 ^ (P + m + 10)) / 2 ^ (P + m + 10) :=
         Int.ediv_le_ediv hD key
     _ = 2 ^ (P + 1) * (m + 1) + 1 := Int.mul_ediv_cancel _ (by positivity)
+
+/-! ### `⌈a eᵗ⌉` and `⌊a eᵗ⌋` for a rational `a ≥ 0` and either sign of `t` -/
+
+/-- The truncated series `expDy P t` is built from: `expSum` at `|t|`, precision `2^{−expW P t}`,
+`expM t + expW P t + 2` terms. -/
+def expSumAt (P : ℕ) (t : ℚ) : ℕ :=
+  expSum (expW P t) |t|.num.toNat |t|.den (expM t + expW P t + 2)
+
+theorem expDy_eq_expSumAt (P : ℕ) (t : ℚ) :
+    expDy P t = if 0 ≤ t then (expSumAt P t : ℚ) / 2 ^ expW P t
+      else 2 ^ expW P t / (expSumAt P t : ℚ) := rfl
+
+/-- **`2^W ≤ expSum W c d n`** for `n ≥ 1`: the term `i = 0` of the series is `2^W`. -/
+theorem two_pow_le_expSum {W c d n : ℕ} (hn : 1 ≤ n) : 2 ^ W ≤ expSum W c d n := by
+  have h0 : expTerm W c d 0 = 2 ^ W := by simp [expTerm]
+  calc 2 ^ W = expTerm W c d 0 := h0.symm
+    _ ≤ expSum W c d n :=
+        Finset.single_le_sum (f := expTerm W c d) (fun i _ => Nat.zero_le _)
+          (Finset.mem_range.2 hn)
+
+/-- `a · expDy P t` for `a = an/ad ≥ 0` and `t ≥ 0`: the numerator and denominator
+`expScaleCeilC` and `expScaleFloorC` form by their two `mul`. -/
+theorem scale_eq_div_nonneg (P : ℕ) {t : ℚ} (ht : 0 ≤ t) (an ad : ℕ) :
+    ((an : ℚ) / ad) * expDy P t
+      = ((an * expSumAt P t : ℕ) : ℚ) / ((ad * 2 ^ expW P t : ℕ) : ℚ) := by
+  rw [expDy_eq_expSumAt, if_pos ht]
+  push_cast
+  rw [div_mul_div_comm]
+
+/-- `a · expDy P t` for `a = an/ad ≥ 0` and `t < 0`, where `expDy` is the reciprocal
+`2^W / expSum`: the numerator and denominator the two `mul` form. -/
+theorem scale_eq_div_neg (P : ℕ) {t : ℚ} (ht : ¬ 0 ≤ t) (an ad : ℕ) :
+    ((an : ℚ) / ad) * expDy P t
+      = ((an * 2 ^ expW P t : ℕ) : ℚ) / ((ad * expSumAt P t : ℕ) : ℚ) := by
+  rw [expDy_eq_expSumAt, if_neg ht]
+  push_cast
+  rw [div_mul_div_comm]
+
+/-- `⌈p/q⌉₊` for naturals `p`, `q` is the integer `−((−p)/q)` the routines return. -/
+theorem natCeil_natDiv (p q : ℕ) : ⌈((p : ℚ)) / (q : ℚ)⌉₊ = (-((-(p : ℤ)) / (q : ℤ))).toNat := by
+  rw [show ((p : ℕ) : ℚ) = (((p : ℕ) : ℤ) : ℚ) by push_cast; ring, ← Int.ceil_toNat,
+    Rat.ceil_intCast_div_natCast]
+
+/-- `⌊p/q⌋₊` for naturals `p`, `q` is the integer `p/q` the routines return. -/
+theorem natFloor_natDiv (p q : ℕ) : ⌊((p : ℚ)) / (q : ℚ)⌋₊ = ((p : ℤ) / (q : ℤ)).toNat := by
+  rw [Nat.floor_div_eq_div, ← Int.natCast_div, Int.toNat_natCast]
+
+/-- **`⌈a · expDy P t⌉₊` for `t ≥ 0`**: the integer `expScaleCeilC` returns at `neg = false`. -/
+theorem scaleCeil_nonneg (P : ℕ) {t : ℚ} (ht : 0 ≤ t) (an ad : ℕ) :
+    ⌈((an : ℚ) / ad) * expDy P t⌉₊
+      = (-((-((an : ℤ) * ((expSumAt P t : ℕ) : ℤ))) / ((ad : ℤ) * 2 ^ expW P t))).toNat := by
+  rw [scale_eq_div_nonneg P ht, natCeil_natDiv]
+  push_cast
+  ring_nf
+
+/-- **`⌈a · expDy P t⌉₊` for `t < 0`**: the integer `expScaleCeilC` returns at `neg = true`,
+from the reciprocal branch `2^W / expSum` of `expDy`. -/
+theorem scaleCeil_neg (P : ℕ) {t : ℚ} (ht : ¬ 0 ≤ t) (an ad : ℕ) :
+    ⌈((an : ℚ) / ad) * expDy P t⌉₊
+      = (-((-((an : ℤ) * 2 ^ expW P t)) / ((ad : ℤ) * ((expSumAt P t : ℕ) : ℤ)))).toNat := by
+  rw [scale_eq_div_neg P ht, natCeil_natDiv]
+  push_cast
+  ring_nf
+
+/-- **`⌊a · expDy P t⌋₊` for `t ≥ 0`**: the integer `expScaleFloorC` returns at `neg = false`. -/
+theorem scaleFloor_nonneg (P : ℕ) {t : ℚ} (ht : 0 ≤ t) (an ad : ℕ) :
+    ⌊((an : ℚ) / ad) * expDy P t⌋₊
+      = (((an : ℤ) * ((expSumAt P t : ℕ) : ℤ)) / ((ad : ℤ) * 2 ^ expW P t)).toNat := by
+  rw [scale_eq_div_nonneg P ht, natFloor_natDiv]
+  push_cast
+  ring_nf
+
+/-- **`⌊a · expDy P t⌋₊` for `t < 0`**: the integer `expScaleFloorC` returns at `neg = true`. -/
+theorem scaleFloor_neg (P : ℕ) {t : ℚ} (ht : ¬ 0 ≤ t) (an ad : ℕ) :
+    ⌊((an : ℚ) / ad) * expDy P t⌋₊
+      = (((an : ℤ) * 2 ^ expW P t) / ((ad : ℤ) * ((expSumAt P t : ℕ) : ℤ))).toNat := by
+  rw [scale_eq_div_neg P ht, natFloor_natDiv]
+  push_cast
+  ring_nf
+
+/-- **`Nat.sqrt` is `rootFloor` at `k = 2`**: the paper's binary search on squares, not a
+separate search (proof of Lemma 2.8, PDF p. 13). -/
+theorem rootFloor_two (A : ℕ) : rootFloor 2 A = Nat.sqrt A :=
+  (rootFloor_eq_of_spec (by norm_num) (by rw [pow_two]; exact Nat.sqrt_le A)
+    (by rw [pow_two]; exact Nat.lt_succ_sqrt A)).symm
+
+/-- `√q` to `2^{−K}` from below (`sqrtDy`, proof of Lemma 2.8, PDF p. 13) is the value of the
+binary search at `k = 2`, which `rootFloorC` runs. -/
+theorem sqrtDy_eq_rootFloor (K q : ℕ) :
+    _root_.IntegerFactorization.sqrtDy K q = ((rootFloor 2 (q * 4 ^ K) : ℕ) : ℚ) / 2 ^ K := by
+  rw [rootFloor_two]
+  rfl
 
 end FixedPoint
 
@@ -1332,6 +1432,234 @@ theorem detB_expFloorC {W c d n E : ℕ} (h : ExpBound W c d n E) :
   simp only [hD0.ne', dif_neg, not_false_eq_true]
   exact (prim.detB_divmod hD0.ne' hE1 hSE hD).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
     (by omega) (by omega)
+
+/-! ### `⌈a eᵗ⌉` and `⌊a eᵗ⌋` for a rational `a ≥ 0`, either sign of `t` -/
+
+/-- The operand bounds of `expScaleCeilC` and `expScaleFloorC`: those of the series
+(`ExpBound`), and the scaled numerator and denominator below `2^E`. The two products are
+bounded through `expSum W c d n + 2^W`, which dominates both `expSum W c d n` and `2^W`. -/
+structure ScaleBound (W c d n E an ad : ℕ) : Prop where
+  exp : ExpBound W c d n E
+  n1 : 1 ≤ n
+  ad1 : 1 ≤ ad
+  anE : an < 2 ^ E
+  adE : ad < 2 ^ E
+  num : an * (expSum W c d n + 2 ^ W) < 2 ^ E
+  den : ad * (expSum W c d n + 2 ^ W) < 2 ^ E
+
+/-- The scaling tail of `expScaleCeilC`: two §2.1 `mul` on the numerator and the denominator,
+then one `divmod` for the integer ceiling `⌈p/q⌉ = −⌊(−p)/q⌋`. -/
+theorem detB_scaleCeilTail {E : ℕ} (hE : 1 ≤ E) {an ad X Y : ℤ}
+    (han : an.natAbs < 2 ^ E) (had : ad.natAbs < 2 ^ E)
+    (hX : X.natAbs < 2 ^ E) (hY : Y.natAbs < 2 ^ E)
+    (hp : (an * X).natAbs < 2 ^ E) (hq : (ad * Y).natAbs < 2 ^ E) (hq0 : 0 < ad * Y) :
+    DetB ((prim.mul an X).run >>=ᶜ fun p => (prim.mul ad Y).run >>=ᶜ fun q =>
+        if hq : q = 0 then Comp.pure 0 else
+        (prim.divmod (-p) q hq).run >>=ᶜ fun qr => Comp.pure (-qr.1))
+      (-((-(an * X)) / (ad * Y))) (3 * (prim.C * E ^ 2)) (4 * (E + 1) + prim.C * E) := by
+  have hpn : ((-(an * X))).natAbs < 2 ^ E := by rw [Int.natAbs_neg]; exact hp
+  have e1 : Sized.bits (an * X) ≤ E + 1 := bits_int_le hp
+  have e2 : Sized.bits (ad * Y) ≤ E + 1 := bits_int_le hq
+  have e3 : Sized.bits (((-(an * X)) / (ad * Y), (-(an * X)) % (ad * Y)) : ℤ × ℤ) ≤ 2 * (E + 1) :=
+    bits_divmod_le hpn hq0 hq
+  have t1 : prim.C * E ^ 2 + 2 * (prim.C * E ^ 2) ≤ 3 * (prim.C * E ^ 2) := le_of_eq (by ring)
+  have t2 : prim.C * E ^ 2 + prim.C * E ^ 2 ≤ 2 * (prim.C * E ^ 2) := le_of_eq (by ring)
+  have s1 : max (prim.C * E) (Sized.bits (an * X) + (3 * (E + 1) + prim.C * E))
+      ≤ 4 * (E + 1) + prim.C * E := by omega
+  have s2 : max (prim.C * E) (Sized.bits (ad * Y) + (2 * (E + 1) + prim.C * E))
+      ≤ 3 * (E + 1) + prim.C * E := by omega
+  have s3 : max (prim.C * E)
+      (Sized.bits (((-(an * X)) / (ad * Y), (-(an * X)) % (ad * Y)) : ℤ × ℤ) + 0)
+      ≤ 2 * (E + 1) + prim.C * E := by omega
+  refine (prim.detB_mul hE han hX).bind_le (t₂ := 2 * (prim.C * E ^ 2))
+    (s₂ := 3 * (E + 1) + prim.C * E) ?_ t1 s1
+  refine (prim.detB_mul hE had hY).bind_le (t₂ := prim.C * E ^ 2)
+    (s₂ := 2 * (E + 1) + prim.C * E) ?_ t2 s2
+  simp only [hq0.ne', dif_neg, not_false_eq_true]
+  exact (prim.detB_divmod hq0.ne' hE hpn hq).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
+    (by omega) s3
+
+/-- **`⌈a · expDy P t⌉` for `a = an/ad ≥ 0` and either sign of `t`**: the truncated series at
+precision `2^{−W}` (`expSumC`) and `D = 2^W` (`pow2C`), the scaled numerator and denominator by
+two §2.1 `mul` — `(an S, ad D)` for `t ≥ 0`, and for `t < 0` the reciprocal pair `(an D, ad S)`,
+selected by the flag `neg` — then one `divmod` for `⌈p/q⌉ = −⌊(−p)/q⌋`. -/
+noncomputable def expScaleCeilC (W : ℕ) (c d : ℤ) (n : ℕ) (an ad : ℤ) (neg : Bool) : Comp ℤ :=
+  prim.expSumC W c d n >>=ᶜ fun S =>
+  prim.pow2C W >>=ᶜ fun D =>
+  (prim.mul an (if neg then D else S)).run >>=ᶜ fun p =>
+  (prim.mul ad (if neg then S else D)).run >>=ᶜ fun q =>
+  if hq : q = 0 then Comp.pure 0 else
+  (prim.divmod (-p) q hq).run >>=ᶜ fun qr =>
+  Comp.pure (-qr.1)
+
+/-- **`⌊a · expDy P t⌋` for `a = an/ad ≥ 0` and either sign of `t`**: the same chain with the
+integer floor `⌊p/q⌋` in place of the ceiling. -/
+noncomputable def expScaleFloorC (W : ℕ) (c d : ℤ) (n : ℕ) (an ad : ℤ) (neg : Bool) : Comp ℤ :=
+  prim.expSumC W c d n >>=ᶜ fun S =>
+  prim.pow2C W >>=ᶜ fun D =>
+  (prim.mul an (if neg then D else S)).run >>=ᶜ fun p =>
+  (prim.mul ad (if neg then S else D)).run >>=ᶜ fun q =>
+  if hq : q = 0 then Comp.pure 0 else
+  (prim.divmod p q hq).run >>=ᶜ fun qr =>
+  Comp.pure qr.1
+
+theorem ok_expScaleCeilC (W : ℕ) (c d : ℤ) (n : ℕ) (an ad : ℤ) (neg : Bool) :
+    (prim.expScaleCeilC W c d n an ad neg).Ok := by
+  rw [expScaleCeilC]
+  refine Comp.ok_bind (prim.ok_expSumC _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun q => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem ok_expScaleFloorC (W : ℕ) (c d : ℤ) (n : ℕ) (an ad : ℤ) (neg : Bool) :
+    (prim.expScaleFloorC W c d n an ad neg).Ok := by
+  rw [expScaleFloorC]
+  refine Comp.ok_bind (prim.ok_expSumC _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun q => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- The operands the two `mul` of `expScaleCeilC` and `expScaleFloorC` see, under
+`ScaleBound`: the series and `2^W` in either order, and the two products. -/
+theorem ScaleBound.fits {W c d n E an ad : ℕ} (h : ScaleBound W c d n E an ad) (neg : Bool) :
+    (1 : ℕ) ≤ E ∧ ((an : ℕ) : ℤ).natAbs < 2 ^ E ∧ ((ad : ℕ) : ℤ).natAbs < 2 ^ E ∧
+      (if neg then ((2 : ℤ) ^ W) else ((expSum W c d n : ℕ) : ℤ)).natAbs < 2 ^ E ∧
+      (if neg then ((expSum W c d n : ℕ) : ℤ) else ((2 : ℤ) ^ W)).natAbs < 2 ^ E ∧
+      (((an : ℕ) : ℤ) * (if neg then ((2 : ℤ) ^ W) else ((expSum W c d n : ℕ) : ℤ))).natAbs
+        < 2 ^ E ∧
+      (((ad : ℕ) : ℤ) * (if neg then ((expSum W c d n : ℕ) : ℤ) else ((2 : ℤ) ^ W))).natAbs
+        < 2 ^ E ∧
+      0 < ((ad : ℕ) : ℤ) * (if neg then ((expSum W c d n : ℕ) : ℤ) else ((2 : ℤ) ^ W)) := by
+  have hE1 : 1 ≤ E := by have := h.exp.hW; omega
+  obtain ⟨-, -, hS, -⟩ := h.exp.state_lt (le_refl n)
+  have hW2 : 2 ^ W < 2 ^ E := Nat.pow_lt_pow_right (by norm_num) (by have := h.exp.hW; omega)
+  have hSge : 2 ^ W ≤ expSum W c d n := two_pow_le_expSum h.n1
+  have hS0 : 0 < expSum W c d n := lt_of_lt_of_le (Nat.two_pow_pos W) hSge
+  have hanS : an * expSum W c d n < 2 ^ E := by
+    have h1 : an * expSum W c d n ≤ an * (expSum W c d n + 2 ^ W) :=
+      Nat.mul_le_mul_left an (Nat.le_add_right _ _)
+    have := h.num; omega
+  have hanD : an * 2 ^ W < 2 ^ E := by
+    have h1 : an * 2 ^ W ≤ an * (expSum W c d n + 2 ^ W) :=
+      Nat.mul_le_mul_left an (Nat.le_add_left _ _)
+    have := h.num; omega
+  have hadS : ad * expSum W c d n < 2 ^ E := by
+    have h1 : ad * expSum W c d n ≤ ad * (expSum W c d n + 2 ^ W) :=
+      Nat.mul_le_mul_left ad (Nat.le_add_right _ _)
+    have := h.den; omega
+  have hadD : ad * 2 ^ W < 2 ^ E := by
+    have h1 : ad * 2 ^ W ≤ ad * (expSum W c d n + 2 ^ W) :=
+      Nat.mul_le_mul_left ad (Nat.le_add_left _ _)
+    have := h.den; omega
+  have hD0 : (0 : ℤ) < 2 ^ W := by positivity
+  have hSp : (0 : ℤ) < ((expSum W c d n : ℕ) : ℤ) := by exact_mod_cast hS0
+  have had0 : (0 : ℤ) < ((ad : ℕ) : ℤ) := by exact_mod_cast h.ad1
+  refine ⟨hE1, natAbs_cast_lt rfl h.anE, natAbs_cast_lt rfl h.adE, ?_, ?_, ?_, ?_, ?_⟩
+  · cases neg with
+    | true => simpa [two_pow_natAbs] using hW2
+    | false => simpa using hS
+  · cases neg with
+    | true => simpa using hS
+    | false => simpa [two_pow_natAbs] using hW2
+  · cases neg with
+    | true => exact natAbs_cast_lt (a := an * 2 ^ W) (by push_cast; simp) hanD
+    | false => exact natAbs_cast_lt (a := an * expSum W c d n) (by push_cast; simp) hanS
+  · cases neg with
+    | true => exact natAbs_cast_lt (a := ad * expSum W c d n) (by push_cast; simp) hadS
+    | false => exact natAbs_cast_lt (a := ad * 2 ^ W) (by push_cast; simp) hadD
+  · cases neg with
+    | true => simpa using mul_pos had0 hSp
+    | false => simpa using mul_pos had0 hD0
+
+/-- **`expScaleCeilC`**: value `⌈(an X)/(ad Y)⌉` with `(X, Y) = (S, 2^W)` for `t ≥ 0` and
+`(2^W, S)` for `t < 0`, time `(2W + 6n + 3) C E²`, space `12(E + 1) + C E`. -/
+theorem detB_expScaleCeilC {W c d n E an ad : ℕ} (h : ScaleBound W c d n E an ad) (neg : Bool) :
+    DetB (prim.expScaleCeilC W c d n an ad neg)
+      (-((-(((an : ℕ) : ℤ) *
+            (if neg then ((2 : ℤ) ^ W) else ((expSum W c d n : ℕ) : ℤ)))) /
+          (((ad : ℕ) : ℤ) * (if neg then ((expSum W c d n : ℕ) : ℤ) else ((2 : ℤ) ^ W)))))
+      ((2 * W + 6 * n + 3) * (prim.C * E ^ 2)) (12 * (E + 1) + prim.C * E) := by
+  obtain ⟨hE1, han, had, hX, hY, hp, hq, hq0⟩ := h.fits neg
+  have hsum := prim.detB_expSumC h.exp
+  obtain ⟨-, -, hS, -⟩ := h.exp.state_lt (le_refl n)
+  have hSE : (((expSum W c d n : ℕ) : ℤ)).natAbs < 2 ^ E := natAbs_cast_lt rfl hS
+  have e1 := bits_int_le hSE
+  have e2 := bits_int_le (show (((2 : ℤ)) ^ W).natAbs < 2 ^ E by
+    rw [two_pow_natAbs]; exact Nat.pow_lt_pow_right (by norm_num) (by have := h.exp.hW; omega))
+  have hWE : W + 2 ≤ E := h.exp.hW
+  have tA : (W + 6 * n) * (prim.C * E ^ 2) + (W + 3) * (prim.C * E ^ 2)
+      ≤ (2 * W + 6 * n + 3) * (prim.C * E ^ 2) := add_mul_le (by omega)
+  have tB : W * (prim.C * E ^ 2) + 3 * (prim.C * E ^ 2) ≤ (W + 3) * (prim.C * E ^ 2) :=
+    add_mul_le (by omega)
+  have sA : max (12 * (E + 1) + prim.C * E)
+      (Sized.bits (((expSum W c d n : ℕ) : ℤ)) + (5 * (E + 1) + prim.C * E))
+      ≤ 12 * (E + 1) + prim.C * E := by omega
+  have sB : max (E + 1 + prim.C * E)
+      (Sized.bits (((2 : ℤ)) ^ W) + (4 * (E + 1) + prim.C * E))
+      ≤ 5 * (E + 1) + prim.C * E := by omega
+  rw [expScaleCeilC]
+  refine hsum.bind_le (t₂ := (W + 3) * (prim.C * E ^ 2)) (s₂ := 5 * (E + 1) + prim.C * E) ?_ tA sA
+  exact (prim.detB_pow2C (E := E) W (by omega)).bind_le
+    (t₂ := 3 * (prim.C * E ^ 2)) (s₂ := 4 * (E + 1) + prim.C * E)
+    (prim.detB_scaleCeilTail hE1 han had hX hY hp hq hq0) tB sB
+
+/-- **`expScaleFloorC`**: value `⌊(an X)/(ad Y)⌋` with the same pair `(X, Y)`,
+time `(2W + 6n + 3) C E²`, space `12(E + 1) + C E`. -/
+theorem detB_expScaleFloorC {W c d n E an ad : ℕ} (h : ScaleBound W c d n E an ad) (neg : Bool) :
+    DetB (prim.expScaleFloorC W c d n an ad neg)
+      ((((an : ℕ) : ℤ) * (if neg then ((2 : ℤ) ^ W) else ((expSum W c d n : ℕ) : ℤ))) /
+        (((ad : ℕ) : ℤ) * (if neg then ((expSum W c d n : ℕ) : ℤ) else ((2 : ℤ) ^ W))))
+      ((2 * W + 6 * n + 3) * (prim.C * E ^ 2)) (12 * (E + 1) + prim.C * E) := by
+  obtain ⟨hE1, han, had, hX, hY, hp, hq, hq0⟩ := h.fits neg
+  have hsum := prim.detB_expSumC h.exp
+  obtain ⟨-, -, hS, -⟩ := h.exp.state_lt (le_refl n)
+  have hSE : (((expSum W c d n : ℕ) : ℤ)).natAbs < 2 ^ E := natAbs_cast_lt rfl hS
+  have e1 := bits_int_le hSE
+  have e2 := bits_int_le (show (((2 : ℤ)) ^ W).natAbs < 2 ^ E by
+    rw [two_pow_natAbs]; exact Nat.pow_lt_pow_right (by norm_num) (by have := h.exp.hW; omega))
+  set X : ℤ := if neg then ((2 : ℤ) ^ W) else ((expSum W c d n : ℕ) : ℤ) with hXdef
+  set Y : ℤ := if neg then ((expSum W c d n : ℕ) : ℤ) else ((2 : ℤ) ^ W) with hYdef
+  have hWE : W + 2 ≤ E := h.exp.hW
+  have e4 : Sized.bits (((an : ℕ) : ℤ) * X) ≤ E + 1 := bits_int_le hp
+  have e5 : Sized.bits (((ad : ℕ) : ℤ) * Y) ≤ E + 1 := bits_int_le hq
+  have e6 : Sized.bits (((((an : ℕ) : ℤ) * X) / (((ad : ℕ) : ℤ) * Y),
+      (((an : ℕ) : ℤ) * X) % (((ad : ℕ) : ℤ) * Y)) : ℤ × ℤ) ≤ 2 * (E + 1) :=
+    bits_divmod_le hp hq0 hq
+  have tA : (W + 6 * n) * (prim.C * E ^ 2) + (W + 3) * (prim.C * E ^ 2)
+      ≤ (2 * W + 6 * n + 3) * (prim.C * E ^ 2) := add_mul_le (by omega)
+  have tB : W * (prim.C * E ^ 2) + 3 * (prim.C * E ^ 2) ≤ (W + 3) * (prim.C * E ^ 2) :=
+    add_mul_le (by omega)
+  have tC : prim.C * E ^ 2 + 2 * (prim.C * E ^ 2) ≤ 3 * (prim.C * E ^ 2) := le_of_eq (by ring)
+  have tD : prim.C * E ^ 2 + prim.C * E ^ 2 ≤ 2 * (prim.C * E ^ 2) := le_of_eq (by ring)
+  have sA : max (12 * (E + 1) + prim.C * E)
+      (Sized.bits (((expSum W c d n : ℕ) : ℤ)) + (5 * (E + 1) + prim.C * E))
+      ≤ 12 * (E + 1) + prim.C * E := by omega
+  have sB : max (E + 1 + prim.C * E)
+      (Sized.bits (((2 : ℤ)) ^ W) + (4 * (E + 1) + prim.C * E))
+      ≤ 5 * (E + 1) + prim.C * E := by omega
+  have sC : max (prim.C * E) (Sized.bits (((an : ℕ) : ℤ) * X) + (3 * (E + 1) + prim.C * E))
+      ≤ 4 * (E + 1) + prim.C * E := by omega
+  have sD : max (prim.C * E) (Sized.bits (((ad : ℕ) : ℤ) * Y) + (2 * (E + 1) + prim.C * E))
+      ≤ 3 * (E + 1) + prim.C * E := by omega
+  have sE : max (prim.C * E)
+      (Sized.bits (((((an : ℕ) : ℤ) * X) / (((ad : ℕ) : ℤ) * Y),
+        (((an : ℕ) : ℤ) * X) % (((ad : ℕ) : ℤ) * Y)) : ℤ × ℤ) + 0)
+      ≤ 2 * (E + 1) + prim.C * E := by omega
+  rw [expScaleFloorC]
+  refine hsum.bind_le (t₂ := (W + 3) * (prim.C * E ^ 2)) (s₂ := 5 * (E + 1) + prim.C * E) ?_ tA sA
+  refine (prim.detB_pow2C (E := E) W (by omega)).bind_le
+    (t₂ := 3 * (prim.C * E ^ 2)) (s₂ := 4 * (E + 1) + prim.C * E) ?_ tB sB
+  refine (prim.detB_mul hE1 han hX).bind_le (t₂ := 2 * (prim.C * E ^ 2))
+    (s₂ := 3 * (E + 1) + prim.C * E) ?_ tC sC
+  refine (prim.detB_mul hE1 had hY).bind_le (t₂ := prim.C * E ^ 2)
+    (s₂ := 2 * (E + 1) + prim.C * E) ?_ tD sD
+  simp only [hq0.ne', dif_neg, not_false_eq_true]
+  exact (prim.detB_divmod hq0.ne' hE1 hp hq).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
+    (by omega) sE
 
 end Primitives
 
