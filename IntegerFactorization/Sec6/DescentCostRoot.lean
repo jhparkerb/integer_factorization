@@ -296,7 +296,7 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by unfold descA; omega) (by unfold descN; omega)
     (by unfold descN; omega)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any fun t ht => by cases ht
-  unfold eqTtryC
+  rw [X.eqTtryC_root prim]
   refine (prim.cst_polyLogC X.C.N (X.C.P.Efun q₀, X.C.P.Ttry q₀ 2.75) hS.pl).bind_det_sub (m := 1)
     (by
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q₀ ≤ X.C.N by omega))

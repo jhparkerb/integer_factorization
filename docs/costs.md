@@ -211,7 +211,7 @@ states no cost for `T_try` itself (D(g)).
 | `m_N`, `r_N` | LapSampler `mNC`, `rNC`, `modC`, `powC`, `hornC`, `f0C` | 28 | `xgcd`, `mul`, `add`, `divmod` |
 | `g_i = G + u_i`; test `gcd(g₀,g₁) = gcd(g₀g₁,3N) = 1` | GboxDraw `gboxPair`, `gboxCheck` | 32, 45 | `add`; `xgcd`, `mul` |
 | All `𝔽_ℓ[X]` arithmetic (reduction, sum, difference, product, division, gcd, power, derivative, `∏(X − s)`) | FlPolyComp | 41–42 | `add`, `mul`, `divmod`, `xgcd` on coefficients |
-| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | not a computation: the field `eqTtry`, `C·(lg N)^C` (Lemma 2.8's cost, as for `E_q`; the paper states no cost for `T_try` itself) |
+| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | not a computation: the field `eqTtry`, `C·(lg N)^C` (Lemma 2.8's cost, as for `E_q`; the paper states no cost for `T_try` itself). The charged value is `Params.TtryQ q κ` at the rational `κ ∈ {2, 11/4}` the algorithm passes, which is `Params.Ttry q κ` of Definition 4.5 (`Params.Ttry_two`, `Params.Ttry_root`) |
 | `K_i = ⌊2E_q/‖v_i‖⌋` | Lemma362 `kC` | 25 | `mul`, `add`, `divmod`, square-root search |
 | "Order the input basis so `‖w₁‖₂ ≤ ‖w₂‖₂`" (proof of Prop. 2.3(1)) | `Sec6/LagrangeGaussComp.lean` `nsqC`, `lgC` | 50 | `‖w₁‖₂²`, `‖w₂‖₂²` by two `mul` and one `add` each; the comparison and the swap uncharged |
 | `⌊½√N⌋` | DescentTreeComp `sqrtHalfC`, PrimSteps `fsqrtC` | 38 | `mul`, `add`, `divmod`, `subC` |

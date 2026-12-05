@@ -186,12 +186,20 @@ computable functions on integers and rationals, and the scalar routines they are
 computations from the §2.1 primitives (above). What remains for each charge is to compose those
 routines into the charged value, prove its cost, and remove the field. Per field:
 
-- `eqTtry` (`E_q`, `T_try`). Needs `sqrtDy` (`Nat.sqrt`) and the scaled roundings
-  `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0`, which the routines above do not yet
-  cover. `Params.Tfun` also takes the real `κ`, mapped to a rational by the two-case
-  `kappaQ`, so the charge's interface takes a real argument it only compares.
+- `eqTtry` (`E_q`, `T_try`). The routines it needs are now in place: `sqrtDy` is the binary
+  search at `k = 2` (`FixedPoint.rootFloor_two`, `FixedPoint.sqrtDy_eq_rootFloor`), and the
+  scaled roundings `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0` are
+  `Primitives.expScaleCeilC`, `Primitives.expScaleFloorC`. `DescCtx.eqTtryC` no longer takes the
+  real `κ`: it takes the rational `2` or `11/4` and returns `Params.TtryQ`, so the step decides
+  no equation on a real (`Params.Ttry_two`, `Params.Ttry_root` identify the two values with
+  Definition 4.5's `T_try`). What is left is the operand-size chain — a bit bound `E` for every
+  operand of the computation, derived from `Params.Spec`, as `ParamB.BOK`/`ParamB.BE` do for
+  `B(N₂)` — and the rewiring of the five cost and space sites that read the charge.
 - `tuned`. Reads `Params.ygrid`, hence `expDy` at a negative argument (the reciprocal branch of
-  `FixedPoint.expDy`), which the routines above do not yet cover.
+  `FixedPoint.expDy`), which `Primitives.expScaleFloorC` now covers; `Params.Y k` for `k ≥ 2`
+  also needs `Q₀` (a `Nat.findGreatest`, the binary search `rootFloorC` at `k = 2r₀`), `J` (a
+  `Nat.find`, a search of its own) and the dyadic division of `u₀` and `ℓ*`, none of which the
+  routines cover yet.
 - `params`. The charged value is the whole record `Params.ofN N`, and three of its fields are
   functions: `lnh : ℚ → ℚ`, `Yfun : ℕ → ℕ` and `ygrid : ℕ → ℕ → ℕ`. A computation in bit
   operations cannot return a function, so this charge cannot be discharged by computing a tuple:

@@ -136,6 +136,39 @@ deviation (g) of `docs/DEVIATIONS.md`: the exact ceiling of a real involving `ex
 is not computable). -/
 noncomputable def Ttry (q : ℕ) (κ : ℝ) : ℕ := P.Tfun q κ
 
+/-- `T_try(q, κ)` at the **rational** `κ` the algorithm passes: `ttryVal` with no `kappaQ`, so
+the step `DescCtx.eqTtryC` that returns it decides no equation on a real it never computed
+(`docs/known-defects.md` F1). At `κ ∈ {2, 11/4}` this is `Params.Ttry` of Definition 4.5
+(`Ttry_eq_TtryQ`), so the window `Params.Spec.Ttry_win` carries over unchanged.
+
+`irreducible`, as `Params.Ttry` is in effect (its `kappaQ` is a classical decision, which no
+reduction gets past): the cost proofs reduce the step's returned pair to its two components, and
+must not reduce into the trial count itself. -/
+@[irreducible] def TtryQ (q : ℕ) (κ : ℚ) : ℕ := ttryVal P.L1h P.Λ13h (P.Efun q) q κ
+
+/-- `T_try` at a real `κ ∈ {2, 11/4}` is `T_try` at that rational: `kappaQ` returns it. -/
+theorem Ttry_eq_TtryQ (q : ℕ) {κ : ℚ} (h : κ = 2 ∨ κ = 11 / 4) :
+    P.Ttry q ((κ : ℚ) : ℝ) = P.TtryQ q κ := by
+  have hk : kappaQ ((κ : ℚ) : ℝ) = κ := by
+    unfold kappaQ
+    rcases h with rfl | rfl
+    · exact if_pos (by norm_num)
+    · exact if_neg (by norm_num)
+  show P.Tfun q ((κ : ℚ) : ℝ) = _
+  unfold Params.Tfun TtryQ
+  rw [hk]
+
+/-- `T_try(q, 2.00)` (algebraic nodes), as the algorithm computes it. -/
+theorem Ttry_two (q : ℕ) : P.Ttry q 2 = P.TtryQ q 2 := by
+  have h := P.Ttry_eq_TtryQ q (κ := 2) (Or.inl rfl)
+  rwa [show (((2 : ℚ) : ℝ)) = (2 : ℝ) by norm_num] at h
+
+/-- `T_try(q₀, 2.75)` (the root), as the algorithm computes it. -/
+theorem Ttry_root (q : ℕ) : P.Ttry q 2.75 = P.TtryQ q 2.75 := by
+  have h := P.Ttry_eq_TtryQ q (κ := 11 / 4) (Or.inr rfl)
+  rw [show (((11 / 4 : ℚ) : ℝ)) = (2.75 : ℝ) by norm_num] at h
+  rw [h, show (2.75 : ℚ) = 11 / 4 by norm_num]
+
 /-- `⌊½√N⌋`. -/
 def sqrtHalf : ℕ := Nat.sqrt P.N / 2
 

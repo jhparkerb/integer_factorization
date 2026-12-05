@@ -793,7 +793,7 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     have h1 := hX.Ttry_le q hq hqQ 2 (Or.inl rfl)
     have h2 := hX.L13_le
     exact_mod_cast h1.trans h2
-  unfold eqTtryC
+  rw [X.eqTtryC_two prim]
   refine (prim.cst_polyLogC X.C.N (X.C.P.Efun q, X.C.P.Ttry q 2) hS.pl).bind_det_sub (m := 1)
     (by
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q ≤ X.C.N by omega))
