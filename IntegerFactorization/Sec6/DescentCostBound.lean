@@ -203,7 +203,69 @@ theorem descA_le (prim : Primitives) {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
     X.descA prim Tm ≤
       (Tm + 1) * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
         (10 ^ 8 * lg X.C.N ^ 4 + EqTtry.unitTime prim.C (lg X.C.N)) := by
-  sorry
+  have hℓ : 1 ≤ lg X.C.N := Nat.le_max_left _ _
+  have hL := log_le_lg' hX
+  have hU := nodeU_le prim hX Tm
+  have hT := hX.Tbox_le
+  have hd := hX.d_le
+  unfold descA
+  set ℓ := lg X.C.N
+  set Z := Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) with hZ
+  have hmid : Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) *
+      X.nodeU prim Tm + 6) =
+      Z * X.nodeU prim Tm + Nat.log 2 X.C.N * 6 := by rw [Nat.mul_add, hZ, mul_assoc]
+  rw [hmid]
+  have hdd : X.C.d = X.C.P.d := rfl
+  have h1 : ℓ ≤ ℓ ^ 3 := by nlinarith [Nat.pow_le_pow_right hℓ (show 1 ≤ 3 by norm_num)]
+  have h5 : ℓ ^ 3 ≤ ℓ ^ 4 := Nat.pow_le_pow_right hℓ (by norm_num)
+  have h6 : 1 ≤ ℓ ^ 4 := Nat.one_le_pow _ _ hℓ
+  have h7 : Z * X.nodeU prim Tm ≤
+      Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ)) :=
+    Nat.mul_le_mul_left _ hU
+  have h7' : Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ)) =
+      Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4)) + Z * ((Tm + 1) * EqTtry.unitTime prim.C ℓ) := by
+    rw [Nat.mul_add, Nat.mul_add]
+  have h8 : Tm * (X.C.P.Tbox + 9 * X.C.d + 20) ≤ Tm * (2 * 10 ^ 6 * ℓ ^ 4) :=
+    Nat.mul_le_mul_left _ (by
+      have hdℓ : X.C.P.d ≤ ℓ := by omega
+      have h9d : 9 * X.C.d ≤ 9 * ℓ := Nat.mul_le_mul_left _ hdℓ
+      have h9ℓ : 9 * ℓ + 20 ≤ 10 ^ 6 * ℓ ^ 4 := by
+        have : ℓ ≤ ℓ ^ 4 := le_trans h1 h5
+        nlinarith
+      nlinarith [hT, h5])
+  have h9 : 15 * ℓ + 42 + Nat.log 2 X.C.N * 6 ≤ 63 * ℓ ^ 4 := by nlinarith
+  have hR : Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4)) + Tm * (2 * 10 ^ 6 * ℓ ^ 4) + 63 * ℓ ^ 4 ≤
+      (Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4) := by
+    nlinarith [Nat.zero_le (Tm * Z * ℓ ^ 4), Nat.zero_le (Tm * ℓ ^ 4), Nat.zero_le (Z * ℓ ^ 4)]
+  have hU1 : EqTtry.unitTime prim.C ℓ ≤
+      (Tm + 1) * (Z + 1) * EqTtry.unitTime prim.C ℓ := by
+    have hz1 : 1 ≤ Z + 1 := by omega
+    have hz2 : 1 ≤ Tm + 1 := by omega
+    calc
+      EqTtry.unitTime prim.C ℓ ≤ (Tm + 1) * EqTtry.unitTime prim.C ℓ :=
+        Nat.le_mul_of_pos_left _ hz2
+      _ ≤ (Tm + 1) * ((Z + 1) * EqTtry.unitTime prim.C ℓ) :=
+        Nat.mul_le_mul_left _ (Nat.le_mul_of_pos_left _ hz1)
+      _ = _ := by ac_rfl
+  have hU2 : Z * ((Tm + 1) * EqTtry.unitTime prim.C ℓ) ≤
+      (Tm + 1) * (Z + 1) * EqTtry.unitTime prim.C ℓ := by
+    calc
+      Z * ((Tm + 1) * EqTtry.unitTime prim.C ℓ) =
+          (Tm + 1) * (Z * EqTtry.unitTime prim.C ℓ) := by ac_rfl
+      _ ≤ (Tm + 1) * ((Z + 1) * EqTtry.unitTime prim.C ℓ) :=
+        Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (by omega))
+      _ = _ := by ac_rfl
+  have h7'' : Z * X.nodeU prim Tm ≤
+      Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4)) + Z * ((Tm + 1) * EqTtry.unitTime prim.C ℓ) :=
+    h7.trans_eq h7'
+  have hR' : (Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ) =
+      (Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4) +
+        (Tm + 1) * (Z + 1) * EqTtry.unitTime prim.C ℓ := by rw [Nat.mul_add]
+  rw [hR']
+  nlinarith [Nat.zero_le (Tm * Z * ℓ ^ 4), Nat.zero_le (Tm * ℓ ^ 4),
+    Nat.zero_le (Z * ℓ ^ 4), Nat.zero_le (Tm * Z * EqTtry.unitTime prim.C ℓ),
+    Nat.zero_le (Z * EqTtry.unitTime prim.C ℓ),
+    Nat.zero_le (Tm * EqTtry.unitTime prim.C ℓ)]
 
 theorem descK_le {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
     X.descK Tm ≤ (Tm + 1) * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
