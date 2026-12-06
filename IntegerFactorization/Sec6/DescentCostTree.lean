@@ -571,6 +571,8 @@ noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   X.eqTtryC prim q 2 >>=ᶜ fun ET =>
   boxSetupC prim v ET.1 >>=ᶜ fun bd => X.nodeTrialsC prim fac s fuel ι j q ET.1 bd H σ ET.2
 
+theorem max_pad_tree (x : ℕ) : max (4 + 45) (4 + (x + 30)) ≤ x + 50 := by omega
+
 /-- The trials of a node and its children. -/
 theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)
@@ -683,7 +685,7 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
       rcases s with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hsg
       cases hsg; exact res_split (hs.2 _ rfl))
     (fun acc hacc => ?_)).mono (Nat.add_le_add (hTAdef ▸ hTA) le_rfl) (Nat.add_le_add hTK le_rfl)
-    (by sorry) fun _ h => h
+    (max_pad_tree _) fun _ h => h
   obtain ⟨s', hs', hacc'⟩ := hacc
   have hacc'' : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc := by
     rcases s' with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hacc'
@@ -846,7 +848,8 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 35 + Tm * X.trialA (X.C.P.J + 1) +
         ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU prim Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
-      (X.pot q * X.nodeFr prim + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75)
+      (X.pot q * X.nodeFr prim + EqTtry.unitSpace prim.C (lg X.C.N) +
+        12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75)
       (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK) := by
   have h := hS.unit
   have hsp := h.space
@@ -904,7 +907,7 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q ≤ X.C.N by omega))
       have := bits_nat_le (hS.nat_lt_B hTtN)
       show Sized.bits (X.C.P.Efun q) + Sized.bits (X.C.P.Ttry q 2) ≤ 1 * V; omega) ?_
-    (by sorry) (by sorry) (by sorry)
+    (by omega) (by omega) (by omega)
   have hEk : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ lg X.C.N := lL _ (by simp; omega)
   have hk1 := kVal_le (E := ((X.C.P.Efun q : ℕ) : ℤ)) (by positivity) v.1
   have hk2 := kVal_le (E := ((X.C.P.Efun q : ℕ) : ℤ)) (by positivity) v.2
@@ -936,7 +939,7 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (v, (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2)) hbd hK1 hK2 hlen
     hσ
   simp only [← hLdef, ← hρ, ← hU, ← hK, ← hFr, ← hNB] at hr
-  exact hr.mono (by sorry) (by sorry) (by sorry) fun _ h => h
+  exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
 theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
@@ -1080,6 +1083,15 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
     rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hNC1]
   have hNKe : (nodeCnt L ρ - 1) * K + K = nodeCnt L ρ * K := by
     rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hNC1]
+  have hPr : (H.length + 1) * (H.length * 4) ≤ (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) :=
+    Nat.mul_le_mul (by omega) (Nat.mul_le_mul_right _ (by omega))
+  have hFrE : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + 12 * NB + 80 := by
+    rw [hFr, hNB, hLdef]; rfl
+  have hUe : U = 4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
+      (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
+      Tm * X.trialA (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N := by
+    rw [hU]; rfl
+  have hKe : K = Tm * (X.C.P.J + 3) := by rw [hK]; rfl
   generalize (H.length + 1) * (H.length * 4) = Pr at *
   generalize nodeCnt L ρ * U = NU at *
   generalize nodeCnt L ρ * K = NK at *
@@ -1087,7 +1099,7 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   generalize (nodeCnt L ρ - 1) * K = NK' at *
   generalize ρ * Fr = RF at *
   generalize (ρ + 1) * Fr = RF' at *
-  exact hr.mono (by sorry) (by sorry) (by sorry) fun _ h => h
+  exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
