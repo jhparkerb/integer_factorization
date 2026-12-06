@@ -181,20 +181,22 @@ Fixed so far:
   `Params.Efun` and `Params.Tfun` are derived from `P_log`, `L̂₁`, `Λ̂_{1/3}` by `eqEighth` and
   `ttryVal` (Params/Values.lean), and `Spec.E_win`, `Spec.Ttry_win` are theorems.
 
-Open: the charges `params`, `eqTtry`, `tuned`. Their values are now
+Open: the charges `params` and `tuned`. Their values are now
 computable functions on integers and rationals, and the scalar routines they are built from are
 computations from the §2.1 primitives (above). What remains for each charge is to compose those
 routines into the charged value, prove its cost, and remove the field. Per field:
 
-- `eqTtry` (`E_q`, `T_try`). The routines it needs are now in place: `sqrtDy` is the binary
-  search at `k = 2` (`FixedPoint.rootFloor_two`, `FixedPoint.sqrtDy_eq_rootFloor`), and the
-  scaled roundings `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0` are
-  `Primitives.expScaleCeilC`, `Primitives.expScaleFloorC`. `DescCtx.eqTtryC` no longer takes the
-  real `κ`: it takes the rational `2` or `11/4` and returns `Params.TtryQ`, so the step decides
-  no equation on a real (`Params.Ttry_two`, `Params.Ttry_root` identify the two values with
-  Definition 4.5's `T_try`). What is left is the operand-size chain — a bit bound `E` for every
-  operand of the computation, derived from `Params.Spec`, as `ParamB.BOK`/`ParamB.BE` do for
-  `B(N₂)` — and the rewiring of the five cost and space sites that read the charge.
+- `E_q`, `T_try`: resolved (the former `eqTtry` charge is gone). `DescCtx.eqTtryC` computes both
+  from the §2.1 primitives (`EqTtry.eqEighthC`, `EqTtry.ttryC`): `sqrtDy` is the binary search at
+  `k = 2` (`FixedPoint.rootFloor_two`, `FixedPoint.sqrtDy_eq_rootFloor`) and the scaled roundings
+  `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0` are `Primitives.expScaleCeilC`,
+  `Primitives.expScaleFloorC`. `DescCtx.eqTtryC` takes the rational `2` or `11/4` and returns
+  `Params.TtryQ` (`Params.Ttry_two`, `Params.Ttry_root` identify the two values with Definition
+  4.5's `T_try`). The operand-size chain is a bit bound `E` for every operand, derived from
+  `Params.Spec` via `EqTtry.Coarse`/`EqTtry.coarse_of_spec`; the step is charged `DescCtx.cst_eqTtryC`
+  (time, from `EqTtry.detB_eqTtryC`) and `DescCtx.finB_eqTtryC` (space); the five cost and
+  space sites are rewired and the field is removed, so `StatedStepCosts` now has the two fields
+  `params` and `tuned`.
 - `tuned`. Reads `Params.ygrid`, hence `expDy` at a negative argument (the reciprocal branch of
   `FixedPoint.expDy`), which `Primitives.expScaleFloorC` now covers; `Params.Y k` for `k ≥ 2`
   also needs `Q₀` (a `Nat.findGreatest`, the binary search `rootFloorC` at `k = 2r₀`), `J` (a

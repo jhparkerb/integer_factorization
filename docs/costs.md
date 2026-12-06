@@ -133,7 +133,7 @@ Above it the bounds are the paper's own.
 | LLL on the standard basis | `lllC` | p. 30: "apply deterministic (3/4)-LLL reduction (Section 2.1)" | §2.1 `lll` |
 | Coordinate draws `x ∼ Unif(ℤ^{d+1} ∩ B_R⁺)` | `drawVec` | p. 30 and p. 29: "each coordinate uniform draw at `⌈10(L̂₁+1)²⌉` attempts" | §2.1 `uniformCapped` |
 | `G_box` coordinate draws | `Sec6/GboxDraw.lean` `gboxProp` | p. 32 (Lemma 4.3): "sampled by rejection from `(ℤ ∩ [G, 2G])²`"; p. 45 cap | §2.1 `uniformCapped`; the bound `G + 1` by one `add` in `gboxDraw`, before the capped loop |
-| `E_q`, `T_try` window, `(y*, u₀)` | `eqTtryC` (`E_q` with `T_try`; `T_try`'s cost is paper silent, §C), `tunedC` | p. 12, Lemma 2.8: "all algorithmic quantities in Definition 2.7 (evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand, …) are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" | fields `eqTtry`, `tuned` (one each): `≤ C·(lg N)^C`; same |
+| `(y*, u₀)` | `tunedC` (`E_q` with its `T_try` window, once also a field here, is now computed from the §2.1 primitives and charged them — `eqTtryC`, `cst_eqTtryC` / `detB_eqTtryC`, §C) | p. 12, Lemma 2.8: "all algorithmic quantities in Definition 2.7 (evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand, …) are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" | field `tuned` (one): `≤ C·(lg N)^C` |
 | `e_{H₀}(p) = max{e : pᵉ ≤ H₀}` | `Sec6/DescentTreeComp.lean` `eH0C`, `eH0Pass` | p. 12, Lemma 2.8 (as the row above); p. 13, its proof: "Binary search and multiplication compute `Q₀` and `e_{H₀}(p)` in `(ln N)^{O(1)}` time and space" | the §2.1 primitives computing it: the overwrite loop `eH0Pass` over the bit length of the stored `H₀` (termination fuel), one `mul` `pᵉ · p` per pass while the product is `≤ H₀` (comparison and counter uncharged; `p ≤ 1` returns `H₀` by a comparison). Value `out_eH0C` (= `Params.eH0`, every coin sequence). Cost `cst_eH0C` (Sec6/DescentCostTrial.lean): `≤ lg N` units `V` of time, `2` of space, for `p ≤ N`, `H₀ ≤ N` (a unit `V ≥ C B²`, `≥ 7(B+1) + C B` covers one §2.1 step on operands `< 2^B`) |
 | Bernoulli(`p_acc`) coin | `drawB` | p. 39, Def. 4.5: "flip an exact Bernoulli(`p_acc`) coin"; p. 8 §2.1 | §2.1 `bernoulli` |
 | Lemma 5.2 | `Sec6/Finisher.lean` `sqrtChargeC` | p. 43, Lemma 5.2: "There is a deterministic algorithm running in `O(d³ B_bit²)` bit operations and `O(d² B_bit)` space" | the cost of the one run of the algorithm `prim.sqrtC` (`sqrtCost`; `sqrtChargeC_eq : sqrtChargeC prim … = prim.sqrtC …`): the §2.1 composition of §C, every step included (`Γ̃(X) mod f̃` among them, no longer a charge); its big-O class is `lemma_5_2_alg` (§D) |
@@ -195,9 +195,10 @@ they cost and no field of `StatedStepCosts` charges it. The paper's own position
 - **The paper states no cost** (the "Pages checked" column lists what was read): the primitives'
   cost is the only charge.
 
-One row is not a computation: `T_try(q)` (`eqTtryC`) is charged through the stated-cost field
-`eqTtry` (a `C·(lg N)^C` bound, as for `E_q`, §B's Lemma 2.8 row); it stays here because the paper
-states no cost for `T_try` itself (D(g)).
+`T_try(q)` is evaluated together with `E_q` by `eqTtryC` and charged the §2.1 primitives it runs
+(`cst_eqTtryC` / `detB_eqTtryC`), within the `C·(lg N)^C` bound of §B's Lemma 2.8 row; the paper
+states no separate cost for `T_try` itself (D(g)), which is why the window is folded into the `E_q`
+evaluation rather than carrying its own stated bound.
 
 | Step | File / def | Pages checked | Current charge |
 |---|---|---|---|
@@ -211,7 +212,7 @@ states no cost for `T_try` itself (D(g)).
 | `m_N`, `r_N` | LapSampler `mNC`, `rNC`, `modC`, `powC`, `hornC`, `f0C` | 28 | `xgcd`, `mul`, `add`, `divmod` |
 | `g_i = G + u_i`; test `gcd(g₀,g₁) = gcd(g₀g₁,3N) = 1` | GboxDraw `gboxPair`, `gboxCheck` | 32, 45 | `add`; `xgcd`, `mul` |
 | All `𝔽_ℓ[X]` arithmetic (reduction, sum, difference, product, division, gcd, power, derivative, `∏(X − s)`) | FlPolyComp | 41–42 | `add`, `mul`, `divmod`, `xgcd` on coefficients |
-| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | not a computation: the field `eqTtry`, `C·(lg N)^C` (Lemma 2.8's cost, as for `E_q`; the paper states no cost for `T_try` itself). The charged value is `Params.TtryQ q κ` at the rational `κ ∈ {2, 11/4}` the algorithm passes, which is `Params.Ttry q κ` of Definition 4.5 (`Params.Ttry_two`, `Params.Ttry_root`) |
+| `T_try(q)` (evaluated with `E_q`) | DescentTreeComp `eqTtryC` | 38 | computed from the §2.1 primitives together with `E_q` and charged them (`cst_eqTtryC`, from `detB_eqTtryC`: time `eqTtryTimeCoeff · C·E²`, within `C·(lg N)^C`); the paper states no cost for `T_try` itself, so it rides the `E_q` evaluation (Lemma 2.8). The charged value is `Params.TtryQ q κ` at the rational `κ ∈ {2, 11/4}` the algorithm passes, which is `Params.Ttry q κ` of Definition 4.5 (`Params.Ttry_two`, `Params.Ttry_root`) |
 | `K_i = ⌊2E_q/‖v_i‖⌋` | Lemma362 `kC` | 25 | `mul`, `add`, `divmod`, square-root search |
 | "Order the input basis so `‖w₁‖₂ ≤ ‖w₂‖₂`" (proof of Prop. 2.3(1)) | `Sec6/LagrangeGaussComp.lean` `nsqC`, `lgC` | 50 | `‖w₁‖₂²`, `‖w₂‖₂²` by two `mul` and one `add` each; the comparison and the swap uncharged |
 | `⌊½√N⌋` | DescentTreeComp `sqrtHalfC`, PrimSteps `fsqrtC` | 38 | `mul`, `add`, `divmod`, `subC` |

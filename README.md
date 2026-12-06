@@ -45,12 +45,14 @@ irreducibility test of `irredF3`. The same file applies `Theorem_1_1` to `primit
 `StatedStepCosts.exact`, so the hypotheses `Primitives` and `StatedStepCosts` are satisfiable and
 `ClassicalInputs` is the one hypothesis left. `StatedStepCosts`
 (`IntegerFactorization/StatedStepCosts.lean`) holds the costs of the steps whose cost the paper
-states without deriving it from primitives: the three quantities of Lemma 2.8 that are left
-(the parameters of Definition 2.7 with `ParamsValid(N)`; `E_q` with the window `T_try`;
+states without deriving it from primitives: the two quantities of Lemma 2.8 that are left
+(the parameters of Definition 2.7 with `ParamsValid(N)`;
 `(y*(X*, Y_k), u₀(X*, Y_k))`; `docs/costs.md` §B), each a time and a space within the paper's
 stated bound; the theorem holds for every such choice. A step whose cost the paper states but which
 `Factor` performs by §2.1 primitives is charged those primitives, and its stated bound is a theorem:
-the enumeration of the primes `p ≤ B` and of the factor bases of Step 2 (`PhaseC.enumC`), in time
+`E_q` with its window `T_try` (`DescCtx.cst_eqTtryC`, derived from the §2.1 arithmetic by
+`EqTtry.detB_eqTtryC`, Lemma 2.8), and the enumeration of the primes `p ≤ B` and of the factor
+bases of Step 2 (`PhaseC.enumC`), in time
 `≤ 136 C d B² (lg N)²` and space `≤ 100 (C + 1) d B lg N` (`PhaseC.detB_enumC`). It is inhabited for
 every constant: `StatedStepCosts.exact` charges each step exactly its bound. There is no `sorry` in
 the repository, and `Theorem_1_1` depends only on the axioms `propext`, `Classical.choice` and
