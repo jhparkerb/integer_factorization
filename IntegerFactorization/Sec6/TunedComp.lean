@@ -138,6 +138,24 @@ theorem lnhC_eq (x : ℚ) (hx : 1 ≤ x) :
     ((FixedPoint.lnDyNum P.Plog x.num.toNat x.den : ℤ) : ℚ) / 2 ^ P.Plog = P.lnh x := by
   rw [Params.lnh, FixedPoint.lnDy_eq_num hx]
 
+/-- **`lnhC`**: value `lnDyNum P_log x.num x.den`, same cost as `detB_lnDyC`, under the operand
+bound `LnFixBound` and the rounding-headroom `hRh` for `x.num / x.den` (discharged by `Coarse`). -/
+theorem detB_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
+    (huL : x.num.toNat < 2 ^ L) (hvL : x.den < 2 ^ L) (hLE : L + 2 ≤ E)
+    (hlf : LnFixBound (lnPrec P.Plog x.num.toNat x.den) x.num.toNat x.den E)
+    (hRh : (((lnFix (lnPrec P.Plog x.num.toNat x.den) x.num.toNat x.den : ℕ) : ℤ) +
+      2 ^ (lnPrec P.Plog x.num.toNat x.den - P.Plog - 1)).natAbs < 2 ^ E) :
+    DetB (Tuned.lnhC prim P x L) (FixedPoint.lnDyNum P.Plog x.num.toNat x.den)
+      ((3 * L + 16 * lnPrec P.Plog x.num.toNat x.den + 16) * (prim.C * E ^ 2))
+      (23 * (E + 1) + prim.C * E) := by
+  have hdn : ((x.den : ℕ) : ℤ) ≠ 0 := by exact_mod_cast x.den_nz
+  have hcnum : x.num = ((x.num.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hx).symm
+  have hmain := prim.detB_lnDyC (P := P.Plog) (U := x.num.toNat) (V := x.den) hdn
+    (L := L) (E := E) (Nat.one_le_iff_ne_zero.2 x.den_nz) huL hvL hLE hlf hRh
+  unfold lnhC
+  rw [hcnum]
+  exact hmain
+
 end Tuned
 
 end IntegerFactorization
