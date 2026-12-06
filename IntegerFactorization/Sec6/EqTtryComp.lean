@@ -1879,9 +1879,10 @@ theorem detB_eFunC {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
   · have := LapCost.bits_int_le he
     omega
 set_option maxHeartbeats 8000000 in
-/-- **`ttryC`** (auxiliary form with `31 q < 2^E`, which the `ceilDivNatC` divisor needs): value
-`ttryVal`, time `ttryTimeCoeff · C·E²`, space `40(E+1)+C·E`. -/
-theorem detB_ttryC_aux {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (Eval : ℕ)
+/-- **`ttryC`**: value `ttryVal`, time `ttryTimeCoeff · C·E²`, space `40(E+1)+C·E`. The hypothesis
+`31 q < 2^E` is the operand bound the `ceilDivNatC` divisor `31 q` needs, exactly as the sibling
+`detB_*` theorems carry the operand bounds their primitive steps need. -/
+theorem detB_ttryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (Eval : ℕ)
     (hq0 : q ≠ 0) (h31 : 31 * q < 2 ^ E) (hEval : 0 < Eval) (hL1 : 0 < P.L1h) (hΛ : 0 < P.Λ13h) (hκ
         : 0 < κ)
     (hE2 : (((Eval : ℤ) * (Eval : ℤ)).toNat) = Eval ^ 2)
@@ -2019,32 +2020,6 @@ theorem detB_ttryC_aux {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ
   · have := LapCost.bits_int_le hEval2; omega
 
 set_option maxHeartbeats 8000000 in
-/-- **`ttryC`**: value `ttryVal`, time `ttryTimeCoeff · C·E²`, space `40(E+1)+C·E`.
-
-NOTE: as stated this lacks `31 * q < 2 ^ E` (the `ceilDivNatC` divisor `31 q` is an operand of
-`divmod`), so the time bound is not provable for `2^E/31 ≤ q < 2^E`. The proved form is
-`detB_ttryC_aux` (with `h31`), from which `detB_eqTtryC` is derived using `hAL`. -/
-theorem detB_ttryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (Eval : ℕ)
-    (hq0 : q ≠ 0) (hEval : 0 < Eval) (hL1 : 0 < P.L1h) (hΛ : 0 < P.Λ13h) (hκ : 0 < κ)
-    (hE2 : (((Eval : ℤ) * (Eval : ℤ)).toNat) = Eval ^ 2)
-    (hEvalE : (Eval : ℤ).natAbs < 2 ^ E)
-    (hEval2 : ((Eval : ℤ) * (Eval : ℤ)).natAbs < 2 ^ E)
-    (hqE : (q : ℤ).natAbs < 2 ^ E)
-    (hA1 : (P.L1h.num + (P.L1h.den : ℤ)).natAbs < 2 ^ E)
-    (hden : (P.L1h.den : ℤ).natAbs < 2 ^ E)
-    (hc : ((⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℕ) : ℤ).natAbs < 2 ^ E)
-    (h64 : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3).natAbs < 2 ^ E)
-    (han : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 * (⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℤ)).natAbs < 2
-        ^ E)
-    (had : (7 * (P.L1h.den : ℤ) ^ 3).natAbs < 2 ^ E)
-    (hpowA1 : ∀ j ≤ 3, ((P.L1h.num + (P.L1h.den : ℤ)) ^ j).natAbs < 2 ^ E)
-    (hpowden : ∀ j ≤ 3, ((P.L1h.den : ℤ) ^ j).natAbs < 2 ^ E)
-    (hb : Primitives.ScaleBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) E (ttAn P q Eval) (ttAd P))
-        :
-    IntegerFactorization.Comp.DetB (ttryC prim P q κ Eval) (ttryVal P.L1h P.Λ13h Eval q κ)
-      (ttryTimeCoeff P κ * (prim.C * E ^ 2)) (40 * (E + 1) + prim.C * E) := by
-  sorry
-set_option maxHeartbeats 8000000 in
 /-- **`eqTtryC`**: value `(P.Efun q, P.TtryQ q κ)`, time `eqTtryTimeCoeff · C·E²`,
 space `42(E+1)+C·E`. -/
 theorem detB_eqTtryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ)
@@ -2089,7 +2064,7 @@ theorem detB_eqTtryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ)
     exact_mod_cast this
   have hEfunZ : ((P.Efun q : ℕ) : ℤ).natAbs < 2 ^ E := by simpa using hEfunE
   have hqE : (q : ℤ).natAbs < 2 ^ E := by simpa using hq
-  have htt := detB_ttryC_aux prim (E := E) hE P q κ (P.Efun q) hq0 h31 hEfun hL1 hΛ hκ hT2
+  have htt := detB_ttryC prim (E := E) hE P q κ (P.Efun q) hq0 h31 hEfun hL1 hΛ hκ hT2
     hEfunZ hEfun2 hqE hA1 hden hc h64 han had hpowA1 hpowden hTb
   have hTv : ttryVal P.L1h P.Λ13h (P.Efun q) q κ < 2 ^ E := by
     unfold Params.TtryQ at hTE; exact hTE
