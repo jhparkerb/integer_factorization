@@ -249,7 +249,11 @@ theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec)
   refine (Comp.toReal_det_le (X.out_bucketC_bucket hP hL hj hjb) _ _).trans ?_
   refine (Comp.toReal_det_le (c := X.eqTtryC prim v.q 2)
     (v := (X.C.P.Efun v.q, X.C.P.Ttry v.q 2))
-    (fun ω => by rw [X.out_eqTtryC prim v.q 2, Params.Ttry_two]) _ _).trans ?_
+    (fun ω => by
+      rw [X.out_eqTtryC prim v.q 2 hP hL
+        (le_trans (le_trans hjb.2 (Params.Y_le_Q0 hP hL j₀)) X.C.P.Q0_le_N)
+        (by have := hjb.1; omega)
+        (Params.Efun_pos (by have := hjb.1; omega)) (by norm_num), Params.Ttry_two]) _ _).trans ?_
   exact Comp.toReal_det_le (X.out_boxSetupC_lg prim v.q v.rq) _ _
 
 open Classical in
@@ -494,7 +498,8 @@ open Classical in
 /-- **The deterministic prefix of the capped `DescentTree(q₀)`** (Definition 4.5(1), PDF p. 38):
 `⌊½√N⌋`, `r^{rat} = g₀g₁⁻¹ mod q₀`, the non-skewness test ("if `(q₀, r^{rat})` is skewed, output
 `FAIL`"), `E_{q₀}`, `T_try,0`, the sampler's set-up. -/
-theorem descentTreeC_stage [StatedStepCosts prim.C] {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁) :
+theorem descentTreeC_stage [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁) (hqQ : q₀ ≤ X.C.P.Q0) :
     ((X.descentTreeC prim fac q₀).outProb (· = .fail)).toReal ≤
       (if X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) then 0 else 1) +
         ((Comp.bindDC (X.rootOutC prim fac q₀)
@@ -516,7 +521,9 @@ theorem descentTreeC_stage [StatedStepCosts prim.C] {q₀ : ℕ} (hq : q₀.Prim
   · rw [decide_eq_true hns, if_pos rfl, if_pos hns, zero_add]
     refine (Comp.toReal_det_le (c := X.eqTtryC prim q₀ 2.75)
       (v := (X.C.P.Efun q₀, X.C.P.Ttry q₀ 2.75))
-      (fun ω => by rw [X.out_eqTtryC prim q₀ 2.75, Params.Ttry_root]) _ _).trans ?_
+      (fun ω => by
+        rw [X.out_eqTtryC prim q₀ 2.75 hP hL (le_trans hqQ X.C.P.Q0_le_N) hq.pos.ne'
+          (Params.Efun_pos hq.one_le) (by norm_num), Params.Ttry_root]) _ _).trans ?_
     exact Comp.toReal_det_le (X.out_boxSetupC_lg prim q₀ _) _ _
   · rw [decide_eq_false hns, if_neg Bool.false_ne_true, pf_pure_fail, if_neg hns]
     linarith
@@ -607,7 +614,7 @@ theorem descentTreeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : Large
       linarith
     linarith
   push Not at hns
-  refine (X.descentTreeC_stage hq hg).trans ?_
+  refine (X.descentTreeC_stage hP hL hq hg hqQ).trans ?_
   rw [if_pos hns, zero_add]
   -- budget for the children
   set Ψ : TNode → ℝ := fun k => ∑ r ∈ Finset.range R, X.badSumC prim fac r k with hΨ

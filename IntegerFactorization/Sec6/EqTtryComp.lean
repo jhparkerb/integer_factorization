@@ -2093,6 +2093,29 @@ noncomputable def unitSpace (C ℓ : ℕ) : ℕ :=
 
 end EqTtry
 
+theorem Params.Efun_pos {P : Params} {q : ℕ} (hq : 1 ≤ q) : 0 < P.Efun q := by
+  have hs : (0 : ℚ) < sqrtDy (P.Plog + 4) q := by
+    unfold sqrtDy
+    have : 0 < Nat.sqrt (q * 4 ^ (P.Plog + 4)) :=
+      Nat.sqrt_pos.2 (Nat.mul_pos hq ((by positivity)))
+    positivity
+  have he : (0 : ℚ) < FixedPoint.expDy (P.Plog + 2) (2 * P.Λ13h) := by
+    unfold FixedPoint.expDy
+    split
+    · have : 0 < FixedPoint.expSum (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))
+          |2 * P.Λ13h|.num.toNat |2 * P.Λ13h|.den
+          (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) :=
+        lt_of_lt_of_le (Nat.two_pow_pos _) (FixedPoint.two_pow_le_expSum (by omega))
+      positivity
+    · have : 0 < FixedPoint.expSum (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))
+          |2 * P.Λ13h|.num.toNat |2 * P.Λ13h|.den
+          (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) :=
+        lt_of_lt_of_le (Nat.two_pow_pos _) (FixedPoint.two_pow_le_expSum (by omega))
+      positivity
+  have : 0 < eqEighth P.Plog P.Λ13h q := Nat.ceil_pos.2 (mul_pos (div_pos hs (by norm_num)) he)
+  unfold Params.Efun
+  omega
+
 namespace DescCtx
 
 variable (X : DescCtx) (prim : Primitives)
@@ -2106,9 +2129,21 @@ theorem ok_eqTtryC (q : ℕ) (κ : ℚ) : (X.eqTtryC prim q κ).Ok := by
   unfold eqTtryC
   exact EqTtry.ok_eqTtryC prim X.C.P q κ
 
-theorem out_eqTtryC (q : ℕ) (κ : ℚ) (ω : ℕ → Bool) :
+theorem out_eqTtryC (q : ℕ) (κ : ℚ) (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hqN : q ≤ X.C.N) (hq : q ≠ 0) (hE : 0 < X.C.P.Efun q) (hκ : 0 < κ) (ω : ℕ → Bool) :
     (X.eqTtryC prim q κ).out ω = some (X.C.P.Efun q, X.C.P.TtryQ q κ) := by
-  sorry
+  unfold eqTtryC
+  have hN : 1 ≤ X.C.P.N := by have := hP.four_le_N; omega
+  have hL1 : 0 < X.C.P.L1h := by
+    have h := (abs_le.1 hP.L1h_err).1
+    have h2 : (2⁻¹ : ℝ) ^ 25 ≤ 1 := by norm_num
+    have : (0:ℝ) < (X.C.P.L1h:ℝ) := by nlinarith [hL.logN]
+    exact_mod_cast this
+  have hΛ : 0 < X.C.P.Λ13h := by
+    have h := (abs_le.1 hP.Λ13h_err).1
+    have : (0:ℝ) < (X.C.P.Λ13h:ℝ) := by nlinarith [hL.lam]
+    exact_mod_cast this
+  exact EqTtry.out_eqTtryC prim X.C.P q κ hN hqN hΛ hP.dyadic.2.2.1 hq hE hL1 hκ ω
 
 end DescCtx
 
