@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.ParamBComp
+public import IntegerFactorization.Sec6.EqTtryComp
 import IntegerFactorization.AuditAttr
 
 @[expose] public section
@@ -155,6 +156,40 @@ theorem detB_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
   unfold lnhC
   rw [hcnum]
   exact hmain
+
+/-! ### `Q₀ = max{q : 4 q^{2 r₀} ≤ N}` by the integer root `rootFloorC (2 r₀) ⌊N/4⌋` -/
+
+/-- `Q₀` is the integer `2r₀`-th root of `⌊N/4⌋` (`4 q^{2r₀} ≤ N ⟺ q^{2r₀} ≤ ⌊N/4⌋`). -/
+theorem Q0_eq_rootFloor (hr : 1 ≤ P.r0) (hN : 4 ≤ P.N) :
+    P.Q0 = rootFloor (2 * P.r0) (P.N / 4) := by
+  refine rootFloor_eq_of_spec (by omega) ?_ ?_
+  · rw [Nat.le_div_iff_mul_le (by norm_num)]
+    have := P.Q0_spec hN; omega
+  · rw [Nat.div_lt_iff_lt_mul (by norm_num)]
+    have := P.Q0_succ hr; omega
+
+/-- `Q₀` from the §2.1 primitives: `⌊N/4⌋` by one `divmod`, then the binary-search root
+`rootFloorC (2 r₀)`. -/
+noncomputable def Q0C (L : ℕ) : Comp ℤ :=
+  (prim.divmod (P.N : ℤ) 4 (by norm_num)).run >>=ᶜ fun qr =>
+  prim.rootFloorC (2 * P.r0) qr.1 L
+
+theorem ok_Q0C (L : ℕ) : (Tuned.Q0C prim P L).Ok := by
+  unfold Q0C
+  exact Comp.ok_bind (DetCost.ok_run _) fun _ => prim.ok_rootFloorC _ _ _
+
+/-- The quotient `(N : ℤ)/4` has `toNat = N/4`. -/
+theorem N_ediv_four_toNat : ((P.N : ℤ) / 4).toNat = P.N / 4 := by
+  have h : ((P.N : ℤ) / 4) = ((P.N / 4 : ℕ) : ℤ) := by rw [Int.natCast_ediv]; norm_num
+  rw [h, Int.toNat_natCast]
+
+theorem out_Q0C (L : ℕ) (hr : 1 ≤ P.r0) (hN : 4 ≤ P.N)
+    (hAL : (P.N : ℤ) / 4 < 2 ^ (L * (2 * P.r0))) (ω : ℕ → Bool) :
+    (Tuned.Q0C prim P L).out ω = some ((P.Q0 : ℕ) : ℤ) := by
+  unfold Q0C
+  rw [Comp.out_bind, DetCost.out_run, Option.bind_some,
+    EqTtry.FixedPoint.out_rootFloorC prim (by omega) (by positivity) hAL]
+  rw [N_ediv_four_toNat, ← Q0_eq_rootFloor P hr hN]
 
 end Tuned
 
