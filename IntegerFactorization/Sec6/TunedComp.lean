@@ -30,10 +30,96 @@ removal of the field remain to be done (`docs/plans/tuned-params-v2.md`).
 namespace IntegerFactorization
 
 open scoped _root_.IntegerFactorization.Comp
+open _root_.IntegerFactorization.Comp
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+/-- `⌊a/b⌋` for integers with `b > 0`, by one `divmod` (the quotient `a / b` is `Int.ediv`, which
+is the floor when `b > 0`). -/
+noncomputable def floorDivIntC (a b : ℤ) (hb : b ≠ 0) : Comp ℤ :=
+  (prim.divmod a b hb).run >>=ᶜ fun qr => Comp.pure qr.1
+
+/-- `⌈a/b⌉` for integers with `b > 0`, by one `divmod` and a conditional `add` (mirrors
+`ceilDivNatC`). -/
+noncomputable def ceilDivIntC (a b : ℤ) (hb : b ≠ 0) : Comp ℤ :=
+  (prim.divmod a b hb).run >>=ᶜ fun qr =>
+    if qr.2 = 0 then Comp.pure qr.1
+    else (prim.add qr.1 1).run >>=ᶜ fun c => Comp.pure c
+
+end Primitives
 
 namespace Tuned
 
+open Primitives FixedPoint
+
 variable (prim : Primitives) (P : Params)
+
+/-! ### Signed division wrappers -/
+
+theorem out_floorDivIntC (a b : ℤ) (hb : b ≠ 0) (ω : ℕ → Bool) :
+    (prim.floorDivIntC a b hb).out ω = some (a / b) := by
+  unfold Primitives.floorDivIntC
+  rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
+  rfl
+
+theorem ok_floorDivIntC (a b : ℤ) (hb : b ≠ 0) : (prim.floorDivIntC a b hb).Ok := by
+  unfold Primitives.floorDivIntC
+  exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- Integer `ediv` is the rational floor of the quotient when `b > 0`. -/
+theorem ediv_eq_rat_floor (m b : ℤ) (hb : 0 < b) : m / b = ⌊(m : ℚ) / (b : ℚ)⌋ := by
+  obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = (n : ℤ) := ⟨b.toNat, by rw [Int.toNat_of_nonneg hb.le]⟩
+  rw [show ((n : ℤ) : ℚ) = ((n : ℕ) : ℚ) by push_cast; ring, Rat.floor_intCast_div_natCast]
+
+/-- `⌊a/b⌋` as a rational floor when `b > 0`. -/
+theorem out_floorDivIntC_eq (a b : ℤ) (hb : 0 < b) (ω : ℕ → Bool) :
+    (prim.floorDivIntC a b hb.ne').out ω = some (⌊(a : ℚ) / (b : ℚ)⌋) := by
+  rw [out_floorDivIntC, ediv_eq_rat_floor a b hb]
+
+theorem out_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) (ω : ℕ → Bool) :
+    (prim.ceilDivIntC a b hb).out ω = some (a / b + (if a % b = 0 then 0 else 1)) := by
+  unfold Primitives.ceilDivIntC
+  rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
+  by_cases hz : (a / b, a % b).2 = 0
+  · rw [if_pos hz]
+    have hr : a % b = 0 := hz
+    simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, hr, if_pos]
+    ring
+  · rw [if_neg hz]
+    have hr : a % b ≠ 0 := hz
+    rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
+    simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, if_neg hr]
+
+theorem ok_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) : (prim.ceilDivIntC a b hb).Ok := by
+  unfold Primitives.ceilDivIntC
+  refine Comp.ok_bind (DetCost.ok_run _) fun qr => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- The integer `a / b + (if a % b = 0 then 0 else 1)` is `⌈a/b⌉` when `b > 0`. -/
+theorem ceilDivInt_val (a b : ℤ) (hb : 0 < b) :
+    a / b + (if a % b = 0 then 0 else 1) = ⌈(a : ℚ) / (b : ℚ)⌉ := by
+  have hceil : ⌈(a : ℚ) / (b : ℚ)⌉ = -((-a) / b) := by
+    rw [ediv_eq_rat_floor (-a) b hb, Int.cast_neg, neg_div, Int.floor_neg, neg_neg]
+  rw [hceil]
+  have h1 := Int.mul_ediv_add_emod a b
+  by_cases hr : a % b = 0
+  · rw [if_pos hr]; rw [hr] at h1
+    have key : (-a) / b = -(a / b) := by
+      have heq : (-a) = 0 + b * (-(a / b)) := by linear_combination h1
+      rw [heq, Int.add_mul_ediv_left _ _ hb.ne', Int.zero_ediv, zero_add]
+    rw [key]; ring
+  · rw [if_neg hr]
+    have hrpos : 0 < a % b := lt_of_le_of_ne (Int.emod_nonneg a hb.ne') (Ne.symm hr)
+    have hml := Int.emod_lt_of_pos a hb
+    have key : (-a) / b = -(a / b) - 1 := by
+      have heq : (-a) = (b - a % b) + b * (-(a / b) - 1) := by linear_combination h1
+      rw [heq, Int.add_mul_ediv_left _ _ hb.ne',
+        Int.ediv_eq_zero_of_lt (by linarith) (by linarith), zero_add]
+    rw [key]; ring
 
 /-! ### `ln̂ x` (the keystone): `P.lnh x = lnDyNum P_log x.num x.den / 2^{P_log}` -/
 
@@ -45,6 +131,12 @@ noncomputable def lnhC (x : ℚ) (L : ℕ) : Comp ℤ :=
 
 theorem ok_lnhC (x : ℚ) (L : ℕ) : (Tuned.lnhC prim P x L).Ok := by
   unfold lnhC; exact prim.ok_lnDyC _ _ _ _ _
+
+/-- The value bridge: for `x ≥ 1`, `P.lnh x = lnDyNum P_log x.num x.den / 2^{P_log}` (`lnhC`'s
+numerator, scaled). -/
+theorem lnhC_eq (x : ℚ) (hx : 1 ≤ x) :
+    ((FixedPoint.lnDyNum P.Plog x.num.toNat x.den : ℤ) : ℚ) / 2 ^ P.Plog = P.lnh x := by
+  rw [Params.lnh, FixedPoint.lnDy_eq_num hx]
 
 end Tuned
 
