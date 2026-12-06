@@ -286,8 +286,54 @@ theorem descK_le {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
 
 theorem descN_le (prim : Primitives) {X : DescCtx} (hX : X.Num) :
     X.descN prim ≤ (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
-      (184 * lg X.C.N) + EqTtry.unitSpace prim.C (lg X.C.N) := by
-  sorry
+      (184 * lg X.C.N + EqTtry.unitSpace prim.C (lg X.C.N)) := by
+  have hℓ : 1 ≤ lg X.C.N := Nat.le_max_left _ _
+  have hJ := hX.J_le
+  have hL := five_le_log hX
+  have hJ4 := hX.four_le_J
+  unfold descN nodeFr
+  set ℓ := lg X.C.N
+  set L := Nat.log 2 X.C.N with hLd
+  set NC := nodeCnt L ((X.C.P.J - 2) / 2) with hNC
+  have hc : nodeCnt L (X.C.P.J / 2) = 1 + L * NC := by
+    rw [show X.C.P.J / 2 = (X.C.P.J - 2) / 2 + 1 by omega]; rfl
+  rw [hc]
+  have hNC1 := one_le_nodeCnt L ((X.C.P.J - 2) / 2)
+  have hNCZ : NC ≤ L * NC := Nat.le_mul_of_pos_left _ (by omega)
+  set Z := L * NC with hZ
+  have h1 : ((X.C.P.J - 2) / 2 + 1) * (12 * (1 + Z) + 80) ≤ ℓ * (12 * (1 + Z) + 80) :=
+    Nat.mul_le_mul_right _ (by omega)
+  have hm : (X.C.P.J - 2) / 2 + 1 ≤ Z + 1 := by
+    have hsize : X.C.N.size = L + 1 := by
+      rw [show L = Nat.log 2 X.C.N by rw [hLd]]
+      apply le_antisymm
+      · rw [Nat.size_le]
+        exact Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) X.C.N
+      · rw [Nat.succ_le_iff]
+        exact Nat.lt_size.mpr (Nat.pow_log_le_self 2 (by
+          intro h
+          rw [hLd] at hL
+          rw [h] at hL
+          norm_num at hL))
+    have hJℓ : X.C.P.J + 2 ≤ X.C.N.size := by
+      rw [show ℓ = lg X.C.N by rfl] at hJ
+      unfold lg at hJ
+      omega
+    have hJ' : X.C.P.J ≤ L := by
+      rw [hsize] at hJℓ
+      omega
+    have hLZ : L ≤ Z + 1 := by
+      have : L ≤ L * NC := Nat.le_mul_of_pos_right L (by omega : 0 < NC)
+      omega
+    have hJ2 : (X.C.P.J - 2) / 2 + 1 ≤ X.C.P.J := by omega
+    omega
+  have hU : ((X.C.P.J - 2) / 2 + 1) * EqTtry.unitSpace prim.C ℓ ≤
+      (Z + 1) * EqTtry.unitSpace prim.C ℓ := Nat.mul_le_mul_right _ hm
+  have hR : (Z + 1) * (184 * ℓ + EqTtry.unitSpace prim.C ℓ) =
+      (Z + 1) * (184 * ℓ) + (Z + 1) * EqTtry.unitSpace prim.C ℓ := by rw [Nat.mul_add]
+  rw [hR]
+  nlinarith [Nat.zero_le (Z * ℓ), Nat.zero_le (ℓ * EqTtry.unitSpace prim.C ℓ),
+    Nat.zero_le (Z * EqTtry.unitSpace prim.C ℓ)]
 
 /-- **The numbers**, for large `N`. -/
 theorem desc_numeric (prim : Primitives) (C : ℕ) : ∃ N₁ : ℕ,
