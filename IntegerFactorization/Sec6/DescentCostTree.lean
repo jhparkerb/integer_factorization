@@ -1,7 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.DescentCostTrial
-public import IntegerFactorization.Sec6.EqTtryComp
+public import IntegerFactorization.Sec6.EqTtryCoarse
 
 @[expose] public section
 
@@ -729,12 +729,102 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
     exact ⟨by simp; omega, fun x hx => by
       simp only [List.mem_singleton] at hx; subst hx; exact nodeOK_of_acc hX hq hqQ hacc'' hσ⟩
 
+/-- The coarse parameter facts of `EqTtry.detB_eqTtryC_coarse`, from the numeric facts. -/
+theorem Num.coarse (hX : X.Num) : EqTtry.Coarse X.C.P (lg X.C.N) where
+  hℓ := one_le_lg _
+  hN := (LapCost.lt_two_pow_lg X.C.N).le
+  hPlog := hX.Plog_le_lg
+  hΛ := hX.Λ13h_le_lg
+  hL1 := hX.L1h_le_lg
+  hΛ0 := hX.Λ13h_pos.le
+  hL10 := hX.L1h_pos.le
+  hdy := hX.Λ13h_dyadic
+  hdyL1 := hX.L1h_dyadic
+
 /-- The `E_q` and `T_try(q, κ)` step (Lemma 2.8): in time `EqTtry.unitTime C (lg N)` units
-of `V`, in space `EqTtry.unitSpace C (lg N)` units of `V`, returning the pair. -/
-theorem cst_eqTtryC (q : ℕ) (κ : ℚ) :
+of `V`, in space `EqTtry.unitSpace C (lg N)` units of `V`, returning the pair. `κ ∈ {2, 11/4}`
+and `q ≤ N`; `E_q` and `T_try(q, κ)` are at most `N` (the operand bounds of `detB_eqTtryC`). -/
+theorem cst_eqTtryC (hS : X.Sz prim B V) (hX : X.Num) (q : ℕ) (κ : ℚ) (hq : q ≠ 0)
+    (hqN : q ≤ X.C.N) (hκ : κ = 2 ∨ κ = 11 / 4) (hEN : X.C.P.Efun q ≤ X.C.N)
+    (hTN : X.C.P.Ttry q (κ : ℝ) ≤ X.C.N) :
     (X.eqTtryC prim q κ).Cst V S₂ T (EqTtry.unitTime prim.C (lg X.C.N)) 0
       (EqTtry.unitSpace prim.C (lg X.C.N)) (· = (X.C.P.Efun q, X.C.P.Ttry q (κ : ℝ))) := by
-  sorry
+  have hC := prim.one_le_C
+  have hTQ : X.C.P.Ttry q (κ : ℝ) = X.C.P.TtryQ q κ := X.C.P.Ttry_eq_TtryQ q hκ
+  have hQ4 := hX.Q0_le
+  have hdet := EqTtry.detB_eqTtryC_coarse prim hC X.C.P q κ hX.coarse
+    (show 1 ≤ X.C.N by omega) hqN hq
+    hX.Λ13h_pos hX.L1h_pos (Params.Efun_pos (Nat.pos_of_ne_zero hq)) hκ hEN (hTQ ▸ hTN)
+  have hκ0 : 0 ≤ κ := by rcases hκ with rfl | rfl <;> norm_num
+  have hκle : (κ : ℝ) ≤ 4 := by rcases hκ with rfl | rfl <;> norm_num
+  have hcoef := EqTtry.eqTtryTimeCoeff_le hX.coarse le_rfl hκle hκ0
+  have hU := hS.unit
+  have hbig := hS.big
+  set ℓ := lg X.C.N with hℓ
+  have hℓ1 : 1 ≤ ℓ := one_le_lg _
+  set b := EqTtry.operandB prim.C ℓ with hb
+  have hb1 : 1 ≤ b := by
+    rw [hb]; unfold EqTtry.operandB
+    have : 1 ≤ 16 * ℓ ^ 2 := by nlinarith
+    nlinarith
+  have hbB : b ≤ B := hbig
+  have hB1 := hU.one_le
+  have hCD : prim.C * (b + 1) ^ 2 ≤ 4 * V := by
+    have h2 : b + 1 ≤ 2 * B := by omega
+    calc prim.C * (b + 1) ^ 2 ≤ prim.C * (2 * B) ^ 2 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h2 2)
+      _ = 4 * (prim.C * B ^ 2) := by ring
+      _ ≤ 4 * V := Nat.mul_le_mul_left _ hU.time
+  have hCV : prim.C ≤ V := by
+    have : prim.C ≤ prim.C * B ^ 2 := Nat.le_mul_of_pos_right _ (pow_pos hB1 2)
+    exact this.trans hU.time
+  have hV1 : 1 ≤ V := hC.trans hCV
+  have hEo : EqTtry.operandE b = 2 ^ 30 * (b + 1) ^ 2 := rfl
+  have hEo1 : 1 ≤ EqTtry.operandE b := by
+    rw [hEo]; exact Nat.one_le_iff_ne_zero.2 (by positivity)
+  have ht : EqTtry.eqTtryTimeCoeff X.C.P κ * (prim.C * (EqTtry.operandE b) ^ 2) ≤
+      EqTtry.unitTime prim.C ℓ * V := by
+    set D := (b + 1) ^ 2 with hD
+    have h1 : EqTtry.eqTtryTimeCoeff X.C.P κ * (prim.C * (EqTtry.operandE b) ^ 2) ≤
+        (515 * (ℓ + 1)) * (prim.C * (2 ^ 30 * D) ^ 2) := by
+      rw [hEo]; exact Nat.mul_le_mul hcoef le_rfl
+    have h2 : (515 * (ℓ + 1)) * (prim.C * (2 ^ 30 * D) ^ 2) =
+        515 * 2 ^ 60 * ((ℓ + 1) * D * (prim.C * D)) := by ring
+    have h3 : (ℓ + 1) * D * (prim.C * D) ≤ (ℓ + 1) * D * (4 * V) := Nat.mul_le_mul_left _ hCD
+    have h4 : EqTtry.unitTime prim.C ℓ * V = 800 * 2 ^ 64 * ((ℓ + 1) * D * V) := by
+      unfold EqTtry.unitTime; rw [hD, hb]; unfold EqTtry.operandB; ring
+    rw [h4]
+    calc _ ≤ 515 * 2 ^ 60 * ((ℓ + 1) * D * (4 * V)) := h1.trans (h2 ▸ Nat.mul_le_mul_left _ h3)
+      _ = 2060 * 2 ^ 60 * ((ℓ + 1) * D * V) := by ring
+      _ ≤ 800 * 2 ^ 64 * ((ℓ + 1) * D * V) := Nat.mul_le_mul_right _ (by norm_num)
+  have hs : 42 * (EqTtry.operandE b + 1) + prim.C * EqTtry.operandE b ≤
+      EqTtry.unitSpace prim.C ℓ * V := by
+    unfold EqTtry.unitSpace
+    rw [← hb]
+    set Eo := EqTtry.operandE b
+    have h1 : Eo * 1 ≤ Eo * V := Nat.mul_le_mul_left _ hV1
+    have h2 : prim.C * Eo ≤ Eo * V := by
+      rw [Nat.mul_comm Eo V]; exact Nat.mul_le_mul_right _ hCV
+    have e : 85 * Eo * V = 85 * (Eo * V) := by ring
+    omega
+  have hm : (X.eqTtryC prim q κ).Meas := (X.ok_eqTtryC prim q κ).meas
+  exact (DetB.cst hm hdet ht hs).weaken fun x hx => by rw [hx, hTQ]
+
+/-- `cst_eqTtryC` at `κ = 2` (the algebraic nodes), with `T_try` the real `Ttry q 2`. -/
+theorem cst_eqTtryC_two (hS : X.Sz prim B V) (hX : X.Num) (q : ℕ) (hq : q ≠ 0)
+    (hqN : q ≤ X.C.N) (hEN : X.C.P.Efun q ≤ X.C.N) (hTN : X.C.P.Ttry q 2 ≤ X.C.N) :
+    (X.eqTtryC prim q 2).Cst V S₂ T (EqTtry.unitTime prim.C (lg X.C.N)) 0
+      (EqTtry.unitSpace prim.C (lg X.C.N)) (· = (X.C.P.Efun q, X.C.P.Ttry q 2)) :=
+  (cst_eqTtryC hS hX q 2 hq hqN (Or.inl rfl) hEN (by simpa using hTN)).weaken fun x hx => by
+    rw [hx]; norm_num
+
+/-- `cst_eqTtryC` at `κ = 2.75` (the root), with `T_try` the real `Ttry q 2.75`. -/
+theorem cst_eqTtryC_root (hS : X.Sz prim B V) (hX : X.Num) (q : ℕ) (hq : q ≠ 0)
+    (hqN : q ≤ X.C.N) (hEN : X.C.P.Efun q ≤ X.C.N) (hTN : X.C.P.Ttry q 2.75 ≤ X.C.N) :
+    (X.eqTtryC prim q 2.75).Cst V S₂ T (EqTtry.unitTime prim.C (lg X.C.N)) 0
+      (EqTtry.unitSpace prim.C (lg X.C.N)) (· = (X.C.P.Efun q, X.C.P.Ttry q 2.75)) :=
+  (cst_eqTtryC hS hX q 2.75 hq hqN (Or.inr (by norm_num)) hEN (by simpa using hTN)).weaken
+    fun x hx => by rw [hx]; norm_num
 
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
 theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
@@ -808,7 +898,8 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     have h1 := hX.Ttry_le q hq hqQ 2 (Or.inl rfl)
     have h2 := hX.L13_le
     exact_mod_cast h1.trans h2
-  refine (X.cst_eqTtryC q 2).bind_det_sub (m := 1)
+  have hqN : q ≤ X.C.N := by omega
+  refine (cst_eqTtryC_two hS hX q (by omega) hqN (by omega) hTtN).bind_det_sub (m := 1)
     (by
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q ≤ X.C.N by omega))
       have := bits_nat_le (hS.nat_lt_B hTtN)

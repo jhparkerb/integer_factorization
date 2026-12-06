@@ -122,6 +122,10 @@ structure Num (X : DescCtx) : Prop where
   Λ13h_le_lg : (X.C.P.Λ13h : ℝ) ≤ lg X.C.N + 1
   L1h_rat : X.C.P.L1h.num.natAbs ≤ X.C.N ∧ X.C.P.L1h.den ≤ X.C.N
   Λ13h_rat : X.C.P.Λ13h.num.natAbs ≤ X.C.N ∧ X.C.P.Λ13h.den ≤ X.C.N
+  /-- `L̂₁` is a multiple of `2^{-30}` (`Spec.dyadic`; the operand bounds of `EqTtry.eqTtryC`). -/
+  L1h_dyadic : IsDyadic 30 X.C.P.L1h
+  /-- `Λ̂_{1/3}` is a multiple of `2^{-30}`. -/
+  Λ13h_dyadic : IsDyadic 30 X.C.P.Λ13h
 
 end DescCtx
 

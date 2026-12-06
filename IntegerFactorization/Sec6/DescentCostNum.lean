@@ -349,7 +349,8 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     linarith [log_le_lg X.C.N]
   have hΛle : (X.C.P.Λ13h : ℝ) ≤ lg X.C.N + 1 := by
     have h := (abs_le.1 hP.Λ13h_err).2
-    linarith [log_le_lg X.C.N, Lambda13_le_log_local (by linarith [hL.logN]) (by exact_mod_cast hL.N_pos)]
+    linarith [log_le_lg X.C.N,
+      Lambda13_le_log_local (by linarith [hL.logN]) (by exact_mod_cast hL.N_pos)]
   refine ⟨?_, fun hD => ?_⟩
   swap
   · obtain ⟨hC, hc₁, hc₂⟩ := hD
@@ -393,7 +394,9 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     L1h_le_lg := hL1le
     Λ13h_le_lg := hΛle
     L1h_rat := hL1rat
-    Λ13h_rat := hΛrat }
+    Λ13h_rat := hΛrat
+    L1h_dyadic := hP.dyadic.1
+    Λ13h_dyadic := hP.dyadic.2.2.1 }
   · have h6 : 6 * X.C.P.W ≤ X.C.P.M := X.C.six_W_le_M
     have hM1 := (Params.M_log hP hL).2.2
     have : (1 : ℝ) ≤ X.C.P.M := hM1

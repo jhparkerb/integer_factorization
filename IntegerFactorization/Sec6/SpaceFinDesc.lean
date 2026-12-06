@@ -147,10 +147,74 @@ theorem finB_kidsC {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ × ℤ) 
   unfold kidsC childOkC childGateC
   finB_tac
 
-/-- The `E_q` and `T_try(q, κ)` step (Lemma 2.8) has bounded space and finitely many outputs
-(the deterministic `DetB` bound of `EqTtry.detB_eqTtryC`). -/
+theorem finB_expSumC (W : ℕ) (c d : ℤ) (n : ℕ) : (prim.expSumC W c d n).FinB := by
+  unfold Primitives.expSumC
+  refine Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind_pure
+    (Comp.finB_iterate (fun _ s => ?_) _ _) _
+  unfold Primitives.expPass
+  split
+  · exact Comp.finB_pure _
+  · refine Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+      fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+      fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+      fun _ => Comp.finB_pure _
+
+theorem finB_expScaleCeilC (W : ℕ) (c d : ℤ) (n : ℕ) (an ad : ℤ) (neg : Bool) :
+    (prim.expScaleCeilC W c d n an ad neg).FinB := by
+  unfold Primitives.expScaleCeilC
+  refine Comp.finB_bind (finB_expSumC prim _ _ _ _) fun _ => Comp.finB_bind (prim.finB_pow2C _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => ?_
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_rootFloorC (k : ℕ) (A : ℤ) (L : ℕ) : (prim.rootFloorC k A L).FinB := by
+  unfold Primitives.rootFloorC
+  refine Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind_pure
+    (Comp.finB_iterate (fun _ s => ?_) _ _) _
+  unfold Primitives.rfPass
+  exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (prim.finB_powC _ _) fun _ => Comp.finB_pure _
+
+theorem finB_ceilDivNatC (a b : ℕ) (hb : 0 < b) : (prim.ceilDivNatC a b hb).FinB := by
+  unfold Primitives.ceilDivNatC
+  refine Comp.finB_bind (DetCost.finB_run _) fun _ => ?_
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_eqEighthC (q : ℕ) : (EqTtry.eqEighthC prim X.C.P q).FinB := by
+  unfold EqTtry.eqEighthC
+  exact Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ =>
+    Comp.finB_bind (finB_rootFloorC prim _ _ _)
+    fun _ => finB_expScaleCeilC prim _ _ _ _ _ _ _
+
+theorem finB_eFunC (q : ℕ) : (EqTtry.eFunC prim X.C.P q).FinB := by
+  unfold EqTtry.eFunC
+  exact Comp.finB_bind (X.finB_eqEighthC prim q) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_pure _
+
+theorem finB_ttryC (q : ℕ) (κ : ℚ) (E : ℕ) : (EqTtry.ttryC prim X.C.P q κ E).FinB := by
+  unfold EqTtry.ttryC
+  split
+  · exact Comp.finB_pure _
+  refine Comp.finB_bind (DetCost.finB_run _) fun _ =>
+    Comp.finB_bind (DetCost.finB_run _) fun _ => ?_
+  split
+  swap; · exact Comp.finB_pure _
+  exact Comp.finB_bind (finB_ceilDivNatC prim _ _ _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (prim.finB_powC _ _) fun _ => Comp.finB_bind (prim.finB_powC _ _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (finB_expScaleCeilC prim _ _ _ _ _ _ _) fun _ => Comp.finB_pure _
+
+/-- The `E_q` and `T_try(q, κ)` step (Lemma 2.8) has bounded space and finitely many outputs. -/
 theorem finB_eqTtryC (q : ℕ) (κ : ℚ) : (X.eqTtryC prim q κ).FinB := by
-  sorry
+  unfold eqTtryC EqTtry.eqTtryC
+  exact Comp.finB_bind (X.finB_eFunC prim q) fun E =>
+    Comp.finB_bind (X.finB_ttryC prim q κ E) fun _ => Comp.finB_pure _
 
 theorem finB_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) :
     ∀ fuel ι q rq H σ, (X.algNodeC prim fac s fuel ι q rq H σ).FinB

@@ -82,7 +82,8 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       (Tt * 2 + (1 + Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) *
         X.nodeK Tm)))
       (8 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) +
-        4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim +
+        4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) +
+        ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim +
           60)
       (fun o => ∀ t, o = .ok t → X.RootTree t) := by
   have h := hS.unit
@@ -176,7 +177,8 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (show acc.1.1.1.natAbs ≤ X.C.N by omega) (show acc.1.1.2.natAbs ≤ X.C.N by omega)
     acc.2.2.2 hent (fun x hx => hS.bits_node hX hx) hcall
   set l := acc.2.2.2.length
-  have e1 : l * (NC * X.nodeU prim Tm + 6) ≤ L * (NC * X.nodeU prim Tm + 6) := Nat.mul_le_mul_right _ hlen
+  have e1 : l * (NC * X.nodeU prim Tm + 6) ≤ L * (NC * X.nodeU prim Tm + 6) :=
+    Nat.mul_le_mul_right _ hlen
   have e2 : l * (NC * X.nodeK Tm) ≤ L * (NC * X.nodeK Tm) := Nat.mul_le_mul_right _ hlen
   have e3 : l * NC ≤ L * NC := Nat.mul_le_mul_right _ hlen
   refine (hk.bindDC (m := 4 * (l * NC) + 2) (a₂ := 0) (k₂ := 0) (n₂ := 0)
@@ -297,7 +299,7 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by sorry) (by sorry)
     (by sorry)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any fun t ht => by cases ht
-  refine (X.cst_eqTtryC q₀ 2.75).bind_det_sub (m := 1)
+  refine (cst_eqTtryC_root hS hX q₀ hq0.ne' (by omega) (by omega) hTtN).bind_det_sub (m := 1)
     (by
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q₀ ≤ X.C.N by omega))
       have := bits_nat_le (hS.nat_lt_B hTtN)
