@@ -99,7 +99,13 @@ def namingExceptions : List Name := [
   `IntegerFactorization.FlPoly.rep_X_add_C, `IntegerFactorization.HenselSqrt.mem_pow_of_C,
   `IntegerFactorization.Primitives.one_le_C,
   `IntegerFactorization.SamplerAlgebra.gcd_prod_X_sub_C,
-  `IntegerFactorization.SamplerAlgebra.natDegree_prod_X_sub_C]
+  `IntegerFactorization.SamplerAlgebra.natDegree_prod_X_sub_C,
+  -- a `C` that is the `c` (numerator) parameter of `expDy`, not the `Comp` suffix
+  -- (the family `eqW/eqC/eqD/eqN`, `ttW/ttC/ttD/ttN` of the E_q / T_try routines)
+  `IntegerFactorization.EqTtry.eqC, `IntegerFactorization.EqTtry.ttC,
+  -- a trailing `0` that is the nonnegativity fact `0 ≤ x` (codebase convention), not a version
+  -- of `Coarse.hΛ`/`Coarse.hL1` (which are the `≤ ℓ + 1` bounds)
+  `IntegerFactorization.EqTtry.Coarse.hΛ0, `IntegerFactorization.EqTtry.Coarse.hL10]
 
 /-- Whether `ty` mentions the cost monad `Comp`, directly or through a constant whose type
 mentions it. -/
@@ -249,7 +255,7 @@ elab "#audit_project" : command => do
 "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8). Each is one
 paper quantity at the paper's stated cost (`docs/costs.md` §B). -/
 def polyLogCharges : List Name := [
-  `IntegerFactorization.DescCtx.tunedC, `IntegerFactorization.DescCtx.eqTtryC,
+  `IntegerFactorization.DescCtx.tunedC,
   `IntegerFactorization.Primitives.paramsC]
 
 /-- Fails if a definition of the project other than the `polyLogCharges` (and `polyLogC` itself)
