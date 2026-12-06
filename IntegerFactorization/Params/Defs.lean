@@ -45,8 +45,6 @@ structure Params where
   L1qh : ℚ
   /-- `κ̂₀ ≈ ½ ln 2`. -/
   κ0h : ℚ
-  /-- Fine-precision logarithm `ln̂`. -/
-  lnh : ℚ → ℚ
   /-- `B = ⌈exp(18 Λ̂_{1/3})⌉`. -/
   B : ℕ
   /-- `G = ⌈exp(3 Λ̂_{2/3})⌉`. -/
@@ -57,10 +55,6 @@ structure Params where
   Kξ : ℕ
   /-- `W_cut = ⌈W exp(−Λ̂_{2/3})⌉`. -/
   Wcut : ℕ
-  /-- `Y_j = ⌊exp((3/4)^j ℓ̂_Q)⌋` for `1 ≤ j ≤ J − 1`. -/
-  Yfun : ℕ → ℕ
-  /-- The tuned grid `y_{k,ℓ} = ⌊Ê_{k,ℓ}⌋`, `Ê_{k,ℓ} ≈ Y_k exp(−ℓ/(10 u_cap))`. -/
-  ygrid : ℕ → ℕ → ℕ
   Sskew : ℕ
   Mbins : ℕ
   Mwed : ℕ
@@ -84,6 +78,10 @@ variable (P : Params)
 
 /-- `P_log = ⌈60 L̂₂² + 40⌉`. -/
 def Plog : ℕ := ⌈60 * P.L2h ^ 2 + 40⌉₊
+
+/-- Fine-precision logarithm `ln̂ = FixedPoint.lnDy P_log` (the value the proof of Lemma 2.8
+computes, PDF p. 12; `Spec.lnh_spec` is its window). A derived parameter, not a stored field. -/
+def lnh (x : ℚ) : ℚ := FixedPoint.lnDy P.Plog x
 
 /-- `E_q = 8⌈(1/8)√q exp(2Λ̂_{1/3})⌉` as computed (`eqEighth`: `√q` by `sqrtDy (P_log + 4)`, the
 exponential by `expDy (P_log + 2)`), a multiple of `8` (see `Spec.E_win`). -/
@@ -120,6 +118,10 @@ open Classical in
 noncomputable def J : ℕ :=
   if h : ∃ j : ℕ, (3 / 4 : ℚ) ^ j * P.ℓQ ≤ P.ℓB + 1 then Nat.find h else 0
 
+/-- `Y_j = ⌊exp((3/4)^j ℓ̂_Q)⌋` for `1 ≤ j ≤ J − 1` (`expFloor` at precision `P_log`;
+`Spec.Y_win` is its window). A derived parameter, not a stored field. -/
+noncomputable def Yfun (j : ℕ) : ℕ := expFloor P.Plog ((3 / 4 : ℚ) ^ j * P.ℓQ)
+
 /-- The ladder `Y₀ = Q₀`, `Y_j` (`1 ≤ j < J`), `Y_J = B` (and `B` beyond). -/
 noncomputable def Y (j : ℕ) : ℕ := if j = 0 then P.Q0 else if j < P.J then P.Yfun j else P.B
 
@@ -133,6 +135,12 @@ noncomputable def ycap (j : ℕ) : ℕ := P.Y (min (j + 2) P.J)
 def ucap : ℕ := ⌈4 * P.Υh⌉₊
 /-- `L_grid = ⌈6 u_cap ℓ̂_Q⌉`. -/
 def Lgrid : ℕ := ⌈6 * P.ucap * P.ℓQ⌉₊
+
+/-- The tuned grid `y_{k,ℓ} = ⌊Ê_{k,ℓ}⌋`, `Ê_{k,ℓ} ≈ Y_k exp(−ℓ/(10 u_cap))`
+(`⌊(max 1 Y_k)·expDy P_log(−ℓ/(10 u_cap))⌋`; `Spec.ygrid_win` is its window). A derived
+parameter, not a stored field. -/
+noncomputable def ygrid (k ℓ : ℕ) : ℕ :=
+  ⌊(max 1 (P.Y k) : ℚ) * FixedPoint.expDy P.Plog (-((ℓ : ℚ) / (10 * P.ucap)))⌋₊
 
 /-- Raw `u₀(X*, Y_k) = ⌈ln̂ X* / (4(ln̂ Y_k − 1/2))⌉`. -/
 noncomputable def u0raw (X : ℚ) (k : ℕ) : ℤ := ⌈P.lnh X / (4 * (P.lnh (P.Y k) - 1 / 2))⌉
@@ -182,16 +190,11 @@ structure Spec : Prop where
   Υh_err : |(P.Υh : ℝ) - Ups P.N| ≤ 2⁻¹ ^ 20
   L1qh_err : |(P.L1qh : ℝ) - (P.L1h : ℝ) ^ ((1 : ℝ) / 4)| ≤ 2⁻¹ ^ 20
   κ0h_spec : IsDyadic P.Plog P.κ0h ∧ |(P.κ0h : ℝ) - κ0| ≤ 2⁻¹ ^ P.Plog
-  lnh_spec : ∀ x : ℚ, 2 ≤ x → x ≤ (P.N : ℚ) ^ 2 → x.num ≤ (P.N : ℤ) ^ 2 → x.den ≤ P.N ^ 2 →
-    IsDyadic P.Plog (P.lnh x) ∧ |(P.lnh x : ℝ) - log x| ≤ 2⁻¹ ^ P.Plog
   B_win : (P.B : ℝ) ∈ expWin P.Plog (18 * P.Λ13h)
   G_win : (P.G : ℝ) ∈ expWin P.Plog (3 * P.Λ23h)
   Mpre_win : (P.Mpre : ℝ) ∈ expWin P.Plog (8 * P.Λ23h)
   Kξ_win : (P.Kξ : ℝ) ∈ expWin P.Plog (30 * P.L2h ^ 2)
   Wcut_win : (P.Wcut : ℝ) ∈ expWin P.Plog (log P.W - P.Λ23h)
-  Y_win : ∀ j, 1 ≤ j → j < P.J → (P.Yfun j : ℝ) ∈ expWin P.Plog ((3 / 4 : ℝ) ^ j * P.ℓQ)
-  ygrid_win : ∀ k ℓ, 2 ≤ k → k ≤ P.J → ℓ ≤ P.Lgrid →
-    (P.ygrid k ℓ : ℝ) ∈ expWin P.Plog (log (P.Y k) - ℓ / (10 * P.ucap))
   Sskew_win : (P.Sskew : ℝ) ∈ expWin P.Plog (P.Λ13h / 2)
   Mbins_win : (P.Mbins : ℝ) ∈ expWin P.Plog (19 / 100 * P.Λ13h)
   Mwed_win : (P.Mwed : ℝ) ∈ expWin P.Plog (45 * P.L2h ^ 2)
@@ -206,6 +209,34 @@ structure Spec : Prop where
   of relative error `≤ 2^{−P_log}`, followed by integer ceiling" (Definition 2.7(2), PDF p. 11). -/
   Tout_win : (P.Tout : ℝ) ∈ expWin P.Plog (2 * P.Λ13h)
 variable {P}
+
+/-- `ln̂` lands in its window: a derived parameter (`P.lnh = FixedPoint.lnDy P_log`), so the
+dyadic-approximation clause of Definition 2.7 is a theorem, not a `Spec` hypothesis. -/
+theorem Spec.lnh_spec (_ : P.Spec) : ∀ x : ℚ, 2 ≤ x → x ≤ (P.N : ℚ) ^ 2 → x.num ≤ (P.N : ℤ) ^ 2 →
+    x.den ≤ P.N ^ 2 → IsDyadic P.Plog (P.lnh x) ∧ |(P.lnh x : ℝ) - log x| ≤ 2⁻¹ ^ P.Plog := by
+  intro x hx _ _ _
+  simp only [Params.lnh]
+  exact ⟨FixedPoint.lnDy_dyadic _ _, FixedPoint.lnDy_err _ (by linarith)⟩
+
+/-- `Y_j = ⌊exp((3/4)^j ℓ̂_Q)⌋` lands in its window: a derived parameter
+(`P.Yfun = expFloor P_log`), so this is a theorem, not a `Spec` hypothesis. -/
+theorem Spec.Y_win (_ : P.Spec) : ∀ j, 1 ≤ j → j < P.J →
+    (P.Yfun j : ℝ) ∈ expWin P.Plog ((3 / 4 : ℝ) ^ j * P.ℓQ) := by
+  intro j _ _
+  simp only [Params.Yfun]
+  exact expFloor_mem _ _ (by push_cast; rfl)
+
+/-- `y_{k,ℓ}` lands in its window: a derived parameter (`P.ygrid` from `expDy P_log`), so this is
+a theorem, not a `Spec` hypothesis. -/
+theorem Spec.ygrid_win (_ : P.Spec) : ∀ k ℓ, 2 ≤ k → k ≤ P.J → ℓ ≤ P.Lgrid →
+    (P.ygrid k ℓ : ℝ) ∈ expWin P.Plog (log (P.Y k) - ℓ / (10 * P.ucap)) := by
+  intro k ℓ _ _ _
+  simp only [Params.ygrid]
+  have h := FixedPoint.floor_mul_expDy_mem P.Plog (a := max 1 (P.Y k : ℚ)) (by positivity)
+    (-((ℓ : ℚ) / (10 * P.ucap)))
+  rw [log_max_one] at h
+  push_cast at h
+  exact h
 
 /-- `E_q` lands in its window (Definition 2.7(4)): `E_q = 8m` with `m ∈ expWin(ln(√q/8) + 2Λ̂)`. -/
 theorem Spec.E_win (_ : P.Spec) (q : ℕ) (hB : P.B < q) (_ : q ≤ P.Q0) :

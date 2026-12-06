@@ -32,12 +32,11 @@ def Params.scalarRecord (N : ℕ) : Params :=
   { N := N, L1h := L1h, L2h := L2h, Λ13h := Λ13h, Λ23h := Λ23h, Υh := ΥhVal N
     L1qh := L1qhVal N
     κ0h := halfLn2Dy Plog
-    lnh := fun x => lnDy Plog x
     B := expCeil Plog (18 * Λ13h)
     G := expCeil Plog (3 * Λ23h)
     Mpre := expCeil Plog (8 * Λ23h)
     Kξ := expCeil Plog (30 * L2h ^ 2)
-    Wcut := 0, Yfun := fun _ => 0, ygrid := fun _ _ => 0
+    Wcut := 0
     Sskew := expCeil Plog (Λ13h / 2)
     Mbins := expCeil Plog (19 / 100 * Λ13h)
     Mwed := expCeil Plog (45 * L2h ^ 2)
@@ -48,18 +47,14 @@ def Params.scalarRecord (N : ℕ) : Params :=
     Mcf := ⌈16 * expDy Plog (31 / 10 * Λ13h)⌉₊
     Tout := expCeil Plog (2 * Λ13h) }
 
-/-- Stage 2: add `Yfun`, `W_cut`. -/
+/-- Stage 2: add `W_cut` (`Yfun`, `y_{k,ℓ}` and `ln̂` are now derived parameters, not fields). -/
 def Params.ladderRecord (N : ℕ) : Params :=
   let P := Params.scalarRecord N
   { P with
-    Yfun := fun j => expFloor P.Plog ((3 / 4 : ℚ) ^ j * P.ℓQ)
     Wcut := ⌈(max 1 P.W : ℚ) * expDy P.Plog (-P.Λ23h)⌉₊ }
 
-/-- Stage 3: add the tuned grid. -/
-noncomputable def Params.ofN (N : ℕ) : Params :=
-  let P := Params.ladderRecord N
-  { P with ygrid := fun k ℓ =>
-      ⌊(max 1 (P.Y k) : ℚ) * expDy P.Plog (-((ℓ : ℚ) / (10 * P.ucap)))⌋₊ }
+/-- The record `Params.ofN N` the proof of Lemma 2.8 computes. -/
+noncomputable def Params.ofN (N : ℕ) : Params := Params.ladderRecord N
 
 theorem Params.ofN_spec (N : ℕ) (hN : Nalg < N) : (Params.ofN N).Spec := by
   set P := Params.ofN N with hP
@@ -74,20 +69,12 @@ theorem Params.ofN_spec (N : ℕ) (hN : Nalg < N) : (Params.ofN N).Spec := by
   Υh_err := ΥhVal_err hN
   L1qh_err := L1qhVal_err hN
   κ0h_spec := ⟨halfLn2Dy_dyadic _, by unfold κ0; exact halfLn2Dy_err P.Plog⟩
-  lnh_spec := fun x hx _ _ _ => ⟨lnDy_dyadic _ _, lnDy_err _ (by linarith)⟩
   B_win := expCeil_mem _ _ (by push_cast; rfl)
   G_win := expCeil_mem _ _ (by push_cast; rfl)
   Mpre_win := expCeil_mem _ _ (by push_cast; rfl)
   Kξ_win := expCeil_mem _ _ (by push_cast; rfl)
   Wcut_win := by
     have h := ceil_mul_expDy_mem P.Plog (a := max 1 (P.W : ℚ)) (by positivity) (-P.Λ23h)
-    rw [log_max_one] at h
-    push_cast at h
-    exact h
-  Y_win := fun j _ _ => expFloor_mem _ _ (by push_cast; rfl)
-  ygrid_win := fun k ℓ _ _ _ => by
-    have h := floor_mul_expDy_mem P.Plog (a := max 1 (P.Y k : ℚ)) (by positivity)
-      (-((ℓ : ℚ) / (10 * P.ucap)))
     rw [log_max_one] at h
     push_cast at h
     exact h
