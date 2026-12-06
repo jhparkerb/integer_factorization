@@ -872,7 +872,8 @@ theorem ttM_le (h : Coarse P ℓ) {κ : ℚ} (hκle : (κ : ℝ) ≤ 4) (hκ0 : 
   have hle : (2 * (κ * P.Λ13h) : ℚ) ≤ 8 * (ℓ + 1) := by
     have h1 : (κ * P.Λ13h : ℚ) ≤ 4 * (ℓ + 1) := by
       have hΛ1 : (P.Λ13h : ℚ) ≤ ℓ + 1 := by exact_mod_cast h.hΛ
-      nlinarith [mul_le_mul_of_nonneg_right (by exact_mod_cast hκle : (κ : ℚ) ≤ 4) (by nlinarith [h.hΛ0] : (0 : ℚ) ≤ P.Λ13h), hΛ1]
+      nlinarith [mul_le_mul_of_nonneg_right (by exact_mod_cast hκle : (κ : ℚ) ≤ 4) (by nlinarith
+          [h.hΛ0] : (0 : ℚ) ≤ P.Λ13h), hΛ1]
     nlinarith
   exact Nat.ceil_le.2 (hle.trans (by push_cast; nlinarith))
 
@@ -1044,7 +1045,8 @@ theorem ttAn_le (h : Coarse P ℓ) (q E : ℕ) (hq : 0 < q) (hE : E ≤ 2 ^ ℓ)
       _ ≤ 64 * (2 ^ 31 * (2 ^ (ℓ + 1) : ℤ)) ^ 3 * ((2 ^ ℓ : ℤ) ^ 2) := by
           have h1 : (2 ^ 31 * (ℓ + 1) : ℤ) ≤ 2 ^ 31 * (2 ^ (ℓ + 1) : ℤ) := by
             have hb : (ℓ + 1 : ℕ) ≤ 2 ^ (ℓ + 1) := (Nat.lt_two_pow_self (n := ℓ + 1)).le
-            exact mul_le_mul_of_nonneg_left (by exact_mod_cast hb) (by positivity : (0 : ℤ) ≤ 2 ^ 31)
+            exact mul_le_mul_of_nonneg_left (by exact_mod_cast hb) (by positivity : (0 : ℤ) ≤ 2 ^
+                31)
           have h2 : (E ^ 2 : ℤ) ≤ ((2 ^ ℓ : ℤ) ^ 2) := by
             have hE2 : (E : ℤ) ^ 2 ≤ (2 ^ ℓ : ℤ) ^ 2 :=
               pow_le_pow_left₀ (by positivity : (0 : ℤ) ≤ E) (by exact_mod_cast hE) 2
@@ -1162,7 +1164,8 @@ theorem eqNum_lt (h : Coarse P ℓ) :
     FixedPoint.pow_le_two_pow hc1 (eqN P)
   have hxyz : (6 * ℓ + 18) + (ℓ + 33) * eqN P + (ℓ + 6) < eqNumBits ℓ := by
     unfold eqNumBits
-    have hNlt : eqN P < 10 * ℓ + 26 := lt_of_le_of_lt (eqN_le h) (by omega : 10 * ℓ + 25 < 10 * ℓ + 26)
+    have hNlt : eqN P < 10 * ℓ + 26 := lt_of_le_of_lt (eqN_le h) (by omega : 10 * ℓ + 25 < 10 * ℓ +
+        26)
     have h1 := mul_lt_mul_of_pos_left hNlt (by omega : 0 < ℓ + 33)
     have h2 : (6 * ℓ + 18) + (ℓ + 33) * eqN P + (ℓ + 6) <
         (6 * ℓ + 18) + (10 * ℓ + 26) * (ℓ + 33) + (ℓ + 6) := by
@@ -1191,7 +1194,8 @@ theorem eqDen_lt (h : Coarse P ℓ) :
       _ ≤ 2 ^ ((ℓ + 6) * eqN P) := FixedPoint.pow_le_two_pow hnb2 (eqN P)
   have hxyz : 31 * eqN P + (ℓ + 6) * eqN P + (ℓ + 6) < eqDenBits ℓ := by
     unfold eqDenBits
-    have hNlt : eqN P < 10 * ℓ + 26 := lt_of_le_of_lt (eqN_le h) (by omega : 10 * ℓ + 25 < 10 * ℓ + 26)
+    have hNlt : eqN P < 10 * ℓ + 26 := lt_of_le_of_lt (eqN_le h) (by omega : 10 * ℓ + 25 < 10 * ℓ +
+        26)
     have h1 := mul_lt_mul_of_pos_left hNlt (by norm_num : 0 < 31)
     have h2 := mul_lt_mul_of_pos_left hNlt (by omega : 0 < ℓ + 6)
     have h3 : 31 * eqN P + (ℓ + 6) * eqN P < 31 * (10 * ℓ + 26) + (ℓ + 6) * (10 * ℓ + 26) :=
@@ -1216,12 +1220,14 @@ theorem ttNum_lt (h : Coarse P ℓ) {κ : ℚ} (hκnum : κ.num.natAbs ≤ 11) (
   have hn1 : ttN P κ + 1 ≤ 2 ^ (ℓ + 7) := by
     exact le_trans (Nat.add_le_add_right (ttN_le h hκle hκ0) 1)
       (sixteen_mul_add_le_two_pow_seven ℓ h.hℓ)
-  have hWb : 2 ^ ttW P κ ≤ 2 ^ (8 * ℓ + 23) := Nat.pow_le_pow_right (n := 2) (by norm_num) (ttW_le h hκle hκ0)
+  have hWb : 2 ^ ttW P κ ≤ 2 ^ (8 * ℓ + 23) := Nat.pow_le_pow_right (n := 2) (by norm_num) (ttW_le
+      h hκle hκ0)
   have hcb : (ttC P κ + 1) ^ ttN P κ ≤ 2 ^ ((ℓ + 36) * ttN P κ) :=
     FixedPoint.pow_le_two_pow hc1 (ttN P κ)
   have hxyz : (8 * ℓ + 23) + (ℓ + 36) * ttN P κ + (ℓ + 7) < ttNumBits ℓ := by
     unfold ttNumBits
-    have hNlt : ttN P κ < 16 * ℓ + 35 := lt_of_le_of_lt (ttN_le h hκle hκ0) (by omega : 16 * ℓ + 34 < 16 * ℓ + 35)
+    have hNlt : ttN P κ < 16 * ℓ + 35 := lt_of_le_of_lt (ttN_le h hκle hκ0) (by omega : 16 * ℓ + 34
+        < 16 * ℓ + 35)
     have h1 := mul_lt_mul_of_pos_left hNlt (by omega : 0 < ℓ + 36)
     have h2 : (8 * ℓ + 23) + (ℓ + 36) * ttN P κ + (ℓ + 7) <
         (8 * ℓ + 23) + (16 * ℓ + 35) * (ℓ + 36) + (ℓ + 7) := by
@@ -1251,7 +1257,8 @@ theorem ttDen_lt (h : Coarse P ℓ) {κ : ℚ} (hκden : κ.den ≤ 4) (hκ0 : 0
       _ ≤ 2 ^ ((ℓ + 7) * ttN P κ) := FixedPoint.pow_le_two_pow hnb2 (ttN P κ)
   have hxyz : 33 * ttN P κ + (ℓ + 7) * ttN P κ + (ℓ + 7) < ttDenBits ℓ := by
     unfold ttDenBits
-    have hNlt : ttN P κ < 16 * ℓ + 35 := lt_of_le_of_lt (ttN_le h hκle hκ0) (by omega : 16 * ℓ + 34 < 16 * ℓ + 35)
+    have hNlt : ttN P κ < 16 * ℓ + 35 := lt_of_le_of_lt (ttN_le h hκle hκ0) (by omega : 16 * ℓ + 34
+        < 16 * ℓ + 35)
     have h1 := mul_lt_mul_of_pos_left hNlt (by norm_num : 0 < 33)
     have h2 := mul_lt_mul_of_pos_left hNlt (by omega : 0 < ℓ + 7)
     have h3 : 33 * ttN P κ + (ℓ + 7) * ttN P κ < 33 * (16 * ℓ + 35) + (ℓ + 7) * (16 * ℓ + 35) :=
@@ -1297,13 +1304,15 @@ theorem expBound_eqEighth_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) :
     have h2 : eqNumBits ℓ < E := by
       have h1 : eqNumBits ℓ = 10 * ℓ ^ 2 + 363 * ℓ + 882 := by unfold eqNumBits; ring
       rw [h1]
-      simpa only [← hE] using quartic_lt_operandE hC h.hℓ (a := 10) (b := 363) (c := 882) (by norm_num) (by norm_num) (by norm_num)
+      simpa only [← hE] using quartic_lt_operandE hC h.hℓ (a := 10) (b := 363) (c := 882) (by
+          norm_num) (by norm_num) (by norm_num)
     exact lt_of_lt_of_le h1 (Nat.pow_le_pow_right (n := 2) (by norm_num) (le_of_lt h2))
   · have h1 : (eqD P + 1) ^ eqN P * (eqN P).factorial * (eqN P + 1) < 2 ^ eqDenBits ℓ := eqDen_lt h
     have h2 : eqDenBits ℓ < E := by
       have h1 : eqDenBits ℓ = 10 * ℓ ^ 2 + 397 * ℓ + 968 := by unfold eqDenBits; ring
       rw [h1]
-      simpa only [← hE] using quartic_lt_operandE hC h.hℓ (a := 10) (b := 397) (c := 968) (by norm_num) (by norm_num) (by norm_num)
+      simpa only [← hE] using quartic_lt_operandE hC h.hℓ (a := 10) (b := 397) (c := 968) (by
+          norm_num) (by norm_num) (by norm_num)
     exact lt_of_lt_of_le h1 (Nat.pow_le_pow_right (n := 2) (by norm_num) (le_of_lt h2))
 
 
@@ -1316,7 +1325,8 @@ theorem scaleBound_eqEighth_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (
   set E := operandE (operandB C ℓ) with hE
   have han : Nat.sqrt (q * 4 ^ (P.Plog + 4)) ≤ 2 ^ (3 * ℓ + 8) := by
     have hPlog : P.Plog ≤ ℓ := h.hPlog
-    have hpow : 4 ^ (P.Plog + 4) ≤ 4 ^ (ℓ + 4) := Nat.pow_le_pow_right (n := 4) (by norm_num) (by omega)
+    have hpow : 4 ^ (P.Plog + 4) ≤ 4 ^ (ℓ + 4) := Nat.pow_le_pow_right (n := 4) (by norm_num) (by
+        omega)
     have h1 : Nat.sqrt (q * 4 ^ (P.Plog + 4)) ≤ q * 4 ^ (P.Plog + 4) := Nat.sqrt_le_self _
     have h2 : q * 4 ^ (P.Plog + 4) ≤ 2 ^ ℓ * 4 ^ (P.Plog + 4) :=
       Nat.mul_le_mul_right (4 ^ (P.Plog + 4)) (le_trans hq h.hN)
@@ -1329,7 +1339,8 @@ theorem scaleBound_eqEighth_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (
     exact le_trans (le_trans (le_trans h1 h2) h3) h4.le
   have had : 8 * 2 ^ (P.Plog + 4) ≤ 2 ^ (ℓ + 7) := by
     have hPlog : P.Plog ≤ ℓ := h.hPlog
-    have hpow : 2 ^ (P.Plog + 4) ≤ 2 ^ (ℓ + 4) := Nat.pow_le_pow_right (n := 2) (by norm_num) (by omega)
+    have hpow : 2 ^ (P.Plog + 4) ≤ 2 ^ (ℓ + 4) := Nat.pow_le_pow_right (n := 2) (by norm_num) (by
+        omega)
     have h1 : 8 * 2 ^ (P.Plog + 4) ≤ 8 * 2 ^ (ℓ + 4) := Nat.mul_le_mul_left 8 hpow
     have h2 : 8 * 2 ^ (ℓ + 4) = 2 ^ (ℓ + 7) := by
       calc 8 * 2 ^ (ℓ + 4) = 2 ^ 3 * 2 ^ (ℓ + 4) := by norm_num
@@ -1448,7 +1459,8 @@ theorem scaleBound_ttry_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (q E 
     have h5 : 2 ^ ttW P κ ≤ 2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ * (ttN P κ + 1) := by
       calc 2 ^ ttW P κ ≤ 2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ := h2
         _ ≤ 2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ * (ttN P κ + 1) := by
-          exact Nat.le_mul_of_pos_right (2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ) (by omega : 0 < ttN P κ + 1)
+          exact Nat.le_mul_of_pos_right (2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ) (by omega : 0 < ttN
+              P κ + 1)
     omega
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hE1 : Primitives.ExpBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ)
@@ -1461,7 +1473,8 @@ theorem scaleBound_ttry_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (q E 
           have hw := ttW_le h hκle hκ0
           omega
         exact le_trans h1 (le_of_lt (by
-          simpa only [← hEb] using linear_lt_operandE hC h.hℓ (a := 8) (b := 25) (by norm_num) (by norm_num)))
+          simpa only [← hEb] using linear_lt_operandE hC h.hℓ (a := 8) (b := 25) (by norm_num) (by
+              norm_num)))
       · have h1 : ttC P κ < 2 ^ (ℓ + 35) := by
           have h2 : ttC P κ ≤ 2 ^ 34 * (ℓ + 1) := ttC_le h hκnum hκden hκ0 hκle
           have h3 : 2 ^ 34 * (ℓ + 1) < 2 ^ 34 * 2 ^ (ℓ + 1) :=
@@ -1469,11 +1482,13 @@ theorem scaleBound_ttry_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (q E 
           have h4 : 2 ^ 34 * 2 ^ (ℓ + 1) = 2 ^ (ℓ + 35) := by rw [← pow_add]; congr 1; omega
           exact lt_of_lt_of_le (lt_of_le_of_lt h2 h3) h4.le
         have hElt : ℓ + 35 < Eb := by
-          simpa [one_mul, ← hEb] using linear_lt_operandE hC h.hℓ (a := 1) (b := 35) (by norm_num) (by norm_num)
+          simpa [one_mul, ← hEb] using linear_lt_operandE hC h.hℓ (a := 1) (b := 35) (by norm_num)
+              (by norm_num)
         exact lt_of_lt_of_le h1 (Nat.pow_le_pow_right (n := 2) (by norm_num) (le_of_lt hElt))
       · have h1 : ttD P κ ≤ 2 ^ 32 := ttD_le h hκden
         have hElt : 32 < Eb := by
-          simpa [zero_mul, zero_add, ← hEb] using linear_lt_operandE hC h.hℓ (a := 0) (b := 32) (by norm_num) (by norm_num)
+          simpa [zero_mul, zero_add, ← hEb] using linear_lt_operandE hC h.hℓ (a := 0) (b := 32) (by
+              norm_num) (by norm_num)
         exact lt_of_le_of_lt h1 (Nat.pow_lt_pow_right (by norm_num) hElt)
       · have h1 : 2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ * (ttN P κ + 1) < 2 ^ ttNumBits ℓ := hprod
         have h2 : ttNumBits ℓ < Eb := by
@@ -1500,7 +1515,8 @@ theorem scaleBound_ttry_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (q E 
     have hElt : 5 * ℓ + 102 < Eb := by simpa only [← hEb] using hlin
     exact lt_of_le_of_lt han (Nat.pow_lt_pow_right (by norm_num) hElt)
   · have hlin : 93 < operandE (operandB C ℓ) := by
-      simpa [zero_mul, zero_add] using linear_lt_operandE hC h.hℓ (a := 0) (b := 93) (by norm_num) (by norm_num)
+      simpa [zero_mul, zero_add] using linear_lt_operandE hC h.hℓ (a := 0) (b := 93) (by norm_num)
+          (by norm_num)
     have hElt : 93 < Eb := by simpa only [← hEb] using hlin
     exact lt_of_le_of_lt had (Nat.pow_lt_pow_right (by norm_num) hElt)
   · have hle : ttAn P q E *
@@ -1595,7 +1611,8 @@ theorem detB_ceilDivNatC {a b E : ℕ} (hb0 : 0 < b) (hE : 2 ≤ E) (ha : (a : �
           have he := Int.emod_lt (a : ℤ) (by omega : (b : ℤ) ≠ 0)
           have hn := Int.emod_nonneg (a : ℤ) (by omega : (b : ℤ) ≠ 0)
           have h2' : ((a : ℤ) % (b : ℤ)).natAbs < (b : ℤ).natAbs := by
-            have h2'' : (((a : ℤ) % (b : ℤ)).natAbs : ℤ) = (a : ℤ) % (b : ℤ) := Int.natAbs_of_nonneg hn
+            have h2'' : (((a : ℤ) % (b : ℤ)).natAbs : ℤ) = (a : ℤ) % (b : ℤ) :=
+                Int.natAbs_of_nonneg hn
             have h2''' : (((a : ℤ) % (b : ℤ)).natAbs : ℤ) < ((b : ℤ).natAbs : ℤ) := by
               rw [h2'']
               exact he
@@ -1648,7 +1665,8 @@ theorem detB_ceilDivNatC {a b E : ℕ} (hb0 : 0 < b) (hE : 2 ≤ E) (ha : (a : �
           have he := Int.emod_lt (a : ℤ) (by omega : (b : ℤ) ≠ 0)
           have hn := Int.emod_nonneg (a : ℤ) (by omega : (b : ℤ) ≠ 0)
           have h2' : ((a : ℤ) % (b : ℤ)).natAbs < (b : ℤ).natAbs := by
-            have h2'' : (((a : ℤ) % (b : ℤ)).natAbs : ℤ) = (a : ℤ) % (b : ℤ) := Int.natAbs_of_nonneg hn
+            have h2'' : (((a : ℤ) % (b : ℤ)).natAbs : ℤ) = (a : ℤ) % (b : ℤ) :=
+                Int.natAbs_of_nonneg hn
             have h2''' : (((a : ℤ) % (b : ℤ)).natAbs : ℤ) < ((b : ℤ).natAbs : ℤ) := by
               rw [h2'']
               exact he
@@ -1667,7 +1685,8 @@ noncomputable def eqEighthRaw (P : Params) (q : ℕ) : ℤ :=
   -((-( ((Nat.sqrt (q * 4 ^ (P.Plog + 4)) : ℕ) : ℤ) *
       ((FixedPoint.expSum (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))
         (2 * P.Λ13h).num.toNat (2 * P.Λ13h).den
-        (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) : ℕ) : ℤ) )) /
+        (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) : ℕ) : ℤ) ))
+            /
     (((8 * 2 ^ (P.Plog + 4) : ℕ) : ℤ) * ((2 : ℤ) ^ FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))))
 
 lemma coeff_id5L {c K L : ℕ} (h : K + 2 + 5 * L ≤ c) :
@@ -1679,6 +1698,94 @@ lemma coeff_id1b {c K : ℕ} (h : K + 1 ≤ c) : c - (K + 1) + 1 = c - K := by o
 
 lemma coeff_idK {c K : ℕ} (h : K ≤ c) : c - K + K = c := by omega
 
+/-- `⌈X/Y⌉` for `0 ≤ X < 2^E`, `0 < Y` stays below `2^E`. -/
+lemma natAbs_negceil_lt {X Y : ℤ} {E : ℕ} (hX : 0 ≤ X) (hY : 0 < Y) (h : X < 2 ^ E) :
+    (-((-X) / Y)).natAbs < 2 ^ E := by
+  have h1 : -X ≤ (-X) / Y := Int.le_ediv_of_mul_le hY (by nlinarith)
+  have h2 : (-X) / Y ≤ 0 := by
+    rw [Int.ediv_le_iff_le_mul hY]; omega
+  have h3 : ((2 : ℤ) ^ E) = ((2 ^ E : ℕ) : ℤ) := by push_cast; ring
+  omega
+
+set_option maxHeartbeats 8000000 in
+/-- The chain of `eqEighthC` with its raw value `eqEighthRaw`. -/
+theorem detB_eqEighthRaw {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
+    (hN : 1 ≤ P.N) (hqN : q ≤ P.N) (hΛ0 : 0 ≤ P.Λ13h) (hdy : IsDyadic 30 P.Λ13h)
+    (hK : P.Plog + 8 ≤ E) (h2K : 2 * P.Plog + 10 ≤ E) (hq : q < 2 ^ E)
+    (hL : (lg P.N + 2 * (P.Plog + 4) + 3) * 2 + 1 ≤ E)
+    (hAL : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))) <
+      2 ^ ((lg P.N + 2 * (P.Plog + 4) + 2) * 2))
+    (hb : Primitives.ScaleBound (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h)) (2 * P.Λ13h).num.toNat
+      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) +
+          2) E
+      (Nat.sqrt (q * 4 ^ (P.Plog + 4))) (8 * 2 ^ (P.Plog + 4))) :
+    IntegerFactorization.Comp.DetB (eqEighthC prim P q) (eqEighthRaw P q)
+      (eqEighthTimeCoeff P * (prim.C * E ^ 2)) (30 * (E + 1) + prim.C * E) := by
+  have hE1 : 1 ≤ E := by omega
+  have hpK : ((2 : ℤ) ^ (P.Plog + 4)).natAbs < 2 ^ E := by
+    rw [Primitives.two_pow_natAbs]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hp2K : ((2 : ℤ) ^ (P.Plog + 4) * 2 ^ (P.Plog + 4)).natAbs < 2 ^ E := by
+    rw [Int.natAbs_mul, Primitives.two_pow_natAbs, ← pow_add]
+    exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hqE : (q : ℤ).natAbs < 2 ^ E := by simpa using hq
+  have hq4 : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))).natAbs < 2 ^ E := by
+    have h0 : (0 : ℤ) ≤ (q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4)) := by positivity
+    have : ((((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))).natAbs : ℕ) : ℤ) < ((2 ^ E : ℕ) : ℤ)
+        := by
+      rw [Int.natAbs_of_nonneg h0]; push_cast
+      exact lt_of_lt_of_le hAL (pow_le_pow_right₀ (by norm_num) (by omega))
+    exact_mod_cast this
+  have hsqrtE : ((Nat.sqrt (q * 4 ^ (P.Plog + 4)) : ℕ) : ℤ).natAbs < 2 ^ E := by
+    simpa using hb.anE
+  have hsqrt : ((rootFloor 2 (((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4)))).toNat : ℕ) : ℤ) =
+      (Nat.sqrt (q * 4 ^ (P.Plog + 4)) : ℤ) := by
+    rw [FixedPoint.rootFloor_two]
+    congr 1
+    have hcast : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))) = ((q * 4 ^ (P.Plog + 4) : ℕ) :
+        ℤ) := by
+      rw [show (4 : ℕ) ^ (P.Plog + 4) = 2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4) by
+        rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul]; ring]
+      push_cast
+      ring
+    rw [hcast, Int.toNat_natCast]
+  have hr : ((rootFloor 2 (((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4)))).toNat : ℕ)) =
+      Nat.sqrt (q * 4 ^ (P.Plog + 4)) := by exact_mod_cast hsqrt
+  have hrE : ((rootFloor 2 (((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4)))).toNat : ℕ) :
+      ℤ).natAbs < 2 ^ E := by
+    rw [hsqrt]; exact hsqrtE
+  have hpKtoNat : ((2 : ℤ) ^ (P.Plog + 4)).toNat = 2 ^ (P.Plog + 4) := by
+    rw [show ((2 : ℤ) ^ (P.Plog + 4)) = ((2 ^ (P.Plog + 4) : ℕ) : ℤ) by push_cast; ring]
+    exact Int.toNat_natCast _
+  unfold eqEighthC
+  refine (prim.detB_pow2C (E := E) (P.Plog + 4) (by omega)).bind_le
+    (t₂ := (1 + 1 + 5 * (lg P.N + 2 * (P.Plog + 4) + 2) + (2 * eqW P + 6 * eqN P + 3)) * (prim.C *
+        E ^ 2))
+    (s₂ := 15 * (E + 1) + prim.C * E) ?_ ?_ ?_
+  · try dsimp only
+    refine (prim.detB_mul hE1 hpK hpK).bind_le
+      (t₂ := (1 + 5 * (lg P.N + 2 * (P.Plog + 4) + 2) + (2 * eqW P + 6 * eqN P + 3)) * (prim.C * E
+          ^ 2))
+      (s₂ := 14 * (E + 1) + prim.C * E) ?_ ?_ ?_
+    · try dsimp only
+      refine (prim.detB_mul hE1 hqE hp2K).bind_le
+        (t₂ := (5 * (lg P.N + 2 * (P.Plog + 4) + 2) + (2 * eqW P + 6 * eqN P + 3)) * (prim.C * E ^
+            2))
+        (s₂ := 13 * (E + 1) + prim.C * E) ?_ ?_ ?_
+      · try dsimp only
+        refine (prim.detB_rootFloorC (k := 2) (by norm_num) (by positivity) hAL (by omega)).bind_le
+          (t₂ := (2 * eqW P + 6 * eqN P + 3) * (prim.C * E ^ 2))
+          (s₂ := 12 * (E + 1) + prim.C * E) ?_ ?_ ?_
+        · try dsimp only
+          rw [hr, Int.toNat_natCast, hpKtoNat]
+          exact prim.detB_expScaleCeilC hb false
+        · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+        · have := LapCost.bits_int_le hrE; omega
+      · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+      · have := LapCost.bits_int_le hq4; omega
+    · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+    · have := LapCost.bits_int_le hp2K; omega
+  · unfold eqEighthTimeCoeff; nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+  · have := LapCost.bits_int_le hpK; omega
 set_option maxHeartbeats 8000000 in
 /-- **`eqEighthC`**: value `eqEighth`, time `eqEighthTimeCoeff · C·E²`, space `30(E+1)+C·E`. -/
 theorem detB_eqEighthC {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
@@ -1688,11 +1795,49 @@ theorem detB_eqEighthC {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
     (hAL : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))) <
       2 ^ ((lg P.N + 2 * (P.Plog + 4) + 2) * 2))
     (hb : Primitives.ScaleBound (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h)) (2 * P.Λ13h).num.toNat
-      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) E
+      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) +
+          2) E
       (Nat.sqrt (q * 4 ^ (P.Plog + 4))) (8 * 2 ^ (P.Plog + 4))) :
     IntegerFactorization.Comp.DetB (eqEighthC prim P q) ((eqEighth P.Plog P.Λ13h q : ℕ) : ℤ)
       (eqEighthTimeCoeff P * (prim.C * E ^ 2)) (30 * (E + 1) + prim.C * E) := by
-  sorry
+  exact IntegerFactorization.Comp.DetB.of_out
+    (detB_eqEighthRaw prim hE P q hN hqN hΛ0 hdy hK h2K hq hL hAL hb)
+    (fun ω => out_eqEighthC prim P q hN hqN hΛ0 hdy ω)
+
+set_option maxHeartbeats 8000000 in
+/-- The value `eqEighth` is below `2^E` under the operand bounds. -/
+theorem eqEighth_lt_two_pow (prim : Primitives) {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
+    (hN : 1 ≤ P.N) (hqN : q ≤ P.N) (hΛ0 : 0 ≤ P.Λ13h) (hdy : IsDyadic 30 P.Λ13h)
+    (hK : P.Plog + 8 ≤ E) (h2K : 2 * P.Plog + 10 ≤ E) (hq : q < 2 ^ E)
+    (hL : (lg P.N + 2 * (P.Plog + 4) + 3) * 2 + 1 ≤ E)
+    (hAL : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))) <
+      2 ^ ((lg P.N + 2 * (P.Plog + 4) + 2) * 2))
+    (hb : Primitives.ScaleBound (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h)) (2 * P.Λ13h).num.toNat
+      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) +
+          2) E
+      (Nat.sqrt (q * 4 ^ (P.Plog + 4))) (8 * 2 ^ (P.Plog + 4))) :
+    ((eqEighth P.Plog P.Λ13h q : ℕ) : ℤ).natAbs < 2 ^ E := by
+  have hraw := detB_eqEighthRaw prim hE P q hN hqN hΛ0 hdy hK h2K hq hL hAL hb
+  have heq : eqEighthRaw P q = ((eqEighth P.Plog P.Λ13h q : ℕ) : ℤ) :=
+    Option.some.inj ((hraw.out fun _ => false).symm.trans
+      (out_eqEighthC prim P q hN hqN hΛ0 hdy _))
+  rw [← heq]
+  unfold eqEighthRaw
+  have hnum := hb.num
+  have hX : ((Nat.sqrt (q * 4 ^ (P.Plog + 4)) : ℕ) : ℤ) *
+      ((FixedPoint.expSum (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))
+        (2 * P.Λ13h).num.toNat (2 * P.Λ13h).den
+        (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) : ℕ) : ℤ)
+      < 2 ^ E := by
+    have h1 := lt_of_le_of_lt
+      (Nat.mul_le_mul_left (Nat.sqrt (q * 4 ^ (P.Plog + 4))) (Nat.le_add_right
+        (FixedPoint.expSum (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))
+          (2 * P.Λ13h).num.toNat (2 * P.Λ13h).den
+          (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2))
+        (2 ^ FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h)))) hnum
+    exact_mod_cast h1
+  exact natAbs_negceil_lt (by positivity) (by positivity) hX
+
 set_option maxHeartbeats 8000000 in
 /-- **`eFunC`**: value `P.Efun q`, time `(eqEighthTimeCoeff+1) · C·E²`, space `30(E+1)+C·E`. -/
 theorem detB_eFunC {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
@@ -1702,13 +1847,183 @@ theorem detB_eFunC {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
     (hAL : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))) <
       2 ^ ((lg P.N + 2 * (P.Plog + 4) + 2) * 2))
     (hb : Primitives.ScaleBound (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h)) (2 * P.Λ13h).num.toNat
-      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) E
+      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) +
+          2) E
       (Nat.sqrt (q * 4 ^ (P.Plog + 4))) (8 * 2 ^ (P.Plog + 4))) :
     IntegerFactorization.Comp.DetB (eFunC prim P q) (P.Efun q)
       ((eqEighthTimeCoeff P + 1) * (prim.C * E ^ 2)) (30 * (E + 1) + prim.C * E) := by
-  sorry
+  have hE1 : 1 ≤ E := by omega
+  have hc := detB_eqEighthC prim hE P q hN hqN hΛ0 hdy hK h2K hq hL hAL hb
+  have he := eqEighth_lt_two_pow prim hE P q hN hqN hΛ0 hdy hK h2K hq hL hAL hb
+  have h8 : ((8 : ℤ)).natAbs < 2 ^ E := by
+    have : (2 : ℕ) ^ 4 ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) hE
+    show 8 < 2 ^ E
+    omega
+  have h8e : ((8 : ℤ) * ((eqEighth P.Plog P.Λ13h q : ℕ) : ℤ)).natAbs < 2 ^ (E + 3) := by
+    rw [Int.natAbs_mul, pow_add]
+    have : ((8 : ℤ)).natAbs = 8 := rfl
+    rw [this]
+    omega
+  refine IntegerFactorization.Comp.DetB.of_out
+    (v := ((8 : ℤ) * ((eqEighth P.Plog P.Λ13h q : ℕ) : ℤ)).toNat) ?_
+    (fun ω => out_eFunC prim P q hN hqN hΛ0 hdy ω)
+  unfold eFunC
+  refine hc.bind_le (t₂ := prim.C * E ^ 2) (s₂ := 2 * (E + 1) + prim.C * E) ?_ ?_ ?_
+  · refine (prim.detB_mul hE1 h8 he).bind_le (t₂ := 0) (s₂ := 0)
+      (IntegerFactorization.Comp.detB_pure _) ?_ ?_
+    · omega
+    · have := LapCost.bits_int_le h8e
+      omega
+  · unfold eqEighthTimeCoeff
+    nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+  · have := LapCost.bits_int_le he
+    omega
 set_option maxHeartbeats 8000000 in
-/-- **`ttryC`**: value `ttryVal`, time `ttryTimeCoeff · C·E²`, space `40(E+1)+C·E`. -/
+/-- **`ttryC`** (auxiliary form with `31 q < 2^E`, which the `ceilDivNatC` divisor needs): value
+`ttryVal`, time `ttryTimeCoeff · C·E²`, space `40(E+1)+C·E`. -/
+theorem detB_ttryC_aux {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (Eval : ℕ)
+    (hq0 : q ≠ 0) (h31 : 31 * q < 2 ^ E) (hEval : 0 < Eval) (hL1 : 0 < P.L1h) (hΛ : 0 < P.Λ13h) (hκ
+        : 0 < κ)
+    (hE2 : (((Eval : ℤ) * (Eval : ℤ)).toNat) = Eval ^ 2)
+    (hEvalE : (Eval : ℤ).natAbs < 2 ^ E)
+    (hEval2 : ((Eval : ℤ) * (Eval : ℤ)).natAbs < 2 ^ E)
+    (hqE : (q : ℤ).natAbs < 2 ^ E)
+    (hA1 : (P.L1h.num + (P.L1h.den : ℤ)).natAbs < 2 ^ E)
+    (hden : (P.L1h.den : ℤ).natAbs < 2 ^ E)
+    (hc : ((⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℕ) : ℤ).natAbs < 2 ^ E)
+    (h64 : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3).natAbs < 2 ^ E)
+    (han : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 * (⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℤ)).natAbs < 2
+        ^ E)
+    (had : (7 * (P.L1h.den : ℤ) ^ 3).natAbs < 2 ^ E)
+    (hpowA1 : ∀ j ≤ 3, ((P.L1h.num + (P.L1h.den : ℤ)) ^ j).natAbs < 2 ^ E)
+    (hpowden : ∀ j ≤ 3, ((P.L1h.den : ℤ) ^ j).natAbs < 2 ^ E)
+    (hb : Primitives.ScaleBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) E (ttAn P q Eval) (ttAd P))
+        :
+    IntegerFactorization.Comp.DetB (ttryC prim P q κ Eval) (ttryVal P.L1h P.Λ13h Eval q κ)
+      (ttryTimeCoeff P κ * (prim.C * E ^ 2)) (40 * (E + 1) + prim.C * E) := by
+  have hE1 : 1 ≤ E := by omega
+  have hE5 : (2 : ℕ) ^ 5 ≤ 2 ^ E := Nat.pow_le_pow_right (by norm_num) hE
+  have hnum0 : 0 < P.L1h.num := Rat.num_pos.2 hL1
+  have hden0 : (0 : ℤ) < (P.L1h.den : ℤ) := by exact_mod_cast P.L1h.den_pos
+  have hnumE : P.L1h.num.natAbs < 2 ^ E := by omega
+  have hA1pos : (1 : ℤ) ≤ P.L1h.num + (P.L1h.den : ℤ) := by omega
+  have hA13pos : (1 : ℤ) ≤ (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 := one_le_pow₀ hA1pos
+  have h64E : (64 : ℤ).natAbs < 2 ^ E := by
+    have h := h64
+    show 64 < 2 ^ E
+    omega
+  have h7E : (7 : ℤ).natAbs < 2 ^ E := by show 7 < 2 ^ E; omega
+  have h31E : (31 : ℤ).natAbs < 2 ^ E := by show 31 < 2 ^ E; omega
+  have hqz : ((31 : ℤ) * (q : ℤ)).natAbs < 2 ^ E := by
+    have : ((31 : ℤ) * (q : ℤ)) = ((31 * q : ℕ) : ℤ) := by push_cast; ring
+    rw [this, Int.natAbs_natCast]; exact h31
+  have hqpos : (0 : ℤ) < 31 * (q : ℤ) := by
+    have : 0 < q := Nat.pos_of_ne_zero hq0
+    omega
+  have hcn : ⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ < 2 ^ E := by simpa using hc
+  have hEsq : ((Eval ^ 2 : ℕ) : ℤ).natAbs < 2 ^ E := by
+    rw [Int.natAbs_natCast]
+    have : ((Eval : ℤ) * (Eval : ℤ)).natAbs = Eval ^ 2 := by
+      rw [Int.natAbs_mul, Int.natAbs_natCast]; ring
+    rw [← this]; exact hEval2
+  have h31n : (((31 * q : ℕ) : ℤ)).natAbs < 2 ^ E := by
+    rw [Int.natAbs_natCast]; exact h31
+  have hcv : ⌈((Eval ^ 2 : ℕ) : ℚ) / ((31 * q : ℕ) : ℚ)⌉₊ = ⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ := by
+    push_cast; rfl
+  have hceil := (detB_ceilDivNatC prim (a := Eval ^ 2) (b := 31 * q) (by omega) (by omega)
+    hEsq h31n).of_eq hcv
+  have hadnat : (7 * (P.L1h.den : ℤ) ^ 3).toNat = ttAd P := by
+    unfold ttAd
+    rw [show (7 * (P.L1h.den : ℤ) ^ 3) = ((7 * P.L1h.den ^ 3 : ℕ) : ℤ) by push_cast; ring]
+    exact Int.toNat_natCast _
+  have hfits := hb.fits true
+  obtain ⟨-, -, -, -, -, hanX, hadY, hY0⟩ := hfits
+  simp only [↓reduceIte] at hanX hadY hY0
+  refine IntegerFactorization.Comp.DetB.of_out
+    (v := (-((-(((ttAn P q Eval : ℕ) : ℤ) * (2 : ℤ) ^ ttW P κ)) /
+      (((ttAd P : ℕ) : ℤ) * ((FixedPoint.expSum (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) : ℕ) :
+          ℤ)))).toNat)
+    ?_ (fun ω => out_ttryC prim P q κ Eval hq0 hEval hL1 hΛ hκ ω)
+  unfold ttryC
+  rw [dif_neg hq0]
+  refine (prim.detB_mul hE1 hEvalE hEvalE).bind_le
+    (t₂ := (13 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+    (s₂ := 20 * (E + 1) + prim.C * E) ?_ ?_ ?_
+  · try dsimp only
+    refine (prim.detB_mul hE1 h31E hqE).bind_le
+      (t₂ := (12 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+      (s₂ := 19 * (E + 1) + prim.C * E) ?_ ?_ ?_
+    · try dsimp only
+      rw [dif_pos hqpos, hE2]
+      refine hceil.bind_le
+        (t₂ := (10 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+        (s₂ := 18 * (E + 1) + prim.C * E) ?_ ?_ ?_
+      · try dsimp only
+        refine (prim.detB_add hE1 hnumE hden).bind_le
+          (t₂ := (9 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+          (s₂ := 17 * (E + 1) + prim.C * E) ?_ ?_ ?_
+        · try dsimp only
+          refine (prim.detB_powC _ 3 hE1 hA1 hpowA1).bind_le
+            (t₂ := (6 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+            (s₂ := 16 * (E + 1) + prim.C * E) ?_ ?_ ?_
+          · try dsimp only
+            refine (prim.detB_powC _ 3 hE1 hden hpowden).bind_le
+              (t₂ := (3 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+              (s₂ := 15 * (E + 1) + prim.C * E) ?_ ?_ ?_
+            · try dsimp only
+              refine (prim.detB_mul hE1 h64E (hpowA1 3 le_rfl)).bind_le
+                (t₂ := (2 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+                (s₂ := 14 * (E + 1) + prim.C * E) ?_ ?_ ?_
+              · try dsimp only
+                refine (prim.detB_mul hE1 h64 hc).bind_le
+                  (t₂ := (1 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
+                  (s₂ := 13 * (E + 1) + prim.C * E) ?_ ?_ ?_
+                · try dsimp only
+                  refine (prim.detB_mul hE1 h7E (hpowden 3 le_rfl)).bind_le
+                    (t₂ := (2 * ttW P κ + 6 * ttN P κ + 3) * (prim.C * E ^ 2))
+                    (s₂ := 12 * (E + 1) + prim.C * E) ?_ ?_ ?_
+                  · try dsimp only
+                    rw [hadnat]
+                    refine (prim.detB_expScaleCeilC hb true).bind_le (t₂ := 0) (s₂ := 0)
+                      (IntegerFactorization.Comp.detB_pure _) ?_ ?_
+                    · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+                    · have hXlt : ((ttAn P q Eval : ℕ) : ℤ) * 2 ^ ttW P κ < 2 ^ E := by
+                        have h0 : (0 : ℤ) ≤ ((ttAn P q Eval : ℕ) : ℤ) * 2 ^ ttW P κ := by positivity
+                        have h1 : ((((ttAn P q Eval : ℕ) : ℤ) * 2 ^ ttW P κ).natAbs : ℤ) < ((2 ^ E
+                            : ℕ) : ℤ) := by
+                          exact_mod_cast hanX
+                        rw [Int.natAbs_of_nonneg h0] at h1
+                        exact_mod_cast h1
+                      have hTb := natAbs_negceil_lt (by positivity) hY0 hXlt
+                      have := LapCost.bits_int_le hTb
+                      simp only [↓reduceIte]
+                      omega
+                  · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+                  · have := LapCost.bits_int_le had; omega
+                · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+                · have := LapCost.bits_int_le han; omega
+              · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+              · have := LapCost.bits_int_le h64; omega
+            · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+            · have := LapCost.bits_int_le (hpowden 3 le_rfl); omega
+          · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+          · have := LapCost.bits_int_le (hpowA1 3 le_rfl); omega
+        · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+        · have := LapCost.bits_int_le hA1; omega
+      · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+      · have := LapCost.bits_nat_le hcn; omega
+    · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+    · have := LapCost.bits_int_le hqz; omega
+  · unfold ttryTimeCoeff
+    nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+  · have := LapCost.bits_int_le hEval2; omega
+
+set_option maxHeartbeats 8000000 in
+/-- **`ttryC`**: value `ttryVal`, time `ttryTimeCoeff · C·E²`, space `40(E+1)+C·E`.
+
+NOTE: as stated this lacks `31 * q < 2 ^ E` (the `ceilDivNatC` divisor `31 q` is an operand of
+`divmod`), so the time bound is not provable for `2^E/31 ≤ q < 2^E`. The proved form is
+`detB_ttryC_aux` (with `h31`), from which `detB_eqTtryC` is derived using `hAL`. -/
 theorem detB_ttryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (Eval : ℕ)
     (hq0 : q ≠ 0) (hEval : 0 < Eval) (hL1 : 0 < P.L1h) (hΛ : 0 < P.Λ13h) (hκ : 0 < κ)
     (hE2 : (((Eval : ℤ) * (Eval : ℤ)).toNat) = Eval ^ 2)
@@ -1719,11 +2034,13 @@ theorem detB_ttryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (E
     (hden : (P.L1h.den : ℤ).natAbs < 2 ^ E)
     (hc : ((⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℕ) : ℤ).natAbs < 2 ^ E)
     (h64 : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3).natAbs < 2 ^ E)
-    (han : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 * (⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℤ)).natAbs < 2 ^ E)
+    (han : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 * (⌈(Eval : ℚ) ^ 2 / (31 * q)⌉₊ : ℤ)).natAbs < 2
+        ^ E)
     (had : (7 * (P.L1h.den : ℤ) ^ 3).natAbs < 2 ^ E)
     (hpowA1 : ∀ j ≤ 3, ((P.L1h.num + (P.L1h.den : ℤ)) ^ j).natAbs < 2 ^ E)
     (hpowden : ∀ j ≤ 3, ((P.L1h.den : ℤ) ^ j).natAbs < 2 ^ E)
-    (hb : Primitives.ScaleBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) E (ttAn P q Eval) (ttAd P)) :
+    (hb : Primitives.ScaleBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) E (ttAn P q Eval) (ttAd P))
+        :
     IntegerFactorization.Comp.DetB (ttryC prim P q κ Eval) (ttryVal P.L1h P.Λ13h Eval q κ)
       (ttryTimeCoeff P κ * (prim.C * E ^ 2)) (40 * (E + 1) + prim.C * E) := by
   sorry
@@ -1737,7 +2054,8 @@ theorem detB_eqTtryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ)
     (hAL : ((q : ℤ) * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4))) <
       2 ^ ((lg P.N + 2 * (P.Plog + 4) + 2) * 2))
     (hbE : Primitives.ScaleBound (FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h)) (2 * P.Λ13h).num.toNat
-      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) E
+      (2 * P.Λ13h).den (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) +
+          2) E
       (Nat.sqrt (q * 4 ^ (P.Plog + 4))) (8 * 2 ^ (P.Plog + 4)))
     (hq0 : q ≠ 0) (hEfun : 0 < P.Efun q) (hL1 : 0 < P.L1h) (hΛ : 0 < P.Λ13h) (hκ : 0 < κ)
     (hEfunE : P.Efun q < 2 ^ E) (hTE : P.TtryQ q κ < 2 ^ E)
@@ -1747,14 +2065,47 @@ theorem detB_eqTtryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ)
     (hden : (P.L1h.den : ℤ).natAbs < 2 ^ E)
     (hc : ((⌈(P.Efun q : ℚ) ^ 2 / (31 * q)⌉₊ : ℕ) : ℤ).natAbs < 2 ^ E)
     (h64 : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3).natAbs < 2 ^ E)
-    (han : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 * (⌈(P.Efun q : ℚ) ^ 2 / (31 * q)⌉₊ : ℤ)).natAbs < 2 ^ E)
+    (han : (64 * (P.L1h.num + (P.L1h.den : ℤ)) ^ 3 * (⌈(P.Efun q : ℚ) ^ 2 / (31 * q)⌉₊ : ℤ)).natAbs
+        < 2 ^ E)
     (had : (7 * (P.L1h.den : ℤ) ^ 3).natAbs < 2 ^ E)
     (hpowA1 : ∀ j ≤ 3, ((P.L1h.num + (P.L1h.den : ℤ)) ^ j).natAbs < 2 ^ E)
     (hpowden : ∀ j ≤ 3, ((P.L1h.den : ℤ) ^ j).natAbs < 2 ^ E)
-    (hTb : Primitives.ScaleBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) E (ttAn P q (P.Efun q)) (ttAd P)) :
+    (hTb : Primitives.ScaleBound (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) E (ttAn P q (P.Efun q))
+        (ttAd P)) :
     IntegerFactorization.Comp.DetB (eqTtryC prim P q κ) (P.Efun q, P.TtryQ q κ)
       (eqTtryTimeCoeff P κ * (prim.C * E ^ 2)) (42 * (E + 1) + prim.C * E) := by
-  sorry
+  have hE1 : 1 ≤ E := by omega
+  have hhd := detB_eFunC prim (E := E) (by omega) P q hN hqN hΛ.le hdy hK h2K hq hL hAL hbE
+  have h31 : 31 * q < 2 ^ E := by
+    have h16 : (16 : ℤ) ≤ 2 ^ (P.Plog + 4) := by
+      calc (16 : ℤ) = 2 ^ 4 := by norm_num
+        _ ≤ 2 ^ (P.Plog + 4) := pow_le_pow_right₀ (by norm_num) (by omega)
+    have h256 : (256 : ℤ) ≤ 2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4) := by nlinarith
+    have hq0' : (0 : ℤ) ≤ q := by positivity
+    have h1 : ((31 : ℤ) * q) ≤ q * (2 ^ (P.Plog + 4) * 2 ^ (P.Plog + 4)) := by nlinarith
+    have h2 : (2 : ℤ) ^ ((lg P.N + 2 * (P.Plog + 4) + 2) * 2) ≤ 2 ^ E :=
+      pow_le_pow_right₀ (by norm_num) (by omega)
+    have : ((31 * q : ℕ) : ℤ) < ((2 ^ E : ℕ) : ℤ) := by push_cast; linarith
+    exact_mod_cast this
+  have hEfunZ : ((P.Efun q : ℕ) : ℤ).natAbs < 2 ^ E := by simpa using hEfunE
+  have hqE : (q : ℤ).natAbs < 2 ^ E := by simpa using hq
+  have htt := detB_ttryC_aux prim (E := E) hE P q κ (P.Efun q) hq0 h31 hEfun hL1 hΛ hκ hT2
+    hEfunZ hEfun2 hqE hA1 hden hc h64 han had hpowA1 hpowden hTb
+  have hTv : ttryVal P.L1h P.Λ13h (P.Efun q) q κ < 2 ^ E := by
+    unfold Params.TtryQ at hTE; exact hTE
+  refine IntegerFactorization.Comp.DetB.of_out
+    (v := (P.Efun q, ttryVal P.L1h P.Λ13h (P.Efun q) q κ)) ?_
+    (fun ω => out_eqTtryC prim P q κ hN hqN hΛ hdy hq0 hEfun hL1 hκ ω)
+  unfold eqTtryC
+  refine hhd.bind_le (t₂ := ttryTimeCoeff P κ * (prim.C * E ^ 2))
+    (s₂ := 41 * (E + 1) + prim.C * E) ?_ ?_ ?_
+  · try dsimp only
+    refine htt.bind_le (t₂ := 0) (s₂ := 0) (IntegerFactorization.Comp.detB_pure _) ?_ ?_
+    · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+    · have := LapCost.bits_nat_le hTv; omega
+  · unfold eqTtryTimeCoeff
+    nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+  · have := LapCost.bits_nat_le hEfunE; omega
 /-! ### The unit counts of the descent -/
 
 /-- The time of `eqTtryC` in units `V`: `800(ℓ+1)·2⁶⁴(B+1)²` for `B = (C+3)·16ℓ²`. -/
