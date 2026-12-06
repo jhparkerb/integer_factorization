@@ -84,7 +84,7 @@ class StatedStepCosts (C : ℕ) : Type where
   Lemma 2.8: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
   deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space". -/
   params : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
+  /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `params`. -/
   tuned : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
 
 namespace StatedStepCosts

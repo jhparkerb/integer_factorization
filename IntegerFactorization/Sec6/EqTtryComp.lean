@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.ParamBComp
+import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
@@ -117,6 +118,9 @@ theorem ok_ceilDivNatC (a b : ℕ) (hb : 0 < b) : (prim.ceilDivNatC a b hb).Ok :
 
 /-- The scaled exponential `⌈r/(8·2^K) · expDy (P_log+2) (2Λ̂)⌉`, the inner value of `E_q`:
 `r = ⌊√(q·4^K)⌋`, and the scaled series `expScaleCeilC` at the reduced denominator of `2Λ̂`. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec, glue_allow lg rPrec,
+  glue_allow expW rPrec, glue_allow expM rPrec, glue_allow Params.Plog rPrec,
+  glue_allow HMul.hMul@Rat rExpArg, glue_allow HMul.hMul@Int rExpArg]
 noncomputable def eqEighthC (P : Params) (q : ℕ) : Comp ℤ :=
   let K := P.Plog + 4
   let t : ℚ := 2 * P.Λ13h
@@ -138,6 +142,9 @@ noncomputable def eFunC (P : Params) (q : ℕ) : Comp ℕ :=
 `κ` is the rational `2` or `11/4` of Definition 4.5. The ceiling `⌈E²/(31q)⌉` is one `divmod`
 and a conditional `add`; `(L̂₁+1)³` is `powC` of `(num+den)/den`; the exponent is reduced by
 `reduce2C`; the scaled exponential is `expScaleCeilC`. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow expW rPrec, glue_allow expM rPrec,
+  glue_allow HMul.hMul@Nat rExpArg, glue_allow HMul.hMul@Rat rExpArg,
+  glue_allow Neg.neg@Rat rExpArg]
 noncomputable def ttryC (P : Params) (q : ℕ) (κ : ℚ) (E : ℕ) : Comp ℕ :=
   if hq0 : q = 0 then Comp.pure 0 else
   let t : ℚ := -(κ * P.Λ13h)

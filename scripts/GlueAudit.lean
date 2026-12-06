@@ -876,6 +876,14 @@ def rFlist : String :=
   "the coefficients of f̃_ι, Lemma 5.2's input (PDF p. 43: the algorithm is given f̃), read: \
   Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
   the list Step 1 stored (costs.md §C, Lemma 5.2 input row)"
+def rExpArg : String :=
+  "the argument and divisor of a Lemma 2.8 fixed-point evaluation of E_q or T_try, formed from \
+  stored values and the constants of Definition 4.5: the dyadic exponent 2Λ̂ (for E_q) and ±κΛ̂ \
+  (for T_try, κ ∈ {2, 11/4}), each the stored dyadic Λ̂ times a constant, whose reduced \
+  numerator and denominator feed the charged expScaleCeilC; and the divisor 31q of ⌈E²/(31q)⌉, \
+  the special-q times the constant 31, which feeds the charged ceilDivNatC. Each is one constant \
+  multiple, negation or reduction of a stored value, formed once to feed a charged step, never \
+  itself a charged operand step (costs.md §A)"
 
 /-- The reasons a `@[glue_allow op key]` attribute may name, by key (the name of the reason's
 definition). `rStored` and `rSetupStored` are not among them: they belong to the central `stored`
@@ -886,7 +894,7 @@ def reasonKeys : List (Name × String) :=
     (`rIndex, rIndex), (`rPrec, rPrec), (`rFuel, rFuel), (`rHalve, rHalve), (`rNorm, rNorm),
     (`rPolyEq, rPolyEq),
     (`rSort, rSort), (`rQuot, rQuot), (`rBbit, rBbit), (`rFinal, rFinal), (`rK, rK),
-    (`rRelShape, rRelShape), (`rFlist, rFlist)]
+    (`rRelShape, rRelShape), (`rFlist, rFlist), (`rExpArg, rExpArg)]
 
 open IntegerFactorization in
 /-- The ops each reason's text names, by reason key: a `@[glue_allow op key]` whose `op` is not
@@ -929,7 +937,7 @@ def reasonScope : List (Name × List String) :=
       opAt ``HMul.hMul ``Int, opAt ``HSub.hSub ``Nat, opAt ``Min.min ``Nat]),
     (`rIndex, [opAt ``HAdd.hAdd ``Int]),
     (`rPrec, [opAt ``HAdd.hAdd ``Nat, opAt ``HMul.hMul ``Nat, opAt ``HSub.hSub ``Nat,
-      op ``lg, op ``ParamsVal.P0]),
+      op ``lg, op ``ParamsVal.P0, op ``FixedPoint.expW, op ``FixedPoint.expM, op ``Params.Plog]),
     (`rFuel, [opAt ``HAdd.hAdd ``Nat, op ``Nat.size]),
     (`rHalve, [opAt ``HMod.hMod ``Nat, op ``Primitives.powExps]),
     (`rNorm, [op ``FlPoly.normV]),
@@ -940,7 +948,9 @@ def reasonScope : List (Name × List String) :=
     (`rFinal, [opAt ``HPow.hPow ``Int]),
     (`rK, [opAt ``HPow.hPow ``Int]),
     (`rRelShape, [op ``PhaseC.instDecidableRelShape]),
-    (`rFlist, [op ``FormField.flist])]
+    (`rFlist, [op ``FormField.flist]),
+    (`rExpArg, [opAt ``HMul.hMul ``Rat, opAt ``HMul.hMul ``Int, opAt ``HMul.hMul ``Nat,
+      opAt ``Neg.neg ``Rat])]
 
 open IntegerFactorization.AuditAttr in
 /-- The `@[glue_allow op key]` records whose op is outside the scope `reasonScope` gives `key`
