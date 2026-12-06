@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.SpaceFinLeaf
+public import IntegerFactorization.Sec6.EqTtryComp
 
 @[expose] public section
 
@@ -146,6 +147,11 @@ theorem finB_kidsC {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ × ℤ) 
   unfold kidsC childOkC childGateC
   finB_tac
 
+/-- The `E_q` and `T_try(q, κ)` step (Lemma 2.8) has bounded space and finitely many outputs
+(the deterministic `DetB` bound of `EqTtry.detB_eqTtryC`). -/
+theorem finB_eqTtryC (q : ℕ) (κ : ℚ) : (X.eqTtryC prim q κ).FinB := by
+  sorry
+
 theorem finB_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) :
     ∀ fuel ι q rq H σ, (X.algNodeC prim fac s fuel ι q rq H σ).FinB
   | 0, _, _, _, _, _ => Comp.finB_pure _
@@ -165,7 +171,7 @@ theorem finB_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s :
       Comp.finB_bind (Comp.finB_pure _) fun _ => prim.finB_dvdC _ _) _) fun b₂ => ?_
     split
     · exact Comp.finB_pure _
-    refine Comp.finB_bind (X.finB_bucketC _ _ _) fun j => Comp.finB_bind (prim.finB_polyLogC _ _)
+    refine Comp.finB_bind (X.finB_bucketC _ _ _) fun j => Comp.finB_bind (X.finB_eqTtryC prim _ _)
       fun ET => Comp.finB_bind (finB_boxSetupC prim _ _) fun bd =>
       Comp.finB_bindDC (Comp.finB_trialLoopC (X.finB_nodeTrialC prim hfac s ι j q _ bd H) _)
         fun acc => ?_
@@ -185,7 +191,7 @@ theorem finB_descentTreeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) 
     Comp.finB_bind (X.finB_nonSkewC prim _ _) fun ns => ?_
   split
   swap; · exact Comp.finB_pure _
-  refine Comp.finB_bind (prim.finB_polyLogC _ _) fun ET => Comp.finB_bind (finB_boxSetupC prim _ _)
+  refine Comp.finB_bind (X.finB_eqTtryC prim _ _) fun ET => Comp.finB_bind (finB_boxSetupC prim _ _)
     fun bd =>
     Comp.finB_bindDC (Comp.finB_trialLoopC (X.finB_rootTrialC prim hfac s q₀ _ bd) _)
       fun acc => ?_

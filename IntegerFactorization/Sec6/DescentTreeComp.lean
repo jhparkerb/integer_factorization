@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec3.Lemma362
+public import IntegerFactorization.Sec6.EqTtryComp
 public import IntegerFactorization.Sec6.Descent
 public import IntegerFactorization.Sec6.LatticeDraw
 public import IntegerFactorization.Sec6.LapSampler
@@ -607,32 +608,6 @@ returned as `(u₀, y*)`. -/
 noncomputable def tunedC [sc : StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
   prim.polyLogC (sc.tuned X.C.N) (X.C.P.tuned ((num : ℚ) / den) k)
 
-/-- `E_q` (Definition 2.7(4)) and `T_try(q, κ)` (Definition 4.5), evaluated on demand: charged
-`(ln N)^{O(1)}`, the field `eqTtry` of `StatedStepCosts` (Lemma 2.8; `T_try` see the module
-docstring). `κ` is the **rational** `2` or `11/4` (`Params.TtryQ`): a computation decides no
-equation on a real it never computed, so the step does not read `Params.Ttry`'s `kappaQ`
-(`docs/known-defects.md` F1). `Params.Ttry_two` and `Params.Ttry_root` identify the two values
-with `T_try(q, 2.00)` and `T_try(q₀, 2.75)` of Definition 4.5. -/
-@[stated_cost eqTtry,
-  glue_ledger "(IntegerFactorization.Params.Efun, IntegerFactorization.Params.TtryQ)"
-  "field eqTtry (costs.md §B, E_q … row)"]
-noncomputable def eqTtryC [sc : StatedStepCosts prim.C] (q : ℕ) (κ : ℚ) : Comp (ℕ × ℕ) :=
-  prim.polyLogC (sc.eqTtry X.C.N) (X.C.P.Efun q, X.C.P.TtryQ q κ)
-
-/-- The step at an algebraic node (`κ = 2.00`) returns `T_try(q, 2.00)` of Definition 4.5. -/
-theorem eqTtryC_two [sc : StatedStepCosts prim.C] (q : ℕ) :
-    X.eqTtryC prim q 2 =
-      prim.polyLogC (sc.eqTtry X.C.N) (X.C.P.Efun q, X.C.P.Ttry q 2) := by
-  unfold eqTtryC
-  rw [Params.Ttry_two]
-
-/-- The step at the root (`κ = 2.75`) returns `T_try(q₀, 2.75)` of Definition 4.5. -/
-theorem eqTtryC_root [sc : StatedStepCosts prim.C] (q : ℕ) :
-    X.eqTtryC prim q 2.75 =
-      prim.polyLogC (sc.eqTtry X.C.N) (X.C.P.Efun q, X.C.P.Ttry q 2.75) := by
-  unfold eqTtryC
-  rw [Params.Ttry_root]
-
 /-- One pass of the computation of `e_{H₀}(p)` on the state `(e, pᵉ, done)`: unless `done`, the
 product `pᵉ · p` (§2.1 `mul`); if it is `≤ H₀` (comparison, not charged) the state becomes
 `(e + 1, pᵉ⁺¹, false)` (the counter `e + 1` is loop control), otherwise `done` is set and the
@@ -1069,7 +1044,7 @@ theorem ok_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ
       Comp.ok_bind (Comp.ok_absC _) fun _ => prim.ok_dvdC _ _) _) fun b₂ => ?_
     split
     · exact Comp.ok_pure _
-    refine Comp.ok_bind (X.ok_bucketC _ _ _) fun j => Comp.ok_bind (prim.ok_polyLogC _ _)
+    refine Comp.ok_bind (X.ok_bucketC _ _ _) fun j => Comp.ok_bind (X.ok_eqTtryC prim _ _)
       fun ET => Comp.ok_bind (ok_boxSetupC prim _ _) fun bd =>
       Comp.ok_bindDC (Comp.ok_trialLoopC (X.ok_nodeTrialC prim hfac s ι j q _ bd H) _)
         fun acc => ?_
@@ -1088,7 +1063,7 @@ theorem ok_descentTreeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
     Comp.ok_bind (X.ok_nonSkewC prim _ _) fun ns => ?_
   split
   swap; · exact Comp.ok_pure _
-  refine Comp.ok_bind (prim.ok_polyLogC _ _) fun ET => Comp.ok_bind (ok_boxSetupC prim _ _)
+  refine Comp.ok_bind (X.ok_eqTtryC prim _ _) fun ET => Comp.ok_bind (ok_boxSetupC prim _ _)
     fun bd =>
     Comp.ok_bindDC (Comp.ok_trialLoopC (X.ok_rootTrialC prim hfac s q₀ _ bd) _) fun acc => ?_
   exact Comp.ok_bind (ok_factorPosC fac hfac _) fun _ => Comp.ok_bindDC (X.ok_kidsC prim _ _

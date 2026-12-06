@@ -112,6 +112,16 @@ structure Num (X : DescCtx) : Prop where
   /-- `M_wed ≤ N` (the operand `M_wed` of the product `M_wed Δ_t` in the ancestor check,
   Definition 4.5(2), PDF pp. 38–39). -/
   Mwed_le : X.C.P.Mwed ≤ X.C.N
+  /-- `P_log ≤ lg N`, so the precisions of Lemma 2.8 are within the descent's operand bound. -/
+  Plog_le_lg : X.C.P.Plog ≤ lg X.C.N
+  /-- `10^10 (ln N + 1)^3 ≤ N`: the parameter numerators and denominators are at most `N`. -/
+  Nbig : 10 ^ 10 * (log (X.C.N : ℝ) + 1) ^ 3 ≤ (X.C.N : ℝ)
+  L1h_pos : 0 < X.C.P.L1h
+  Λ13h_pos : 0 < X.C.P.Λ13h
+  L1h_le_lg : (X.C.P.L1h : ℝ) ≤ lg X.C.N + 1
+  Λ13h_le_lg : (X.C.P.Λ13h : ℝ) ≤ lg X.C.N + 1
+  L1h_rat : X.C.P.L1h.num.natAbs ≤ X.C.N ∧ X.C.P.L1h.den ≤ X.C.N
+  Λ13h_rat : X.C.P.Λ13h.num.natAbs ≤ X.C.N ∧ X.C.P.Λ13h.den ≤ X.C.N
 
 end DescCtx
 

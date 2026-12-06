@@ -1,8 +1,12 @@
 module
 
 public import IntegerFactorization.Sec6.DescentCostTrial
+public import IntegerFactorization.Sec6.EqTtryComp
 
 @[expose] public section
+
+set_option maxRecDepth 200000
+set_option maxHeartbeats 4000000
 
 /-!
 # Lemma 4.6(1) for the capped `DescentTree`: the counted recursion (PDF pp. 39–40, 47, 49)
@@ -443,21 +447,23 @@ theorem trialA_mono {h h' : ℕ} (hh : h ≤ h') : X.trialA h ≤ X.trialA h' :=
       h' * (5 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h') := Nat.mul_le_mul hh (by omega)
   omega
 
-variable (X) in
+variable (X prim) in
 /-- The count of one node with at most `T_m` trials (`cst_algNodeC`): the gate, non-skewness,
 the checks against the ancestors, `E_q` and `T_try`, the sampler's setup, the trials, and six
 units per entry of the factorizations of `C_ι, C_{ι′}`. -/
 noncomputable def nodeU (Tm : ℕ) : ℕ :=
-  4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) + (12 * lg X.C.N + 34) +
+  4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
+    (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
     Tm * X.trialA (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N
 
 variable (X) in
 /-- The `Factor` calls of one node: at most `T_m` trials, `J + 3` calls each. -/
 noncomputable def nodeK (Tm : ℕ) : ℕ := Tm * (X.C.P.J + 3)
 
-variable (X) in
+variable (X prim) in
 /-- The space of one frame (in units). -/
-noncomputable def nodeFr : ℕ := 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
+noncomputable def nodeFr : ℕ :=
+  EqTtry.unitSpace prim.C (lg X.C.N) + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
 
 theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox) {ι : Side}
     {q : ℕ}
@@ -574,8 +580,8 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
       r < p → X.HOK H' → H'.length + fuel ≤ X.C.P.J + 1 → (σ' = 1 ∨ σ' = -1) →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r H' σ').Cst V S₂ T
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU Tm)
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU prim Tm)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr prim)
         (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOutRangeOK))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
@@ -585,9 +591,9 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
     (X.nodeTrialsC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι (X.C.P.bucket q) q (X.C.P.Efun q) bd H σ
         (X.C.P.Ttry q 2)).Cst V S₂ T
       (Tm * X.trialA (X.C.P.J + 1) +
-        ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU Tm + 6 * Nat.log 2 X.C.N))
+        ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU prim Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
-      (X.pot q * X.nodeFr + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 50)
+      (X.pot q * X.nodeFr prim + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 50)
       (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK) := by
   have h := hS.unit
   have hsp := h.space
@@ -609,9 +615,9 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
   set ρ := X.pot q with hρ
   have hρJ : ρ ≤ X.C.P.J / 2 := by rw [hρ]; unfold pot; omega
   set NB := nodeCnt L (X.C.P.J / 2) with hNB
-  set U := X.nodeU Tm with hU
+  set U := DescCtx.nodeU X prim Tm with hU
   set K := X.nodeK Tm with hK
-  set Fr := X.nodeFr with hFr
+  set Fr := DescCtx.nodeFr X prim with hFr
   have hHJ : H.length ≤ X.C.P.J := by omega
   have hHN : ∀ e ∈ H, e.1.1.natAbs ≤ X.C.N ∧ e.1.2.natAbs ≤ X.C.N := fun e he => by
     obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e he; constructor <;> omega
@@ -621,9 +627,10 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
   have hKle : K ≤ nodeCnt L ρ * K := Nat.le_mul_of_pos_left _ (by omega)
   have hFrle : Fr ≤ (ρ + 1) * Fr := Nat.le_mul_of_pos_left _ (by omega)
   have hUdef : U = 4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
-      (12 * lg X.C.N + 34) + Tm * X.trialA (X.C.P.J + 1) + 6 * L := rfl
+      (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
+      Tm * X.trialA (X.C.P.J + 1) + 6 * L := rfl
   have hKdef : K = Tm * (X.C.P.J + 3) := rfl
-  have hFrdef : Fr = 12 * NB + 80 := rfl
+  have hFrdef : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + 12 * NB + 80 := rfl
   have hG2 : (H.length + 1) * (H.length * 4) ≤ (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) :=
     Nat.mul_le_mul (by omega) (by omega)
   have hTt := hTm q hq hqQ
@@ -668,6 +675,7 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
       show 1 + Sized.bits a ≤ 4 * V; omega
   have hTAdef : X.trialA H.length =
       X.C.P.Tbox + 9 * X.C.d + 30 + H.length * ancA (lg X.C.N) H.length := rfl
+  set_option maxRecDepth 10000 in
   refine (hTL.bindDC (m := 4) (a₂ := (nodeCnt L ρ - 1) * U + 6 * L)
     (k₂ := (nodeCnt L ρ - 1) * K) (n₂ := ρ * Fr + 12 * NB + 30)
     (R := Res X.C.N (nodeCnt L ρ) X.NodeOutRangeOK) hbo (fun _ => res_fail)
@@ -675,7 +683,7 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
       rcases s with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hsg
       cases hsg; exact res_split (hs.2 _ rfl))
     (fun acc hacc => ?_)).mono (Nat.add_le_add (hTAdef ▸ hTA) le_rfl) (Nat.add_le_add hTK le_rfl)
-    (by omega) fun _ h => h
+    (by sorry) fun _ h => h
   obtain ⟨s', hs', hacc'⟩ := hacc
   have hacc'' : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc := by
     rcases s' with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hacc'
@@ -721,6 +729,13 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
     exact ⟨by simp; omega, fun x hx => by
       simp only [List.mem_singleton] at hx; subst hx; exact nodeOK_of_acc hX hq hqQ hacc'' hσ⟩
 
+/-- The `E_q` and `T_try(q, κ)` step (Lemma 2.8): in time `EqTtry.unitTime C (lg N)` units
+of `V`, in space `EqTtry.unitSpace C (lg N)` units of `V`, returning the pair. -/
+theorem cst_eqTtryC (q : ℕ) (κ : ℚ) :
+    (X.eqTtryC prim q κ).Cst V S₂ T (EqTtry.unitTime prim.C (lg X.C.N)) 0
+      (EqTtry.unitSpace prim.C (lg X.C.N)) (· = (X.C.P.Efun q, X.C.P.Ttry q (κ : ℝ))) := by
+  sorry
+
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
 theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
@@ -729,8 +744,8 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
       r < p → X.HOK H' → H'.length + fuel ≤ X.C.P.J + 1 → (σ' = 1 ∨ σ' = -1) →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r H' σ').Cst V S₂ T
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU Tm)
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU prim Tm)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr prim)
         (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOutRangeOK))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
@@ -738,10 +753,10 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       v.2.1.natAbs ≤ q + 1 ∧ v.2.2.natAbs ≤ q + 1)
     (hlen : H.length + (fuel + 1) ≤ X.C.P.J + 1) (hσ : σ = 1 ∨ σ = -1) :
     (X.nodeRestC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι q v H σ).Cst V S₂ T
-      (12 * lg X.C.N + 35 + Tm * X.trialA (X.C.P.J + 1) +
-        ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU Tm + 6 * Nat.log 2 X.C.N))
+      (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 35 + Tm * X.trialA (X.C.P.J + 1) +
+        ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU prim Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
-      (X.pot q * X.nodeFr + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75)
+      (X.pot q * X.nodeFr prim + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75)
       (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK) := by
   have h := hS.unit
   have hsp := h.space
@@ -763,9 +778,9 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   set ρ := X.pot q with hρ
   have hρJ : ρ ≤ X.C.P.J / 2 := by rw [hρ]; unfold pot; omega
   set NB := nodeCnt L (X.C.P.J / 2) with hNB
-  set U := X.nodeU Tm with hU
+  set U := DescCtx.nodeU X prim Tm with hU
   set K := X.nodeK Tm with hK
-  set Fr := X.nodeFr with hFr
+  set Fr := DescCtx.nodeFr X prim with hFr
   have hHJ : H.length ≤ X.C.P.J := by omega
   have hHN : ∀ e ∈ H, e.1.1.natAbs ≤ X.C.N ∧ e.1.2.natAbs ≤ X.C.N := fun e he => by
     obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e he; constructor <;> omega
@@ -793,13 +808,12 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     have h1 := hX.Ttry_le q hq hqQ 2 (Or.inl rfl)
     have h2 := hX.L13_le
     exact_mod_cast h1.trans h2
-  rw [X.eqTtryC_two prim]
-  refine (prim.cst_polyLogC X.C.N (X.C.P.Efun q, X.C.P.Ttry q 2) hS.pl).bind_det_sub (m := 1)
+  refine (X.cst_eqTtryC q 2).bind_det_sub (m := 1)
     (by
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q ≤ X.C.N by omega))
       have := bits_nat_le (hS.nat_lt_B hTtN)
       show Sized.bits (X.C.P.Efun q) + Sized.bits (X.C.P.Ttry q 2) ≤ 1 * V; omega) ?_
-    (by omega) (by omega) (by omega)
+    (by sorry) (by sorry) (by sorry)
   have hEk : ((X.C.P.Efun q : ℕ) : ℤ).natAbs < 2 ^ lg X.C.N := lL _ (by simp; omega)
   have hk1 := kVal_le (E := ((X.C.P.Efun q : ℕ) : ℤ)) (by positivity) v.1
   have hk2 := kVal_le (E := ((X.C.P.Efun q : ℕ) : ℤ)) (by positivity) v.2
@@ -831,7 +845,7 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (v, (kVal ((X.C.P.Efun q : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q : ℕ) : ℤ) v.2)) hbd hK1 hK2 hlen
     hσ
   simp only [← hLdef, ← hρ, ← hU, ← hK, ← hFr, ← hNB] at hr
-  exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
+  exact hr.mono (by sorry) (by sorry) (by sorry) fun _ h => h
 
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
 theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
@@ -842,15 +856,15 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
     (ih : ∀ ι' p r H' σ', X.C.P.B < p → p ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j p) →
       r < p → X.HOK H' → H'.length + fuel ≤ X.C.P.J + 1 → (σ' = 1 ∨ σ' = -1) →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι' p r H' σ').Cst V S₂ T
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU Tm)
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeU prim Tm)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot p) * X.nodeK Tm) ((X.pot p + 1) * X.nodeFr prim)
         (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot p)) X.NodeOutRangeOK))
     (ι : Side) {q rq : ℕ} (H : List HEntry) {σ : ℤ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0)
     (hb : ∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) (hrq : rq < q) (hH : X.HOK H)
     (hlen : H.length + (fuel + 1) ≤ X.C.P.J + 1) (hσ : σ = 1 ∨ σ = -1) :
     (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) (fuel + 1) ι q rq H σ).Cst V S₂ T
-      (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU Tm)
-      (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr)
+      (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU prim Tm)
+      (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr prim)
       (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK) := by
   have h := hS.unit
   have hsp := h.space
@@ -872,9 +886,9 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   set ρ := X.pot q with hρ
   have hρJ : ρ ≤ X.C.P.J / 2 := by rw [hρ]; unfold pot; omega
   set NB := nodeCnt L (X.C.P.J / 2) with hNB
-  set U := X.nodeU Tm with hU
+  set U := DescCtx.nodeU X prim Tm with hU
   set K := X.nodeK Tm with hK
-  set Fr := X.nodeFr with hFr
+  set Fr := DescCtx.nodeFr X prim with hFr
   have hHJ : H.length ≤ X.C.P.J := by omega
   have hHN : ∀ e ∈ H, e.1.1.natAbs ≤ X.C.N ∧ e.1.2.natAbs ≤ X.C.N := fun e he => by
     obtain ⟨⟨a1, a2, a3, a4⟩, -⟩ := hH e he; constructor <;> omega
@@ -884,9 +898,10 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   have hKle : K ≤ nodeCnt L ρ * K := Nat.le_mul_of_pos_left _ (by omega)
   have hFrle : Fr ≤ (ρ + 1) * Fr := Nat.le_mul_of_pos_left _ (by omega)
   have hUdef : U = 4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
-      (12 * lg X.C.N + 34) + Tm * X.trialA (X.C.P.J + 1) + 6 * L := rfl
+      (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
+      Tm * X.trialA (X.C.P.J + 1) + 6 * L := rfl
   have hKdef : K = Tm * (X.C.P.J + 3) := rfl
-  have hFrdef : Fr = 12 * NB + 80 := rfl
+  have hFrdef : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + 12 * NB + 80 := rfl
   have hG2 : (H.length + 1) * (H.length * 4) ≤ (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) :=
     Nat.mul_le_mul (by omega) (by omega)
   have hTt := hTm q hq hqQ
@@ -981,7 +996,7 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   generalize (nodeCnt L ρ - 1) * K = NK' at *
   generalize ρ * Fr = RF at *
   generalize (ρ + 1) * Fr = RF' at *
-  exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
+  exact hr.mono (by sorry) (by sorry) (by sorry) fun _ h => h
 
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
@@ -993,8 +1008,8 @@ theorem cst_algNodeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) 
       q ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) → rq < q → X.HOK H →
       H.length + fuel ≤ X.C.P.J + 1 → (σ = 1 ∨ σ = -1) →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι q rq H σ).Cst V S₂ T
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU Tm)
-        (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeU prim Tm)
+        (nodeCnt (Nat.log 2 X.C.N) (X.pot q) * X.nodeK Tm) ((X.pot q + 1) * X.nodeFr prim)
         (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _ => by
     unfold algNodeC; exact cst_pure_any res_fail

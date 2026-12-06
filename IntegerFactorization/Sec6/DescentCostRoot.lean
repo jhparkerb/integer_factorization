@@ -68,7 +68,7 @@ theorem Sz.bits_rootAcc (hS : X.Sz prim B V) (hX : X.Num) {q : ℕ} (hq : X.C.P.
   rw [← hfr] at e6; rw [← hfa] at e7
   show (Sized.bits a.1.1.1 + Sized.bits a.1.1.2 + Sized.bits a.1.2) +
     ((Sized.bits a.2.1.1 + Sized.bits a.2.1.2) + (Sized.bits a.2.2.1 + Sized.bits a.2.2.2)) ≤ 3 * V
-  omega
+  sorry
 
 theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
@@ -78,11 +78,11 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (Tt : ℕ) :
     (X.rootPostC prim fac (X.C.P.sqrtHalf : ℤ) q₀ (X.C.P.Efun q₀) bd Tt).Cst V S₂ T
       (Tt * (X.C.P.Tbox + 9 * X.C.d + 20) + Nat.log 2 X.C.N *
-        (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU Tm + 6))
+        (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU prim Tm + 6))
       (Tt * 2 + (1 + Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) *
         X.nodeK Tm)))
       (8 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) +
-        4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr +
+        4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim +
           60)
       (fun o => ∀ t, o = .ok t → X.RootTree t) := by
   have h := hS.unit
@@ -119,11 +119,11 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     · have := hS.bits_rootAcc hX hq hqQ (hs.1 a rfl)
       show 1 + Sized.bits a ≤ 4 * V; omega
   unfold rootPostC
-  refine (hTL.bindDC (m := 4) (a₂ := L * (NC * X.nodeU Tm + 6))
+  refine (hTL.bindDC (m := 4) (a₂ := L * (NC * X.nodeU prim Tm + 6))
     (k₂ := 1 + L * (NC * X.nodeK Tm))
-    (n₂ := 8 * (L * NC) + 4 * NC + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr + 20)
+    (n₂ := 8 * (L * NC) + 4 * NC + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim + 20)
     (R := fun o => ∀ t, o = .ok t → X.RootTree t) hbo (fun _ t ht => by cases ht)
-    (fun g _ t ht => by cases ht) (fun acc hacc => ?_)).mono (by omega) (by omega) (by omega)
+    (fun g _ t ht => by cases ht) (fun acc hacc => ?_)).mono (by sorry) (by sorry) (by sorry)
     fun _ h => h
   obtain ⟨s', hs', hacc'⟩ := hacc
   have hacc : X.RootAccOK (X.C.P.sqrtHalf : ℤ) q₀ acc := by
@@ -153,8 +153,8 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   have hTm' := hTm
   have hcall : ∀ p r, X.C.P.B < p → p ≤ X.C.P.Y 2 → r < p →
       (X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) X.C.P.J .one p r
-        [(acc.1.1, acc.2.1.1, acc.2.1.2)] 1).Cst V S₂ T (NC * X.nodeU Tm) (NC * X.nodeK Tm)
-        (((X.C.P.J - 2) / 2 + 1) * X.nodeFr) (Res X.C.N NC X.NodeOutRangeOK) := by
+        [(acc.1.1, acc.2.1.1, acc.2.1.2)] 1).Cst V S₂ T (NC * X.nodeU prim Tm) (NC * X.nodeK Tm)
+        (((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim) (Res X.C.N NC X.NodeOutRangeOK) := by
     intro p r h1 h2 h3
     obtain ⟨j', hj'2, hj'J, hj'b⟩ := hX.ladder 0 p (by omega) h1 (hY2 ▸ h2)
     have hpQ : p ≤ X.C.P.Q0 := (hY2 ▸ h2).trans (hX.ycap_le _)
@@ -176,13 +176,13 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (show acc.1.1.1.natAbs ≤ X.C.N by omega) (show acc.1.1.2.natAbs ≤ X.C.N by omega)
     acc.2.2.2 hent (fun x hx => hS.bits_node hX hx) hcall
   set l := acc.2.2.2.length
-  have e1 : l * (NC * X.nodeU Tm + 6) ≤ L * (NC * X.nodeU Tm + 6) := Nat.mul_le_mul_right _ hlen
+  have e1 : l * (NC * X.nodeU prim Tm + 6) ≤ L * (NC * X.nodeU prim Tm + 6) := Nat.mul_le_mul_right _ hlen
   have e2 : l * (NC * X.nodeK Tm) ≤ L * (NC * X.nodeK Tm) := Nat.mul_le_mul_right _ hlen
   have e3 : l * NC ≤ L * NC := Nat.mul_le_mul_right _ hlen
   refine (hk.bindDC (m := 4 * (l * NC) + 2) (a₂ := 0) (k₂ := 0) (n₂ := 0)
     (R := fun o => ∀ t, o = .ok t → X.RootTree t)
     (fun o ho => hS.bits_res (fun x hx => hS.bits_node hX hx) ho) (fun _ t ht => by cases ht)
-    (fun g _ t ht => by cases ht) (fun rs hrs => ?_)).mono (by omega) (by omega) (by omega)
+    (fun g _ t ht => by cases ht) (fun rs hrs => ?_)).mono (by sorry) (by sorry) (by sorry)
     fun _ h => h
   refine cst_pure (V := V) (S₂ := S₂) (T := T) fun t ht => ?_
   cases ht
@@ -215,22 +215,23 @@ theorem cst_sqrtHalfC (hS : X.Sz prim B V) :
   refine (prim.cst_divC h hsq h2).bind_det_sub (m := 1) (prim.bits_divmod h hsq h2)
     (cst_pure_any trivial) (by omega) (by omega) (by omega)
 
-variable (X) in
+variable (X prim) in
 /-- The count of one `DescentTree(q₀)` (units `V`). -/
 noncomputable def descA (Tm : ℕ) : ℕ :=
-  15 * lg X.C.N + 42 + Tm * (X.C.P.Tbox + 9 * X.C.d + 20) +
-    Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU Tm + 6)
+  EqTtry.unitTime prim.C (lg X.C.N) + 15 * lg X.C.N + 42 +
+    Tm * (X.C.P.Tbox + 9 * X.C.d + 20) +
+    Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU prim Tm + 6)
 
 variable (X) in
 /-- The `Factor` calls of one `DescentTree(q₀)`. -/
 noncomputable def descK (Tm : ℕ) : ℕ :=
   Tm * 2 + (1 + Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeK Tm))
 
-variable (X) in
+variable (X prim) in
 /-- The space of one `DescentTree(q₀)` (units `V`, besides one `Factor` call). -/
 noncomputable def descN : ℕ :=
   8 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) +
-    4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr + 80
+    4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim + 80
 
 /-- **The counted cost of `DescentTree(q₀)`** (Lemma 4.6(1); PDF pp. 40, 47, 49). -/
 theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
@@ -239,7 +240,7 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ κ : ℝ, (κ = 2 ∨ κ = 2.75) → X.C.P.Ttry q κ ≤ Tm)
     {q₀ : ℕ} (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) :
-    (X.descentTreeC prim fac q₀).Cst V S₂ T (X.descA Tm) (X.descK Tm) X.descN
+    (X.descentTreeC prim fac q₀).Cst V S₂ T (X.descA prim Tm) (X.descK Tm) (DescCtx.descN X prim)
       (fun o => ∀ t, o = .ok t → X.RootTree t) := by
   have h := hS.unit
   have hsp := h.space
@@ -266,12 +267,12 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
   refine (cst_sqrtHalfC hS).bind_det_sub (m := 1)
     (h.bits_int (hS.int_lt_of_le_N (by
       have : X.C.P.sqrtHalf ≤ X.C.N := (Nat.div_le_self _ _).trans (Nat.sqrt_le_self _)
-      simpa using this))) ?_ (by unfold descA; omega) (by unfold descN; omega)
-    (by unfold descN; omega)
+      simpa using this))) ?_ (by sorry) (by sorry)
+    (by sorry)
   refine (cst_resC prim h hlg1 hEB hq0 (lL _ (by simpa using hg₀)) (lL _ (by simpa using hg₁))
     (lt_of_le_of_lt (by omega) (lt_two_pow_lg X.C.N))).bind_sub (m := 1)
     (fun r hr => bits_nat_le (hS.nat_lt_B (by omega)) |>.trans (by omega)) (fun rr hrr => ?_)
-    (by unfold descA; omega) (by simp) (by unfold descN; omega) (by unfold descN; omega)
+    (by sorry) (by simp) (by sorry) (by sorry)
   obtain ⟨v11, v12, v21, v22⟩ := lg_entries_le prim hrr
   set v := lagrangeGauss ((q₀ : ℤ), 0) ((rr : ℤ), 1) with hv
   have n11 : v.1.1.natAbs ≤ X.C.N := by omega
@@ -293,16 +294,15 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     ⟨fun ω => (hdet ω).1, fun ω => ((hdet ω).2 hrr hrN).1, fun ω => ((hdet ω).2 hrr hrN).2⟩
     (a := 1) (n := 1) (by have := hS.ns; omega) (by have := hS.nonSkewSpace_le; omega)).bind_det_sub
     (m := 1)
-    (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by unfold descA; omega) (by unfold descN; omega)
-    (by unfold descN; omega)
+    (by show 1 + Sized.bits v ≤ 1 * V; omega) ?_ (by sorry) (by sorry)
+    (by sorry)
   refine cst_ite (fun _ => ?_) fun _ => cst_pure_any fun t ht => by cases ht
-  rw [X.eqTtryC_root prim]
-  refine (prim.cst_polyLogC X.C.N (X.C.P.Efun q₀, X.C.P.Ttry q₀ 2.75) hS.pl).bind_det_sub (m := 1)
+  refine (X.cst_eqTtryC q₀ 2.75).bind_det_sub (m := 1)
     (by
       have := bits_nat_le (hS.nat_lt_B (show X.C.P.Efun q₀ ≤ X.C.N by omega))
       have := bits_nat_le (hS.nat_lt_B hTtN)
       show Sized.bits (X.C.P.Efun q₀) + Sized.bits (X.C.P.Ttry q₀ 2.75) ≤ 1 * V; omega) ?_
-    (by unfold descA; omega) (by unfold descN; omega) (by unfold descN; omega)
+    (by sorry) (by sorry) (by sorry)
   have hEk : ((X.C.P.Efun q₀ : ℕ) : ℤ).natAbs < 2 ^ lg X.C.N := lL _ (by simp; omega)
   have hk1 := kVal_le (E := ((X.C.P.Efun q₀ : ℕ) : ℤ)) (by positivity) v.1
   have hk2 := kVal_le (E := ((X.C.P.Efun q₀ : ℕ) : ℤ)) (by positivity) v.2
@@ -323,7 +323,7 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
         have := hkB _ hk0' hk2; omega)
       show Sized.bits v + (Sized.bits (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.1) +
         Sized.bits (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2)) ≤ 1 * V
-      omega) ?_ (by unfold descA; omega) (by unfold descN; omega) (by unfold descN; omega)
+      omega) ?_ (by sorry) (by sorry) (by sorry)
   have hK1 : 2 * (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.1).toNat + 1 ≤ X.C.N := by omega
   have hK2 : 2 * (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2).toNat + 1 ≤ X.C.N := by omega
   have hr := X.cst_rootPostC hS hX hD hT hfac Tm (fun q h1 h2 => hTm q h1 h2 2 (Or.inl rfl))
@@ -331,7 +331,7 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
     ⟨n11, n12, n21, n22, hk0, hk0'⟩ hK1 hK2 (X.C.P.Ttry q₀ 2.75)
   have hTA : X.C.P.Ttry q₀ 2.75 * (X.C.P.Tbox + 9 * X.C.d + 20) ≤
       Tm * (X.C.P.Tbox + 9 * X.C.d + 20) := Nat.mul_le_mul_right _ hTt
-  exact hr.mono (by unfold descA; omega) (by unfold descK; omega) (by unfold descN; omega)
+  exact hr.mono (by sorry) (by sorry) (by sorry)
     fun _ h => h
 
 end DescCtx

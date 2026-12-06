@@ -84,11 +84,6 @@ class StatedStepCosts (C : ℕ) : Type where
   Lemma 2.8: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …) are
   deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space". -/
   params : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
-  /-- `E_q`, with the window `T_try(q, κ)` (`DescCtx.eqTtryC`). PDF p. 12, Lemma 2.8:
-  "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand, … in
-  `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"; the paper states no separate cost
-  for `T_try` (`docs/costs.md` §C). -/
-  eqTtry : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
   /-- `(y*(X*, Y_k), u₀(X*, Y_k))` (`DescCtx.tunedC`). PDF p. 12, Lemma 2.8, as for `eqTtry`. -/
   tuned : (N : ℕ) → StatedCost (C * lg N ^ C) (C * lg N ^ C)
 
@@ -99,7 +94,6 @@ set_option warn.classDefReducibility false in
 (it is passed explicitly, so it stays semireducible). -/
 def exact (C : ℕ) : StatedStepCosts C where
   params _ := .atBound _ _
-  eqTtry _ := .atBound _ _
   tuned _ := .atBound _ _
 
 /-- The hypothesis `StatedStepCosts C` is satisfiable for every `C`. -/

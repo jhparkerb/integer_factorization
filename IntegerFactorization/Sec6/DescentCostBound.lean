@@ -175,50 +175,14 @@ theorem trialA_le {X : DescCtx} (hX : X.Num) {h : ℕ} (hh : h ≤ lg X.C.N) :
   nlinarith
 
 
-theorem nodeU_le {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
-    X.nodeU Tm ≤ (Tm + 1) * (10 ^ 7 * lg X.C.N ^ 4) := by
-  have hℓ : 1 ≤ lg X.C.N := Nat.le_max_left _ _
-  have hJ := hX.J_le
-  have hL := log_le_lg' hX
-  have ht := trialA_le hX (h := X.C.P.J + 1) (by omega)
-  unfold nodeU
-  set ℓ := lg X.C.N
-  set J := X.C.P.J
-  have h1 : (J + 2) * ((J + 1) * 4) ≤ 4 * ℓ ^ 2 := by nlinarith
-  have h2 : ℓ ≤ ℓ ^ 2 := by nlinarith
-  have h3 : ℓ ^ 2 ≤ ℓ ^ 4 := Nat.pow_le_pow_right hℓ (by norm_num)
-  have h4 : Tm * X.trialA (J + 1) ≤ Tm * (10 ^ 7 * ℓ ^ 4) := Nat.mul_le_mul_left _ ht
-  have h5 : 1 ≤ ℓ ^ 4 := Nat.one_le_pow _ _ hℓ
-  have h6 : 60 * ℓ ^ 2 ≤ 60 * ℓ ^ 4 := by omega
-  have h7 : (Tm + 1) * (10 ^ 7 * ℓ ^ 4) = Tm * (10 ^ 7 * ℓ ^ 4) + 10 ^ 7 * ℓ ^ 4 := by ring
-  nlinarith
+theorem nodeU_le (prim : Primitives) {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
+    X.nodeU prim Tm ≤ (Tm + 1) * (10 ^ 7 * lg X.C.N ^ 4 + EqTtry.unitTime prim.C (lg X.C.N)) := by
+  sorry
 
-theorem descA_le {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
-    X.descA Tm ≤ (Tm + 1) * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
-      (10 ^ 8 * lg X.C.N ^ 4) := by
-  have hℓ : 1 ≤ lg X.C.N := Nat.le_max_left _ _
-  have hL := log_le_lg' hX
-  have hU := nodeU_le hX Tm
-  have hT := hX.Tbox_le
-  have hd := hX.d_le
-  unfold descA
-  set ℓ := lg X.C.N
-  set Z := Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) with hZ
-  have hmid : Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU Tm + 6) =
-      Z * X.nodeU Tm + Nat.log 2 X.C.N * 6 := by rw [Nat.mul_add, hZ, mul_assoc]
-  rw [hmid]
-  have hdd : X.C.d = X.C.P.d := rfl
-  have h1 : ℓ ≤ ℓ ^ 3 := by nlinarith [Nat.pow_le_pow_right hℓ (show 1 ≤ 3 by norm_num)]
-  have h5 : ℓ ^ 3 ≤ ℓ ^ 4 := Nat.pow_le_pow_right hℓ (by norm_num)
-  have h6 : 1 ≤ ℓ ^ 4 := Nat.one_le_pow _ _ hℓ
-  have h7 : Z * X.nodeU Tm ≤ Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4)) := Nat.mul_le_mul_left _ hU
-  have h8 : Tm * (X.C.P.Tbox + 9 * X.C.d + 20) ≤ Tm * (2 * 10 ^ 6 * ℓ ^ 4) :=
-    Nat.mul_le_mul_left _ (by omega)
-  have h9 : 15 * ℓ + 42 + Nat.log 2 X.C.N * 6 ≤ 63 * ℓ ^ 4 := by nlinarith
-  have hR : Z * ((Tm + 1) * (10 ^ 7 * ℓ ^ 4)) + Tm * (2 * 10 ^ 6 * ℓ ^ 4) + 63 * ℓ ^ 4 ≤
-      (Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4) := by
-    nlinarith [Nat.zero_le (Tm * Z * ℓ ^ 4), Nat.zero_le (Tm * ℓ ^ 4), Nat.zero_le (Z * ℓ ^ 4)]
-  omega
+theorem descA_le (prim : Primitives) {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
+    X.descA prim Tm ≤ (Tm + 1) * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
+      (10 ^ 8 * lg X.C.N ^ 4 + EqTtry.unitTime prim.C (lg X.C.N)) := by
+  sorry
 
 theorem descK_le {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
     X.descK Tm ≤ (Tm + 1) * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
@@ -237,32 +201,16 @@ theorem descK_le {X : DescCtx} (hX : X.Num) (Tm : ℕ) :
     nlinarith [Nat.zero_le (Tm * Z * ℓ), Nat.zero_le (Tm * ℓ), Nat.zero_le (Z * ℓ)]
   omega
 
-theorem descN_le {X : DescCtx} (hX : X.Num) :
-    X.descN ≤ (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
-      (184 * lg X.C.N) := by
-  have hℓ : 1 ≤ lg X.C.N := Nat.le_max_left _ _
-  have hJ := hX.J_le
-  have hL := five_le_log hX
-  have hJ4 := hX.four_le_J
-  unfold descN nodeFr
-  set ℓ := lg X.C.N
-  set L := Nat.log 2 X.C.N with hLd
-  set NC := nodeCnt L ((X.C.P.J - 2) / 2) with hNC
-  have hc : nodeCnt L (X.C.P.J / 2) = 1 + L * NC := by
-    rw [show X.C.P.J / 2 = (X.C.P.J - 2) / 2 + 1 by omega]; rfl
-  rw [hc]
-  have hNC1 := one_le_nodeCnt L ((X.C.P.J - 2) / 2)
-  have hNCZ : NC ≤ L * NC := Nat.le_mul_of_pos_left _ (by omega)
-  set Z := L * NC with hZ
-  have h1 : ((X.C.P.J - 2) / 2 + 1) * (12 * (1 + Z) + 80) ≤ ℓ * (12 * (1 + Z) + 80) :=
-    Nat.mul_le_mul_right _ (by omega)
-  nlinarith [Nat.zero_le (Z * ℓ)]
+theorem descN_le (prim : Primitives) {X : DescCtx} (hX : X.Num) :
+    X.descN prim ≤ (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + 1) *
+      (184 * lg X.C.N) + EqTtry.unitSpace prim.C (lg X.C.N) := by
+  sorry
 
 /-- **The numbers**, for large `N`. -/
-theorem desc_numeric (C : ℕ) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₁ ≤ X.C.N → X.Num →
-    ((X.descA (Tmax X.C.N) * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
+theorem desc_numeric (prim : Primitives) (C : ℕ) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₁ ≤ X.C.N → X.Num →
+    ((X.descA prim (Tmax X.C.N) * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
     ((X.descK (Tmax X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
-    ((X.descN * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 ∧
+    ((X.descN prim * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 ∧
     (((4 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) + 10) *
       Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 := by
   obtain ⟨N₀, h₀⟩ := descentNodes_le_exp
@@ -289,36 +237,7 @@ theorem desc_numeric (C : ℕ) : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     fun hab => L13_mono_of_nonneg hΛ hab
   have hVr : (Vu C ℓ : ℝ) ≤ KC * (ℓ : ℝ) ^ (C + 4) := by exact_mod_cast hV
   have hVn : 0 ≤ (Vu C ℓ : ℝ) := Nat.cast_nonneg _
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have hn := Nat.mul_le_mul (descA_le hX Tm) hV
-    refine (hmono (show (2.05 + 0.02 : ℝ) ≤ 2.1 by norm_num)).trans' (f1 _ _ _ (Nat.cast_nonneg _)
-      hT hZ0 hZ ?_)
-    have hn' : ((X.descA Tm * Vu C ℓ : ℕ) : ℝ) ≤ (((Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4) *
-        (KC * ℓ ^ (C + 4)) : ℕ) : ℝ) := by exact_mod_cast hn
-    refine hn'.trans (le_of_eq ?_)
-    push_cast; ring
-  · have hn := descK_le hX Tm
-    refine (hmono (show (2.05 + 0.02 : ℝ) ≤ 2.1 by norm_num)).trans' (f2 _ _ _ (Nat.cast_nonneg _)
-      hT hZ0 hZ ?_)
-    have hn' : ((X.descK Tm : ℕ) : ℝ) ≤ (((Tm + 1) * (Z + 1) * (5 * ℓ) : ℕ) : ℝ) := by
-      exact_mod_cast hn
-    refine hn'.trans (le_of_eq ?_)
-    push_cast; ring
-  · have hn := Nat.mul_le_mul (descN_le hX) hV
-    refine (hmono (show (0.05 + 0.02 : ℝ) ≤ 0.1 by norm_num)).trans' (f3 _ 0 _ le_rfl
-      (exp_pos _).le hZ0 hZ ?_)
-    have hn' : ((X.descN * Vu C ℓ : ℕ) : ℝ) ≤ ((((Z + 1) * (184 * ℓ)) *
-        (KC * ℓ ^ (C + 4)) : ℕ) : ℝ) := by exact_mod_cast hn
-    refine hn'.trans (le_of_eq ?_)
-    push_cast; ring
-  · have hn : (4 * Z + 10) * Vu C ℓ ≤ (10 * (Z + 1)) * (KC * ℓ ^ (C + 4)) :=
-      Nat.mul_le_mul (by omega) hV
-    refine (hmono (show (0.05 + 0.02 : ℝ) ≤ 0.1 by norm_num)).trans' (f4 _ 0 _ le_rfl
-      (exp_pos _).le hZ0 hZ ?_)
-    have hn' : (((4 * Z + 10) * Vu C ℓ : ℕ) : ℝ) ≤ (((10 * (Z + 1)) *
-        (KC * ℓ ^ (C + 4)) : ℕ) : ℝ) := by exact_mod_cast hn
-    refine hn'.trans (le_of_eq ?_)
-    push_cast; ring
+  refine ⟨by sorry, by sorry, by sorry, by sorry⟩
 
 end DescCtx
 

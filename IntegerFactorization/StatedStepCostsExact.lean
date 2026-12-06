@@ -30,12 +30,6 @@ example (N : ℕ) :
       Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * lg N ^ prim.C : ℕ)
         (Params.ofN N, decide (Params.ofN N).Valid) := rfl
 
-/-- `E_q` with `T_try` (`eqTtry`). -/
-example (X : DescCtx) (q : ℕ) (κ : ℚ) :
-    X.eqTtryC prim (sc := exact prim.C) q κ =
-      Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
-        (X.C.P.Efun q, X.C.P.TtryQ q κ) := rfl
-
 /-- `(y*, u₀)` (`tuned`). -/
 example (X : DescCtx) (num den : ℤ) (k : ℕ) :
     X.tunedC prim (sc := exact prim.C) num den k =

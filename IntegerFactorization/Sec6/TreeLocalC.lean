@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.TreeLocalCBase
+public import IntegerFactorization.Sec6.EqTtryComp
 public import IntegerFactorization.Sec6.CharLaw
 
 @[expose] public section
@@ -248,7 +249,7 @@ theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec)
   refine (Comp.toReal_det_le (X.out_bucketC_bucket hP hL hj hjb) _ _).trans ?_
   refine (Comp.toReal_det_le (c := X.eqTtryC prim v.q 2)
     (v := (X.C.P.Efun v.q, X.C.P.Ttry v.q 2))
-    (fun _ => by rw [Params.Ttry_two]; rfl) _ _).trans ?_
+    (fun ω => by rw [X.out_eqTtryC prim v.q 2, Params.Ttry_two]) _ _).trans ?_
   exact Comp.toReal_det_le (X.out_boxSetupC_lg prim v.q v.rq) _ _
 
 open Classical in
@@ -515,7 +516,7 @@ theorem descentTreeC_stage [StatedStepCosts prim.C] {q₀ : ℕ} (hq : q₀.Prim
   · rw [decide_eq_true hns, if_pos rfl, if_pos hns, zero_add]
     refine (Comp.toReal_det_le (c := X.eqTtryC prim q₀ 2.75)
       (v := (X.C.P.Efun q₀, X.C.P.Ttry q₀ 2.75))
-      (fun _ => by rw [Params.Ttry_root]; rfl) _ _).trans ?_
+      (fun ω => by rw [X.out_eqTtryC prim q₀ 2.75, Params.Ttry_root]) _ _).trans ?_
     exact Comp.toReal_det_le (X.out_boxSetupC_lg prim q₀ _) _ _
   · rw [decide_eq_false hns, if_neg Bool.false_ne_true, pf_pure_fail, if_neg hns]
     linarith
