@@ -138,7 +138,7 @@ theorem descentTreeC_tb (prim : Primitives)
     (X.descentTreeC prim fac q₀).TB (ENNReal.ofReal (L13 X.C.N 2.1) * (1 + S₂))
       (fun o => ∀ t, o = .ok t → X.TreeOK t) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
-  obtain ⟨N₂, hN₂⟩ := desc_numeric prim prim.C
+  obtain ⟨N₂, hN₂⟩ := desc_numeric prim
   obtain ⟨N₃, hN₃⟩ := descentTreeC_visits_factorRange
   refine ⟨max (max N₀ N₂) N₃, fun X hP hN hD fac S₁ S₂ T hfac q₀ hq₀ hq1 hq2 => ?_⟩
   have hX := (hN₀ X hP (le_of_max_le_left (le_of_max_le_left hN))).1
@@ -207,7 +207,7 @@ theorem descentTreeC_sb_of_descHypBox (prim : Primitives)
     (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)
       (fun o => ∀ t, o = .ok t → X.TreeOKAll t) := by
   obtain ⟨N₀, hN₀⟩ := num_eventually
-  obtain ⟨N₂, hN₂⟩ := desc_numeric prim prim.C
+  obtain ⟨N₂, hN₂⟩ := desc_numeric prim
   obtain ⟨N₃, hN₃⟩ := descentTreeC_visits_factorRange
   refine ⟨max (max N₀ N₂) N₃, fun X hP hN hD fac S₁ S₂ T hfac q₀ hq₀ hq1 hq2 => ?_⟩
   have hX := (hN₀ X hP (le_of_max_le_left (le_of_max_le_left hN))).1

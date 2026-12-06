@@ -335,22 +335,24 @@ theorem descN_le (prim : Primitives) {X : DescCtx} (hX : X.Num) :
   nlinarith [Nat.zero_le (Z * ℓ), Nat.zero_le (ℓ * EqTtry.unitSpace prim.C ℓ),
     Nat.zero_le (Z * EqTtry.unitSpace prim.C ℓ)]
 
+set_option maxHeartbeats 4000000 in
 /-- **The numbers**, for large `N`. -/
-theorem desc_numeric (prim : Primitives) (C : ℕ) : ∃ N₁ : ℕ,
+theorem desc_numeric (prim : Primitives) : ∃ N₁ : ℕ,
     ∀ X : DescCtx, X.C.P.Spec → N₁ ≤ X.C.N → X.Num →
-    ((X.descA prim (Tmax X.C.N) * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
+    ((X.descA prim (Tmax X.C.N) * Vu prim.C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
     ((X.descK (Tmax X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 2.1 ∧
-    ((X.descN prim * Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 ∧
+    ((X.descN prim * Vu prim.C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 ∧
     (((4 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) + 10) *
-      Vu C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 := by
+      Vu prim.C (lg X.C.N) : ℕ) : ℝ) ≤ L13 X.C.N 0.1 := by
   obtain ⟨N₀, h₀⟩ := descentNodes_le_exp
-  set KC : ℕ := (C + 7) * ((C + 3) * 17) ^ 2 with hKC
+  set KC : ℕ := (prim.C + 7) * ((prim.C + 3) * 17) ^ 2 with hKC
   have hKC0 : (0 : ℝ) ≤ KC := Nat.cast_nonneg _
-  have e1 := evBound ((10 ^ 8 * KC : ℕ) : ℝ) (Nat.cast_nonneg _) (C + 8)
-    (a := 2.05) (by norm_num)
+  have e1 := evBound (((10 ^ 8 + 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2) * KC : ℕ) : ℝ)
+    (Nat.cast_nonneg _) (prim.C + 9) (a := 2.05) (by norm_num)
   have e2 := evBound ((5 : ℕ) : ℝ) (Nat.cast_nonneg _) 1 (a := 2.05) (by norm_num)
-  have e3 := evBound ((184 * KC : ℕ) : ℝ) (Nat.cast_nonneg _) (C + 5) (a := 0.05) (by norm_num)
-  have e4 := evBound ((10 * KC : ℕ) : ℝ) (Nat.cast_nonneg _) (C + 4) (a := 0.05) (by norm_num)
+  have e3 := evBound (((184 + 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2) * KC : ℕ) : ℝ)
+    (Nat.cast_nonneg _) (prim.C + 8) (a := 0.05) (by norm_num)
+  have e4 := evBound ((10 * KC : ℕ) : ℝ) (Nat.cast_nonneg _) (prim.C + 4) (a := 0.05) (by norm_num)
   obtain ⟨N₂, h₂⟩ := Filter.eventually_atTop.1 (e1.and (e2.and (e3.and (e4.and
     eventually_Lambda13_nonneg))))
   refine ⟨max N₀ N₂, fun X hS hN hX => ?_⟩
@@ -358,7 +360,7 @@ theorem desc_numeric (prim : Primitives) (C : ℕ) : ∃ N₁ : ℕ,
   have hd := h₀ X.C.P hS (le_trans (le_max_left _ _) hN)
   have hZ := Z_le hX hd
   have hℓ : 1 ≤ lg X.C.N := Nat.le_max_left _ _
-  have hV := Vu_le C hℓ
+  have hV := Vu_le prim.C hℓ
   set Z := Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) with hZd
   set ℓ := lg X.C.N with hℓd
   set Tm := Tmax X.C.N with hTm
@@ -366,9 +368,192 @@ theorem desc_numeric (prim : Primitives) (C : ℕ) : ∃ N₁ : ℕ,
   have hZ0 : (0 : ℝ) ≤ Z := Nat.cast_nonneg _
   have hmono : ∀ {a b : ℝ}, a ≤ b → L13 X.C.N a ≤ L13 X.C.N b :=
     fun hab => L13_mono_of_nonneg hΛ hab
-  have hVr : (Vu C ℓ : ℝ) ≤ KC * (ℓ : ℝ) ^ (C + 4) := by exact_mod_cast hV
-  have hVn : 0 ≤ (Vu C ℓ : ℝ) := Nat.cast_nonneg _
-  refine ⟨by sorry, by sorry, by sorry, by sorry⟩
+  have hVr : (Vu prim.C ℓ : ℝ) ≤ KC * (ℓ : ℝ) ^ (prim.C + 4) := by exact_mod_cast hV
+  have hVn : 0 ≤ (Vu prim.C ℓ : ℝ) := Nat.cast_nonneg _
+  have hB2 : ((prim.C + 3) * (16 * ℓ ^ 2) + 1) ^ 2 ≤ ((prim.C + 3) * 17) ^ 2 * ℓ ^ 4 := by
+    have h1 : (prim.C + 3) * (16 * ℓ ^ 2) + 1 ≤ (prim.C + 3) * 17 * ℓ ^ 2 := by
+      have : 1 ≤ (prim.C + 3) * ℓ ^ 2 := Nat.mul_pos (by omega) (by positivity)
+      nlinarith
+    calc _ ≤ ((prim.C + 3) * 17 * ℓ ^ 2) ^ 2 := Nat.pow_le_pow_left h1 2
+      _ = _ := by ring
+  have hUT : EqTtry.unitTime prim.C ℓ ≤ 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2 * ℓ ^ 5 := by
+    unfold EqTtry.unitTime
+    have h80 : 800 * (ℓ + 1) ≤ 1600 * ℓ := by nlinarith
+    calc
+      800 * (ℓ + 1) * (2 ^ 64 * ((prim.C + 3) * (16 * ℓ ^ 2) + 1) ^ 2) =
+          (800 * (ℓ + 1)) * (2 ^ 64 * ((prim.C + 3) * (16 * ℓ ^ 2) + 1) ^ 2) := by ac_rfl
+      _ ≤ (1600 * ℓ) * (2 ^ 64 * (((prim.C + 3) * 17) ^ 2 * ℓ ^ 4)) :=
+        Nat.mul_le_mul h80 (Nat.mul_le_mul_left _ hB2)
+      _ = 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2 * ℓ ^ 5 := by
+        rw [show (1600 * ℓ) * (2 ^ 64 * (((prim.C + 3) * 17) ^ 2 * ℓ ^ 4)) =
+            1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2 * (ℓ * ℓ ^ 4) by ac_rfl]
+        rw [show ℓ * ℓ ^ 4 = ℓ ^ 5 by
+          rw [show ℓ ^ 5 = ℓ ^ 4 * ℓ by
+            rw [show 5 = 4 + 1 by norm_num, pow_succ]]
+          ac_rfl]
+  have hUS : EqTtry.unitSpace prim.C ℓ ≤ 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2 * ℓ ^ 4 := by
+    unfold EqTtry.unitSpace EqTtry.operandE
+    calc
+      85 * (2 ^ 30 * ((prim.C + 3) * (16 * ℓ ^ 2) + 1) ^ 2) =
+          85 * 2 ^ 30 * ((prim.C + 3) * (16 * ℓ ^ 2) + 1) ^ 2 := by ac_rfl
+      _ ≤ 85 * 2 ^ 30 * (((prim.C + 3) * 17) ^ 2 * ℓ ^ 4) := Nat.mul_le_mul_left _ hB2
+      _ = _ := by ac_rfl
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have hn := Nat.mul_le_mul (descA_le prim hX Tm) hV
+    rw [← hℓd, ← hZd, ← hKC] at hn
+    refine (hmono (show (2.05 + 0.02 : ℝ) ≤ 2.1 by norm_num)).trans' (f1 _ _ _ (Nat.cast_nonneg _)
+      hT hZ0 hZ ?_)
+    have hn' : ((X.descA prim Tm * Vu prim.C ℓ : ℕ) : ℝ) ≤
+        ((((Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ) *
+          (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ)) := by exact_mod_cast hn
+    refine hn'.trans ?_
+    have hA : (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ) * (KC * ℓ ^ (prim.C + 4)) ≤
+        (10 ^ 8 + 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2) * KC * ℓ ^ (prim.C + 9) := by
+      have hp1 : ℓ ^ 4 * ℓ ^ (prim.C + 4) = ℓ ^ (prim.C + 8) := by
+        rw [← pow_add]
+        congr 1
+        omega
+      have hp2 : ℓ ^ 5 * ℓ ^ (prim.C + 4) = ℓ ^ (prim.C + 9) := by
+        rw [← pow_add]
+        congr 1
+        omega
+      have hp3 : ℓ ^ (prim.C + 8) ≤ ℓ ^ (prim.C + 9) := Nat.pow_le_pow_right hℓ (by omega)
+      have hp1' : ℓ ^ (prim.C + 4) * ℓ ^ 4 = ℓ ^ (prim.C + 8) := by
+        simpa [mul_comm] using hp1
+      have hp2' : ℓ ^ (prim.C + 4) * ℓ ^ 5 = ℓ ^ (prim.C + 9) := by
+        simpa [mul_comm] using hp2
+      calc
+        (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ) * (KC * ℓ ^ (prim.C + 4)) =
+            ℓ ^ (prim.C + 4) * (KC * (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ)) := by ac_rfl
+        _ = ℓ ^ (prim.C + 4) * (KC * (10 ^ 8 * ℓ ^ 4)) +
+            ℓ ^ (prim.C + 4) * (KC * EqTtry.unitTime prim.C ℓ) := by rw [Nat.mul_add, Nat.mul_add]
+        _ ≤ ℓ ^ (prim.C + 8) * (KC * 10 ^ 8) + ℓ ^ (prim.C + 9) * (KC *
+            (1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2)) := by
+          have h1 : ℓ ^ (prim.C + 4) * (KC * (10 ^ 8 * ℓ ^ 4)) ≤
+              ℓ ^ (prim.C + 8) * (KC * 10 ^ 8) := by
+            rw [show ℓ ^ (prim.C + 4) * (KC * (10 ^ 8 * ℓ ^ 4)) =
+                ℓ ^ (prim.C + 4) * ℓ ^ 4 * (KC * 10 ^ 8) by ac_rfl]
+            rw [hp1']
+          have h2 : ℓ ^ (prim.C + 4) * (KC * EqTtry.unitTime prim.C ℓ) ≤
+              ℓ ^ (prim.C + 9) * (KC * (1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2)) := by
+            rw [show ℓ ^ (prim.C + 4) * (KC * EqTtry.unitTime prim.C ℓ) =
+                ℓ ^ (prim.C + 4) * KC * EqTtry.unitTime prim.C ℓ by ac_rfl]
+            calc
+              ℓ ^ (prim.C + 4) * KC * EqTtry.unitTime prim.C ℓ ≤
+                  ℓ ^ (prim.C + 4) * KC * (1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2 * ℓ ^ 5) :=
+                Nat.mul_le_mul_left (ℓ ^ (prim.C + 4) * KC) hUT
+              _ = ℓ ^ (prim.C + 4) * ℓ ^ 5 * (KC * (1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2)) := by
+                ac_rfl
+              _ = ℓ ^ (prim.C + 9) * (KC * (1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2)) := by
+                rw [hp2']
+          exact Nat.add_le_add h1 h2
+        _ ≤ ℓ ^ (prim.C + 9) * (KC * 10 ^ 8) + ℓ ^ (prim.C + 9) * (KC *
+            (1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2)) := Nat.add_le_add
+          (Nat.mul_le_mul_right (KC * 10 ^ 8) hp3) le_rfl
+        _ = ℓ ^ (prim.C + 9) * (KC * (10 ^ 8 + 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2)) := by
+          ring_nf
+        _ = (10 ^ 8 + 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2) * KC * ℓ ^ (prim.C + 9) := by ac_rfl
+
+    have hA' : (((Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ) *
+        (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ) ≤
+        ((10 ^ 8 + 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2) * KC : ℕ) * (Tm + 1) * (Z + 1) *
+          (lg X.C.N : ℝ) ^ (prim.C + 9) := by
+      rw [← hℓd]
+      have hA''' : (((Tm + 1) * (Z + 1) * (10 ^ 8 * ℓ ^ 4 + EqTtry.unitTime prim.C ℓ) *
+          (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ) ≤
+          (((Tm + 1) * (Z + 1) * (((10 ^ 8 + 1600 * 2 ^ 64 * ((prim.C + 3) * 17) ^ 2) * KC *
+            ℓ ^ (prim.C + 9))) : ℕ) : ℝ) := by
+        exact_mod_cast (by
+          simpa [Nat.mul_assoc] using Nat.mul_le_mul_left ((Tm + 1) * (Z + 1)) hA)
+      refine hA'''.trans ?_
+      push_cast
+      exact le_of_eq (by ac_rfl)
+    exact hA'
+  · have hn := descK_le hX Tm
+    refine (hmono (show (2.05 + 0.02 : ℝ) ≤ 2.1 by norm_num)).trans' (f2 _ _ _ (Nat.cast_nonneg _)
+      hT hZ0 hZ ?_)
+    have hn' : ((X.descK Tm : ℕ) : ℝ) ≤ (((Tm + 1) * (Z + 1) * (5 * ℓ) : ℕ) : ℝ) := by
+      exact_mod_cast hn
+    refine hn'.trans (le_of_eq ?_)
+    push_cast; ring
+  · have hn := Nat.mul_le_mul (descN_le prim hX) hV
+    rw [← hℓd, ← hZd, ← hKC] at hn
+    refine (hmono (show (0.05 + 0.02 : ℝ) ≤ 0.1 by norm_num)).trans' (f3 _ 0 _ le_rfl
+      (exp_pos _).le hZ0 hZ ?_)
+    have hn' : ((X.descN prim * Vu prim.C ℓ : ℕ) : ℝ) ≤
+        ((((Z + 1) * (184 * ℓ + EqTtry.unitSpace prim.C ℓ) : ℕ) *
+          (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ) := by
+      exact_mod_cast hn
+    refine hn'.trans ?_
+    have hA : (184 * ℓ + EqTtry.unitSpace prim.C ℓ) * (KC * ℓ ^ (prim.C + 4)) ≤
+        (184 + 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2) * KC * ℓ ^ (prim.C + 8) := by
+      have hp1 : ℓ * ℓ ^ (prim.C + 4) = ℓ ^ (prim.C + 5) := by
+        rw [show ℓ ^ (prim.C + 5) = ℓ ^ (prim.C + 4) * ℓ by
+          rw [show prim.C + 5 = prim.C + 4 + 1 by omega, pow_succ]]
+        ac_rfl
+      have hp2 : ℓ ^ 4 * ℓ ^ (prim.C + 4) = ℓ ^ (prim.C + 8) := by
+        rw [← pow_add]
+        congr 1
+        omega
+      have hp3 : ℓ ^ (prim.C + 5) ≤ ℓ ^ (prim.C + 8) := Nat.pow_le_pow_right hℓ (by omega)
+      have hp2' : ℓ ^ (prim.C + 4) * ℓ ^ 4 = ℓ ^ (prim.C + 8) := by
+        simpa [mul_comm] using hp2
+      calc
+        (184 * ℓ + EqTtry.unitSpace prim.C ℓ) * (KC * ℓ ^ (prim.C + 4)) =
+            ℓ ^ (prim.C + 4) * (KC * (184 * ℓ + EqTtry.unitSpace prim.C ℓ)) := by ac_rfl
+        _ = ℓ ^ (prim.C + 4) * (KC * (184 * ℓ)) +
+            ℓ ^ (prim.C + 4) * (KC * EqTtry.unitSpace prim.C ℓ) := by
+          rw [Nat.mul_add, Nat.mul_add]
+        _ ≤ ℓ ^ (prim.C + 8) * (KC * 184) + ℓ ^ (prim.C + 8) * (KC *
+            (85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2)) := by
+          have h1 : ℓ ^ (prim.C + 4) * (KC * (184 * ℓ)) ≤ ℓ ^ (prim.C + 8) * (KC * 184) := by
+            rw [show ℓ ^ (prim.C + 4) * (KC * (184 * ℓ)) =
+                ℓ ^ (prim.C + 4) * ℓ * (KC * 184) by ac_rfl]
+            rw [show ℓ ^ (prim.C + 4) * ℓ = ℓ ^ (prim.C + 5) by
+              rw [mul_comm, hp1]]
+            exact Nat.mul_le_mul_right (KC * 184) hp3
+          have h2 : ℓ ^ (prim.C + 4) * (KC * EqTtry.unitSpace prim.C ℓ) ≤
+              ℓ ^ (prim.C + 8) * (KC * (85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2)) := by
+            rw [show ℓ ^ (prim.C + 4) * (KC * EqTtry.unitSpace prim.C ℓ) =
+                ℓ ^ (prim.C + 4) * KC * EqTtry.unitSpace prim.C ℓ by ac_rfl]
+            calc
+              ℓ ^ (prim.C + 4) * KC * EqTtry.unitSpace prim.C ℓ ≤
+                  ℓ ^ (prim.C + 4) * KC * (85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2 * ℓ ^ 4) :=
+                Nat.mul_le_mul_left (ℓ ^ (prim.C + 4) * KC) hUS
+              _ = ℓ ^ (prim.C + 4) * ℓ ^ 4 * (KC * (85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2)) := by
+                ac_rfl
+              _ = ℓ ^ (prim.C + 8) * (KC * (85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2)) := by
+                rw [hp2']
+          exact Nat.add_le_add h1 h2
+        _ = ℓ ^ (prim.C + 8) * (KC * (184 + 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2)) := by
+          ring_nf
+        _ = (184 + 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2) * KC * ℓ ^ (prim.C + 8) := by ac_rfl
+
+    have hA' : ((((Z + 1) * (184 * ℓ + EqTtry.unitSpace prim.C ℓ) : ℕ) *
+        (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ) ≤
+        ((184 + 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2) * KC : ℕ) * (0 + 1) * (Z + 1) *
+          (lg X.C.N : ℝ) ^ (prim.C + 8) := by
+      rw [← hℓd]
+      have hA''' : ((((Z + 1) * (184 * ℓ + EqTtry.unitSpace prim.C ℓ) : ℕ) *
+          (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ) ≤
+          (((Z + 1) * (((184 + 85 * 2 ^ 30 * ((prim.C + 3) * 17) ^ 2) * KC *
+            ℓ ^ (prim.C + 8))) : ℕ) : ℝ) := by
+        exact_mod_cast (by
+          simpa [Nat.mul_assoc] using Nat.mul_le_mul_left (Z + 1) hA)
+      refine hA'''.trans ?_
+      push_cast
+      norm_num
+      exact le_of_eq (by ac_rfl)
+    exact hA'
+  · have hn : (4 * Z + 10) * Vu prim.C ℓ ≤ (10 * (Z + 1)) * (KC * ℓ ^ (prim.C + 4)) :=
+      Nat.mul_le_mul (by omega) hV
+    refine (hmono (show (0.05 + 0.02 : ℝ) ≤ 0.1 by norm_num)).trans' (f4 _ 0 _ le_rfl
+      (exp_pos _).le hZ0 hZ ?_)
+    have hn' : (((4 * Z + 10) * Vu prim.C ℓ : ℕ) : ℝ) ≤ (((10 * (Z + 1)) *
+        (KC * ℓ ^ (prim.C + 4)) : ℕ) : ℝ) := by exact_mod_cast hn
+    refine hn'.trans (le_of_eq ?_)
+    push_cast; ring
+
 
 end DescCtx
 
