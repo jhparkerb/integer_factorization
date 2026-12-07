@@ -131,7 +131,8 @@ theorem finB_kappa0C : (Tuned.kappa0C prim P).FinB := by
 theorem finB_u0C (X : ℚ) (yk Lx Ly : ℕ) : (Tuned.u0C prim P X yk Lx Ly).FinB := by
   unfold u0C
   refine Comp.finB_bind (finB_lnhC prim P _ _) fun _ => Comp.finB_bind (finB_lnhC prim P _ _)
-    fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => ?_
+    fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind
+    (prim.finB_subC _ _) fun _ => ?_
   split
   · exact prim.finB_ceilDivIntC _ _ _
   · exact Comp.finB_pure _

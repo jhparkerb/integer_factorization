@@ -214,12 +214,12 @@ theorem space_aux (E D sG : ℕ) :
 theorem time_aux (ℓ P pX pY Q tG : ℕ) (hP : P ≤ ℓ) (hpX : pX ≤ 3 * ℓ + 10)
     (hpY : pY ≤ 3 * ℓ + 10) :
     (3 * (2 * ℓ) + 16 * pX + 16) * Q +
-      ((3 * ℓ + 16 * pY + 16) * Q + ((P - 1) * Q + 2 * Q)) +
+      ((3 * ℓ + 16 * pY + 16) * Q + ((P - 1) * Q + 3 * Q)) +
         ((3 * (2 * ℓ) + 16 * pX + 16) * Q +
             ((3 * ℓ + 16 * pY + 16) * Q +
               ((P + 3) * Q +
                 ((3 * (2 * ℓ) + 16 * pX + 16) * Q +
-                    ((3 * ℓ + 16 * pY + 16) * Q + ((P - 1) * Q + 2 * Q)) +
+                    ((3 * ℓ + 16 * pY + 16) * Q + ((P - 1) * Q + 3 * Q)) +
                   (P * Q + 7 * Q)))) +
           tG) ≤ 1200 * (ℓ + 1) * Q + tG := by
   have h1 := Nat.mul_le_mul_right Q (show 3 * (2 * ℓ) + 16 * pX + 16 ≤ 54 * ℓ + 176 by omega)
@@ -352,6 +352,15 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
   have haE : (FixedPoint.lnDyNum P.Plog X.num.toNat X.den).natAbs < 2 ^ E := hlt _ hbX hmE'
   have hbE : (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den).natAbs
       < 2 ^ E := hlt _ hbY hmE'
+  have hbhE : (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+      - 2 ^ (P.Plog - 1)).natAbs < 2 ^ E := by
+    refine natAbs_lt_of_le (m := m + 1) ?_ (by omega)
+    have h1 := Int.natAbs_sub_le (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat
+      ((P.Y k : ℚ)).den) ((2 : ℤ) ^ (P.Plog - 1))
+    have h2 : ((2 : ℤ) ^ (P.Plog - 1)).natAbs ≤ 2 ^ m := by
+      rw [Int.natAbs_pow]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
+    have h3 : (2 : ℕ) ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ]; ring
+    omega
   have hdivE : (4 * (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
       - 2 ^ (P.Plog - 1))).natAbs < 2 ^ E := by
     refine natAbs_lt_of_le (m := m + 3) ?_ (by omega)
@@ -400,7 +409,7 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
     (by rw [hYn]; exact hYlt) (by rw [hYn]; exact hYlt)
     (by rw [hYd]; exact Nat.one_lt_two_pow (by omega))
     (by have := hlin 1 2 (by norm_num) (by norm_num); omega) hbigY hnum hden hmm hD haE hbE
-    hdivE rfl rfl rfl hnumE hdenE hcE hbcE h4pE hqE h10E hYg hu0out hlsout hygout
+    hbhE hdivE rfl rfl rfl hnumE hdenE hcE hbcE h4pE hqE h10E hYg hu0out hlsout hygout
   have hpX : FixedPoint.lnPrec P.Plog X.num.toNat X.den ≤ 3 * ℓ + 10 := by omega
   have hpY : FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den ≤ 3 * ℓ + 10 := by
     omega
