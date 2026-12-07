@@ -25,8 +25,9 @@ hypothesis; **nothing here is an axiom**. Each field is to be discharged separat
 
 Each field's docstring gives the source it was checked against (`Citation:`) and the result
 (`Verdict:`): `IMPLIED (primary)`, `IMPLIED (secondary: …)` or `TAKEN ON FAITH` (no legal copy
-of the source was reached, and the field is kept as the citation states it: C7). The quotes, the
-comparisons and the derivations are in `docs/classical-inputs.md`.
+of the source was reached, and the field would be kept as the citation states it — no field now
+has this verdict). The quotes, the comparisons and the derivations are in
+`docs/classical-inputs.md`.
 
 Deviations from the literal text of Prop 2.6:
 * Mathlib's `NumberField.dedekindZeta` is only the Dirichlet series. We add the classical
@@ -221,15 +222,16 @@ derived in Sec5/ChebCases.lean (`EffectiveChebotarev.trivial_and_quadratic`).
 
 Citation: J. C. Lagarias and A. M. Odlyzko, "Effective versions of the Chebotarev density
 theorem", in *Algebraic Number Fields* (Proc. Sympos. Durham 1975, ed. A. Fröhlich), Academic
-Press, 1977, 409–464, the unconditional bound for `π_C` (Theorem 1.3 in the paper's citation;
-other authors cite it as Corollary 1.3).
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. The explicit threshold
-`exp(10 n_E (ln d_E)²)` is the paper's: J.-P. Serre, Publ. Math. IHÉS 54 (1981), Théorème 2,
-p. 132 (read), restates the result with an unnamed absolute constant `c₃` in its place. The
-field is for a single conjugacy class `C`, as in the paper and in Serre's statement "le cas
-traité dans [23] est celui où C est une classe de conjugaison"; for a union of classes Serre's
-error term carries the number of classes `|C̃|`. -/
+Press, 1977, 409–464. The unconditional bound for `π_C` is Theorem 1.3 (pp. 413–414).
+Verdict: IMPLIED (primary). The original (Academic Press 1977) was read, pp. 409–416. Theorem 1.3
+(pp. 413–414) gives the threshold `x ≥ exp(10 n_L (log d_L)²)` (eq. 1.6 — the explicit `10` is LO's
+own), the bound
+`|π_C − (|C|/|G|)Li(x)| ≤ (|C|/|G|)Li(x^{β₀}) + c₃ x exp(−c₄ n_L^{−1/2}(log x)^{1/2})`
+(eq. 1.7, β₀ term present only when β₀ exists), and the β₀ box (eq. 1.5). `π_C` (p. 409) counts
+primes of `K` unramified in `E` with Artin symbol `C` and `N𝔭 ≤ x`; `Li = ∫₂ˣ` (p. 410); `c₃, c₄`
+are absolute effectively computable; the sole hypothesis is `n_L > 1`. The field is for a single
+conjugacy class `C`, as in the paper. (J.-P. Serre, Publ. Math. IHÉS 54 (1981), Théorème 2, p. 132,
+restates it with an unnamed absolute constant in place of the `10`.) -/
 def EffectiveChebotarev : Prop :=
   ∃ cLO > (0 : ℝ), ∃ CLO ≥ (1 : ℝ),
     ∀ (K E : Type) [Field K] [NumberField K] [Field E] [NumberField E] [Algebra K E]
@@ -418,8 +420,8 @@ structure ClassicalInputs : Prop where
   /-- C6, Prop. 2.6(5)(i): Stark's lemma (Stark, Invent. Math. 23 (1974), Lemma 3, p. 139 and
   Lemma 8, p. 145; IMPLIED (primary)). -/
   stark : StarkLemma
-  /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464; TAKEN ON
-  FAITH). -/
+  /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, Thm 1.3, pp. 413–414;
+  IMPLIED (primary)). -/
   chebotarev : EffectiveChebotarev
   /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Montgomery–Vaughan, MNT I, Ch. 9, Thm 9.13 +
   Notes §9.3; IMPLIED (secondary)). -/

@@ -8,8 +8,7 @@ Verdicts:
 - `IMPLIED (primary)`: the original source was read and implies the Lean field.
 - `IMPLIED (secondary: …)`: a secondary source was read. Accepted only for C0′ and C9–C17.
 - `TAKEN ON FAITH`: no legal copy of a suitable source was reached, so the field is kept as
-  its citation states it. This applies to C7. The list at the end gives the exact locator to
-  look up.
+  its citation states it. No field now has this verdict.
 - `MISMATCH`: the Lean field says more than the source. No field has this verdict.
 
 Every field had the same five comparison checks:
@@ -38,7 +37,7 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C5 | `largeSieve` | Iwaniec–Kowalski Thm 7.13, p. 179 eq. (7.31) (Pitt, phys.) | IMPLIED (primary) |
 | C0′ | `zetaCont` | Hecke 1917, p. 77 | IMPLIED (primary) |
 | C6 | `stark` | Stark 1974, Lemma 3, p. 139 and Lemma 8, p. 145 | IMPLIED (primary) |
-| C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | TAKEN ON FAITH |
+| C7 | `chebotarev` | Lagarias–Odlyzko 1977, Thm 1.3, pp. 413–414 (orig., Fröhlich vol.) | IMPLIED (primary) |
 | C9 | `quadZeta` | Montgomery–Vaughan MNT I, Ch. 9 (Thm 9.13 + Notes §9.3) | IMPLIED (secondary: Montgomery–Vaughan) |
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
 | C11 | `riemannZetaNeZero` | NIST DLMF 25.2.3 (eta–zeta identity), plus a derivation | IMPLIED (secondary: NIST DLMF 25.2.3) |
@@ -293,12 +292,12 @@ section.
 
 - **Locator.** J. C. Lagarias and A. M. Odlyzko, "Effective versions of the Chebotarev density
   theorem", in *Algebraic Number Fields* (Proc. Sympos. Durham 1975, ed. A. Fröhlich), Academic
-  Press, 1977, 409–464, the unconditional bound for `π_C` (Theorem 1.3 in the paper's citation;
-  other authors cite it as Corollary 1.3).
-  - Not accessed. It is not on Odlyzko's publication page, Lagarias's page returns 403, and the
-    volume is not open access.
-- **Secondary statements seen.** They are not accepted as the source (secondary sources are
-  accepted only for C0′ and C9–C17) and are recorded for a later check against the original.
+  Press, 1977, 409–464. The unconditional bound for `π_C` is Theorem 1.3 (pp. 413–414).
+  - The original was read: the Fröhlich volume (Academic Press 1977), pp. 409–416 — the article's
+    statement pages, from a scan of the printed volume (Internet Archive). Theorem 1.3 is on
+    pp. 413–414; the `π_C` definition is on p. 409 and `Li(x) = ∫₂ˣ dt/log t` on p. 410.
+- **Secondary statements** (seen earlier; the original has now been read, so these are only
+  corroboration).
   - J.-P. Serre, "Quelques applications du théorème de densité de Chebotarev", Publ. Math. IHÉS
     54 (1981), Théorème 2, p. 132 (Numdam). It gives
     `|π_C(x) − (|C|/|G|)Li(x)| ≤ (|C|/|G|)Li(x^β) + c₁|C̃| x exp(−c₂ n_E^{−1/2} log^{1/2} x)`
@@ -308,8 +307,8 @@ section.
     1.3]". They state the threshold as "For all x ≥ exp(10 n_L (log D_L)²)", with coefficient
     |C|/|G| on Li(x^{β₀}) and `C₁ x exp(−C₂ n_L^{−1/2} (log x)^{1/2})`.
   - Das, Kadiri and Ng, arXiv:2508.09480, p. 2, cite the π_C bound as "[33, Theorem 1.3]".
-  - So the theorem number is still unsettled (Theorem 1.3 versus Corollary 1.3), and Serre's
-    restatement leaves the threshold constant as an unnamed absolute `c₃`.
+  - Settled against the original: it is Theorem 1.3 (pp. 413–414), and the threshold constant is
+    LO's explicit `10` (eq. 1.6, p. 414). Serre's unnamed `c₃` is Serre's restatement.
 - **Lean statement.** There are `c > 0` and `C ≥ 1` such that for every Galois `E/K` of
   number fields with `n_E > 1`, every conjugacy class `C ⊆ G = Gal(E/K)` and every
   `x ≥ exp(10 n_E (ln d_E)²)`:
@@ -329,9 +328,9 @@ section.
     classes would multiply the error term by `k` (Serre's `|C̃|`), so stating it for unions would
     say more than the source.
   - (d) The coefficient on the exceptional term is `|C|/|G|`, as in both secondaries. Lean
-    requires the explicit threshold constant 10. This must be confirmed in LO. If LO has an
-    unnamed `c₃`, Lean (and Prop 2.6(5)(ii)) say more than the source. That would be a finding
-    for `DEVIATIONS.md`.
+    requires the explicit threshold constant 10. Confirmed in the original: eq. (1.6) (p. 414)
+    writes the `10`, so Lean (and Prop 2.6(5)(ii)) do not say more than the source — no
+    `DEVIATIONS.md` finding.
   - (e) The constants are existential.
   - (f) `Li = ∫₂ˣ` as in Serre. `exceptionalTerm` is a sup over all real Stark-box zeros, which
     is ≥ the single β₀ term, so the Lean bound is no stronger.
@@ -348,7 +347,9 @@ section.
   4. So `x^β > e^{18} > 2`, and `Li(x^β)` is a genuine integral over `[2, x^β]`.
   5. The set in the `sSup` is nonempty and bounded above by `Li x`, because `Li` is monotone on
      `[2, ∞)`. The `sSup` is therefore a genuine supremum.
-- **Verdict.** TAKEN ON FAITH.
+- **Verdict.** IMPLIED (primary). The original (Academic Press 1977) was read; Theorem 1.3
+  (pp. 413–414) gives (1.5)–(1.7) matching the Lean field on every point, including the explicit
+  threshold `10` (eq. 1.6).
 
 ## C9 `quadZeta` (`QuadraticZetaFactorization`)
 
@@ -667,18 +668,16 @@ These checks were run once, from scratch files (not in the repository) elaborate
 
 ## Sources to look up
 
-For the field still taken on faith (C7), and for the paper's own citations of fields
-checked against another source, this is what to confirm in a library copy.
+No field is now taken on faith. For the paper's own citations of fields checked against another
+source, this is what to confirm in a library copy; C7 and C9 are resolved (recorded here for
+provenance).
 
-1. **C7.** Lagarias–Odlyzko, *Algebraic Number Fields* (Academic Press 1977), pp. 409–464. Find
-   the unconditional π_C bound (Theorem 1.3 or Corollary 1.3: say which). Confirm or refute:
-   - the threshold is exactly `x ≥ exp(10 n_L (log d_L)²)` (Serre writes an unnamed `c₃`);
-   - the coefficient on `Li(x^{β₀})` is `|C|/|G|`, with no other G-dependent factor;
-   - `Li(x) = ∫₂ˣ`;
-   - π_C counts all prime ideals of K unramified in L with `N𝔭 ≤ x`;
-   - β₀ is the zero in Stark's region;
-   - whether there is any "d_L sufficiently large" hypothesis;
-   - the constants are absolute.
+1. **C7 — resolved**, now IMPLIED (primary). The original Lagarias–Odlyzko 1977 (Fröhlich volume,
+   Academic Press), pp. 409–416, was read, and Theorem 1.3 (pp. 413–414) confirmed on every point:
+   the explicit threshold `x ≥ exp(10 n_L (log d_L)²)` (eq. 1.6); coefficient `|C|/|G|` on
+   `Li(x^{β₀})` (eq. 1.7); `Li(x) = ∫₂ˣ` (p. 410); `π_C` counts primes of `K` unramified in `L` with
+   `N𝔭 ≤ x` (p. 409); β₀ the simple real zero in the Stark box (eq. 1.5); sole hypothesis
+   `n_L > 1`; `c₃, c₄` absolute effectively computable.
 2. **C1, C3** (paper citations only; the fields are already IMPLIED by the primaries).
    - Davenport Ch. 18, p. 113 (PNT with the de la Vallée Poussin error term).
    - Davenport Ch. 23 and Montgomery–Vaughan, *Multiplicative Number Theory I* (CUP 2007),
