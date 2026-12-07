@@ -191,6 +191,62 @@ theorem out_Q0C (L : ℕ) (hr : 1 ≤ P.r0) (hN : 4 ≤ P.N)
     EqTtry.FixedPoint.out_rootFloorC prim (by omega) (by positivity) hAL]
   rw [N_ediv_four_toNat, ← Q0_eq_rootFloor P hr hN]
 
+/-! ### `y_{k,ℓ} = ⌊(max 1 Y_k) · expDy P_log (−ℓ/(10 u_cap))⌋` by `expScaleFloorC` -/
+
+/-- The (negative) exponent of the tuned grid at offset `ℓ`. -/
+noncomputable def ygT (ℓ : ℕ) : ℚ := -((ℓ : ℚ) / (10 * P.ucap))
+
+/-- `y_{k,ℓ}` from the §2.1 primitives: the scaled exponential `expScaleFloorC` at the negative
+argument `ygT ℓ`, numerator `max 1 Y_k` and denominator `1`. -/
+noncomputable def ygridC (yk ℓ : ℕ) : Comp ℤ :=
+  prim.expScaleFloorC (expW P.Plog (ygT P ℓ)) ((-(ygT P ℓ)).num.toNat : ℤ) ((-(ygT P ℓ)).den : ℤ)
+    (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) ((max 1 yk : ℕ) : ℤ) ((1 : ℕ) : ℤ) true
+
+theorem ok_ygridC (yk ℓ : ℕ) : (Tuned.ygridC prim P yk ℓ).Ok := by
+  unfold ygridC; exact prim.ok_expScaleFloorC _ _ _ _ _ _ _
+
+/-- The raw tuned-grid value; equals `P.ygrid k ℓ` when `yk = P.Y k`. -/
+noncomputable def ygridVal (yk ℓ : ℕ) : ℕ :=
+  ⌊((max 1 yk : ℕ) : ℚ) * FixedPoint.expDy P.Plog (ygT P ℓ)⌋₊
+
+theorem ygridVal_eq (k ℓ : ℕ) : ygridVal P (P.Y k) ℓ = P.ygrid k ℓ := by
+  unfold ygridVal ygT Params.ygrid
+  rw [Nat.cast_max, Nat.cast_one]
+
+/-- `ygridC`'s value is `ygridVal`, cost from `detB_expScaleFloorC`, under the scaling operand
+bound (and `ℓ > 0`, `u_cap > 0`, so the exponent is negative). -/
+theorem detB_ygridC {yk ℓ E : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
+    (hsc : ScaleBound (expW P.Plog (ygT P ℓ)) (-(ygT P ℓ)).num.toNat (-(ygT P ℓ)).den
+      (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) E (max 1 yk) 1) :
+    DetB (Tuned.ygridC prim P yk ℓ) ((ygridVal P yk ℓ : ℕ) : ℤ)
+      ((2 * expW P.Plog (ygT P ℓ) + 6 * (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) + 3)
+        * (prim.C * E ^ 2)) (12 * (E + 1) + prim.C * E) := by
+  have ht : ¬ (0 ≤ ygT P ℓ) := by
+    unfold ygT
+    rw [neg_nonneg, not_le]
+    have h10 : (0 : ℚ) < 10 * P.ucap := by
+      have : (0 : ℚ) < (P.ucap : ℚ) := by exact_mod_cast huc
+      linarith
+    exact div_pos (by exact_mod_cast hℓ) h10
+  have hmain := prim.detB_expScaleFloorC hsc true
+  have hexp : FixedPoint.expSumAt P.Plog (ygT P ℓ)
+      = expSum (expW P.Plog (ygT P ℓ)) (-(ygT P ℓ)).num.toNat (-(ygT P ℓ)).den
+        (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) := by
+    unfold FixedPoint.expSumAt
+    rw [abs_of_neg (lt_of_not_ge ht)]
+  have hgrid : ygridVal P yk ℓ = (((max 1 yk : ℕ) : ℤ) * 2 ^ expW P.Plog (ygT P ℓ) /
+      (((1 : ℕ) : ℤ) * ((expSum (expW P.Plog (ygT P ℓ)) (-(ygT P ℓ)).num.toNat (-(ygT P ℓ)).den
+        (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) : ℕ) : ℤ))).toNat := by
+    unfold ygridVal
+    rw [show ((max 1 yk : ℕ) : ℚ) * FixedPoint.expDy P.Plog (ygT P ℓ)
+        = (((max 1 yk : ℕ) : ℚ) / ((1 : ℕ) : ℚ)) * FixedPoint.expDy P.Plog (ygT P ℓ) by
+      rw [Nat.cast_one, div_one]]
+    rw [FixedPoint.scaleFloor_neg (P := P.Plog) ht (max 1 yk) 1, hexp]
+  unfold ygridC
+  refine hmain.of_eq ?_
+  simp only [if_true]
+  rw [hgrid, Int.toNat_of_nonneg (by apply Int.ediv_nonneg (by positivity); positivity)]
+
 end Tuned
 
 end IntegerFactorization
