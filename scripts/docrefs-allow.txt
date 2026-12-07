@@ -22,7 +22,6 @@ finB_tac -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
 finB_step -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
 Aclean -- a local set name (Sec3/LatticeBox.lean)
 paper.txt -- a file
-lakefile.toml -- a file
 namingExceptions -- a definition of scripts/Audit.lean, which this check does not import
 hasPaperLabel -- a definition of scripts/Audit.lean, which this check does not import
 auditHypotheses -- a definition of scripts/Audit.lean, which this check does not import
