@@ -774,7 +774,7 @@ theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 
 
-/-- The tuned pair `(u₀, y*)` step (Lemma 2.8): `Tuned.tunedC` at the scale `Xr` (denominator at
+/-- The tuned pair `(u₀, y*)` step (Lemma 2.8): `Tuned.tunedC` at the scale Xr (denominator at
 most `N`) is charged `Tuned.unitTime C (lg N)` units of `V` in time and `Tuned.unitSpace C (lg N)`
 units in space, and returns `Params.tuned Xr k`. -/
 theorem cst_tunedC (hS : X.Sz prim B V) (hX : X.Num) (Xr : ℚ) (k : ℕ) (hXd : Xr.den ≤ X.C.N) :

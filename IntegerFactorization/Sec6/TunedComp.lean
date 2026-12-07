@@ -755,7 +755,7 @@ theorem out_u0C (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk) (hP
   rw [hhalf, div_eq_div_iff (ne_of_gt hDQ) (ne_of_gt hd2)]
   field_simp
 
-/-- Cost of `u0C`: two `lnhC` (costs `tX`/`tY`, spaces `sX`/`sY` passed in as `DetB` facts),
+/-- Cost of `u0C`: two `lnhC` (costs tX/tY, spaces sX/sY passed in as `DetB` facts),
 one `pow2C`, one `ceilDivIntC`. -/
 theorem detB_u0C {X : ℚ} {yk Lx Ly E tX sX tY sY : ℕ} (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk)
     (hP1 : 1 ≤ P.Plog) (hE : 2 ≤ E) (hPE : P.Plog + 1 ≤ E)

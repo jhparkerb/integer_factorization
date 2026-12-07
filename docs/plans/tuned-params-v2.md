@@ -32,14 +32,14 @@
     (`⌊10 ucap(4u0(b−c)−a)/(4u0·2^{Plog})⌋`, scale identity through `lnh`/`κ0h`);
     `tunedC` + `out_tunedC` (`= Params.tuned X k`). **Key simplification:** `tunedC`'s range guard
     references `P.J`, `P.Y k`, `P.N`, `P.Lgrid` directly in the `if` (free comparisons / loop
-    control, like `ttryC`'s guard), so **no separate `JC`/`YC`/`YfunC`/`LgridC` charged evaluators
+    control, like `ttryC`'s guard), so **no separate `JC`/`YC`/YfunC/LgridC charged evaluators
     are needed** for the value — only `u0C`/`lstarC`/`ygridC`. `out_tunedC` takes the three
     evaluators' `out`-values at `Y_k` as hypotheses (discharged by Coarse).
   - **Cost architecture (mirror `eqTtry`, now understood):** the `eqTtry` field removal spans
-    `EqTtryComp.detB_eqTtryC` (per-evaluator DetB, operand hyps) → `EqTtryCoarse.detB_eqTtryC_coarse`
+    `EqTtry.detB_eqTtryC` (per-evaluator DetB, operand hyps) → `EqTtry.detB_eqTtryC_coarse`
     (discharge all hyps at coarse `E = 2^30 (B+1)²`, `B = (C+3)·16ℓ²`, `ℓ = lg N`; **the hard ~70%**)
-    → `DescentCostTree.cst_eqTtryC` (wrap into `.Cst` via `X.Sz`/`X.Num.coarse` + call-site bounds)
-    → `SpaceFinDesc.finB_eqTtryC` (space finiteness). `DescCtx.eqTtryC` exposes only `ok` + `out`.
+    → `DescCtx.cst_eqTtryC` (wrap into `.Cst` via `X.Sz`/`X.Num.coarse` + call-site bounds)
+    → `DescCtx.finB_eqTtryC` (space finiteness). `DescCtx.eqTtryC` exposes only `ok` + `out`.
   - **COST DetB LAYER COMPLETE (green, committed):** `detB_floorDivIntC`, `detB_ceilDivIntC`
     (mirror `detB_ceilDivNatC`), `detB_kappa0C` (pow2C+mul+divmod, reuses `detB_floorDivIntC`),
     `detB_u0C` (two `lnhC` `DetB` facts + pow2C + ceilDivIntC; space telescoped via `max`),
@@ -49,7 +49,7 @@
     costs `tX sX …`), so the coarse layer supplies them. Helpers: `prim.detB_{add,mul,divmod,pow2C}`
     (`LapSamplerCost.lean`, uniform `C E²`/`C E`), `Primitives.two_pow_natAbs`, `LapCost.bits_int_le`.
   - **Remaining in Phase T — the hard research tail (`detB_tunedC_coarse`).** The `EqTtry` template
-    (`EqTtryCoarse.detB_eqTtryC_coarse`) discharges operand bounds via dedicated
+    (`EqTtry.detB_eqTtryC_coarse`) discharges operand bounds via dedicated
     `scaleBound_eqEighth_coarse` / `scaleBound_ttry_coarse` / `expBound_eqEighth_coarse` lemmas
     (`EqTtryComp.lean:1283–1470`) + `Coarse P (lg N)` (struct `EqTtryComp.lean:646`, built by
     `coarse_of_spec`:669) + `operandE`/`operandB` + `linear_lt_operandE`, then `omega`. For `tuned`
@@ -75,7 +75,7 @@
       `scaleBound_gen` for the `ygrid` scale `ygT = -ℓ/(10 ucap)` (bound `expW`/`expM`/reduced
       num/den/`max 1 yk` in terms of `ℓ,ucap,P.Plog`), mirroring `detB_lnhC_coarse`.
     * **descent `num`/`den`/`k` bounds** at the 3 call-site shapes (root `k=2`, alg `k=min(j+2,J)`,
-      rational `k=J`), feeding the bit bounds `haE`/`hbE`/`hcE`/`hu0E`/`hlsE`/`hygE`/`hnumE`/`hdenE`.
+      rational `k=J`), feeding the bit bounds `haE`/`hbE`/`hcE`/`hu0E`/`hlsE`/`hygE`/hnumE/hdenE.
     * **`ygrid` `ℓ=0` boundary — RESOLVED (recipe; lemma not yet written).** `detB_ygridC` needs
       `0<ℓ` (its value identity uses `scaleFloor_neg`, which needs `t<0`), but the guard allows
       `ℓ*=0`. At `ℓ=0`: `ygT P 0 = 0`, so `(-(ygT P 0)).num.toNat = 0`, `.den = 1`, `expM 0 = 0`, and
@@ -110,7 +110,7 @@
   `detB_tunedC_ctx` — `tunedC` is `DetB` at value `P.tuned X k`, time `2300(ℓ+1)²·C·E²`, space
   `42(E+1)+2CE`, `E = operandE(operandB C ℓ)`, `Lx=2ℓ`, `Ly=ℓ`); `Num.tuned_coarse` (new `Num` field
   from `Spec`/`LargeN`); `Tuned.unitTime = 2^74(ℓ+1)²(B+1)²`, `unitSpace = 100·E`; `cst_tunedC`
-  (`.Cst` on `Tuned.tunedC` under `hS`/`hX`/`Xr.den ≤ N`); `finB_tunedC` (+ 8 new `finB_*` leaves).
+  (`.Cst` on `Tuned.tunedC` under `hS`/`hX`/Xr.den ≤ N); `finB_tunedC` (+ 8 new `finB_*` leaves).
   Build 0/0, `main` untouched.
   - **BUG FIXED (cost-soundness) + AUDIT OWED (final phase).** The old `tunedC` evaluated `ygridC`
     at `ℓ* = (ℓstar X k).toNat` *unconditionally*; when the guard fails `ℓ*` is unbounded, so the
@@ -161,7 +161,7 @@ wrapper and the `JC` bounded loop; everything else composes existing routines.
 ## Phase T — files and obligations (on `v2-tuned`)
 
 New file `Sec6/TunedComp.lean` (import `ParamBComp` + `AuditAttr`, mirror `EqTtryComp.lean`),
-namespace `IntegerFactorization.Tuned`. Build bottom-up; each evaluator gets `def`, `ok_`, and a
+namespace `IntegerFactorization.Tuned`. Build bottom-up; each evaluator gets `def`, ok_, and a
 `DetB` lemma taking an operand-size hypothesis, plus a value lemma to the `Params` def:
 
 1. `lnhC P x` (keystone) — `lnDyC` wrapper; `detB_lnhC` from `detB_lnDyC`; value `= P.lnh x`.
@@ -178,17 +178,17 @@ namespace `IntegerFactorization.Tuned`. Build bottom-up; each evaluator gets `de
    (template: `EqTtry.Coarse` / `coarse_of_spec`).
 
 Then (Sonnet-appropriate):
-- `DescCtx.cst_tunedC` (time, from `detB_tunedC`) and `DescCtx.finB_tunedC` (space); rewire
+- `DescCtx.cst_tunedC` (time, from `detB_tunedC`) and `Tuned.finB_tunedC` (space); rewire
   `DescCtx.tunedC` (DescentTreeComp.lean:608) to `Tuned.tunedC`; discharge the call-site operand
   conditions; remove the `tuned` field from `StatedStepCosts`.
 - Gates: Audit (`tuned` off `polyLogCharges`; one field `params`), GlueAudit (classify the new
-  free ops via `rPrec`/`rExpArg`), DocRefs, FactorMap (re-pin + header bump).
+  free ops via rPrec/rExpArg), DocRefs, FactorMap (re-pin + header bump).
 
 ## Phase P — discharge `params` (empties the class)
 
 `paramsC` returns `Params.ofN N`'s **finite** fields only; the three former function fields are
 already derived defs, computed on demand at each use site under its own charge (the evaluators of
-Phase T: `lnhC`, `YC`/`YfunC`, `ygridC`). Prove the finite record is computed from primitives
+Phase T: `lnhC`, `YC`/YfunC, `ygridC`). Prove the finite record is computed from primitives
 (scalar routines of `FixedPointRoutines` + `ParamBComp` chain), remove the `params` field. Then
 `StatedStepCosts` is empty: delete the class, `#audit_stated_costs`, and the `sc` hypothesis;
 `Theorem_1_1` takes `Primitives` + `ClassicalInputs` only. Tag v2.
