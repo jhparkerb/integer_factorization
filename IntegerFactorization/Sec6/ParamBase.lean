@@ -1231,4 +1231,333 @@ theorem out_paramWC_ofN (N : ℕ) (ω : ℕ → Bool) :
 
 end Primitives
 
+/-! ### The shared prefix and the remaining base quantities -/
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- `R₁ = ln̂ N₂` (the first step of `paramBCore`). -/
+@[glue_allow ParamsVal.P0 rPrec, glue_allow lg rPrec]
+noncomputable def paramR1C (N : ℕ) : Comp ℤ :=
+  prim.lnDyC (P0 N) (N : ℤ) ((1 : ℕ) : ℤ) (by norm_num) (lg N)
+
+theorem ok_paramR1C (N : ℕ) : (prim.paramR1C N).Ok := prim.ok_lnDyC _ _ _ _ _
+
+theorem out_paramR1C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramR1C N).out ω = some (R1 N) := by
+  have h := bok_lg hN
+  have hE := h.hE
+  exact (prim.detB_lnDyC (P := P0 N) (U := N) (V := 1) (by norm_num) (E := BE (lg N)) le_rfl
+      (lt_two_pow_lg N)
+      (by have h0 := one_le_lg N
+          have : (2 : ℕ) ^ 1 ≤ 2 ^ lg N := Nat.pow_le_pow_right (by norm_num) h0
+          omega)
+      (le_BE hE (a := 0) (b := 0) (c := 1) (d := 2) (by have := lgN_le h; omega) (by norm_num))
+      (lnFixBound_one h) (lnFixRh_one h)).out ω
+
+/-- `R₂ = ln̂ ln̂ N₂` from `R₁`: `reduce2C`, `pow2C`, the zero guard, then `lnDyC` (the second
+step of `paramBCore`). -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow ParamsVal.P0 rPrec, glue_allow lg rPrec]
+noncomputable def paramR2C (N : ℕ) (R1 : ℤ) : Comp ℤ :=
+  prim.reduce2C R1 (P0 N) >>=ᶜ fun s1 =>
+  prim.pow2C s1.2.toNat >>=ᶜ fun v1 =>
+  if hv1 : v1 = 0 then Comp.pure 0 else
+  prim.lnDyC (P0 N) s1.1 v1 hv1 (P0 N + lg N + 3)
+
+theorem ok_paramR2C (N : ℕ) (R1 : ℤ) : (prim.paramR2C N R1).Ok := by
+  rw [paramR2C]
+  refine Comp.ok_bind (prim.ok_reduce2C _ _) fun _ => Comp.ok_bind (prim.ok_pow2C _) fun v1 => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact prim.ok_lnDyC _ _ _ _ _
+
+theorem out_paramR2C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramR2C N (R1 N)).out ω = some (R2 N) := by
+  have h := bok_lg hN
+  have hE := h.hE
+  have hX2 : 2 ≤ BE (lg N) :=
+    le_BE hE (a := 0) (b := 0) (c := 0) (d := 2) (by norm_num) (by norm_num)
+  have hv1ne : ((v1 N : ℕ) : ℤ) ≠ 0 := Nat.cast_ne_zero.2 (by have := one_le_v1 N; omega)
+  have hpair1 : ((strip2 (R1 N) (P0 N)).1, (((strip2 (R1 N) (P0 N)).2 : ℕ) : ℤ))
+      = (((u1 N : ℕ) : ℤ), ((j1 N : ℕ) : ℤ)) := by
+    have e1 : ((u1 N : ℕ) : ℤ) = (strip2 (R1 N) (P0 N)).1 := u1_cast N
+    have e2 : ((j1 N : ℕ) : ℤ) = (((strip2 (R1 N) (P0 N)).2 : ℕ) : ℤ) := rfl
+    rw [e1, e2]
+  have h2 : DetB (prim.reduce2C (R1 N) (P0 N)) (((u1 N : ℕ) : ℤ), ((j1 N : ℕ) : ℤ))
+      (P0 N * (3 * (prim.C * BE (lg N) ^ 2))) (6 * (BE (lg N) + 1) + prim.C * BE (lg N)) :=
+    (prim.detB_reduce2C (E := BE (lg N)) (fits_R1 h)
+      (lt_two_pow_BE hE (k := 2 * lg N + 81)
+        (by have := P0_le h; have := le_two_pow (2 * lg N + 81); omega)
+        (a := 0) (b := 0) (c := 2) (d := 81) (by omega) (by norm_num)) hX2).of_eq hpair1
+  have h3 : DetB (prim.pow2C (j1 N)) (((v1 N : ℕ) : ℤ))
+      (j1 N * (prim.C * BE (lg N) ^ 2)) (BE (lg N) + 1 + prim.C * BE (lg N)) :=
+    (prim.detB_pow2C (j1 N) (E := BE (lg N))
+      (le_BE hE (a := 0) (b := 0) (c := 2) (d := 82)
+        (by have := j1_le N; have := P0_le h; omega) (by norm_num))).of_eq (v1_cast N).symm
+  have h4 : DetB (prim.lnDyC (P0 N) ((u1 N : ℕ) : ℤ) ((v1 N : ℕ) : ℤ) hv1ne (P0 N + lg N + 3))
+      (R2 N) ((3 * (P0 N + lg N + 3) + 16 * lnPrec (P0 N) (u1 N) (v1 N) + 16)
+        * (prim.C * BE (lg N) ^ 2)) (23 * (BE (lg N) + 1) + prim.C * BE (lg N)) :=
+    prim.detB_lnDyC (P := P0 N) (U := u1 N) (V := v1 N) hv1ne (E := BE (lg N)) (one_le_v1 N)
+      (lt_of_lt_of_le (u1_lt_pow h) (Nat.pow_le_pow_right (by norm_num) (by omega)))
+      (lt_of_le_of_lt (v1_le N)
+        (Nat.pow_lt_pow_right (by norm_num) (by have := one_le_lg N; omega)))
+      (le_BE hE (a := 0) (b := 0) (c := 3) (d := 85)
+        (by have := P0_le h; have := lgN_le h; omega) (by norm_num))
+      (lnFixBound_two h) (lnFixRh_two h)
+  rw [paramR2C, Comp.out_bind, h2.out _, Option.bind_some, Comp.out_bind]
+  dsimp only
+  rw [Int.toNat_natCast, h3.out _, Option.bind_some, dif_neg hv1ne]
+  exact h4.out _
+
+/-- `Λ̂_{1/3}` from `R₁`, `R₂`: two `mul`, then `rootDyC 3` (the root step of `paramBCore`). -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec,
+  glue_allow ParamsVal.P0 rPrec, glue_allow lg rPrec]
+noncomputable def paramLam13C (N : ℕ) (R1 R2 : ℤ) : Comp ℤ :=
+  (prim.mul R2 R2).run >>=ᶜ fun sq =>
+  (prim.mul R1 sq).run >>=ᶜ fun A =>
+  prim.rootDyC 3 A (3 * P0 N) (P0 N + 2 * lg N + 37)
+
+theorem ok_paramLam13C (N : ℕ) (R1 R2 : ℤ) : (prim.paramLam13C N R1 R2).Ok := by
+  rw [paramLam13C]
+  exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    prim.ok_rootDyC _ _ _ _
+
+/-- `paramLam13C` on `R₁`, `R₂` returns the numerator of `Λ̂_{1/3}`. -/
+theorem out_paramLam13C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramLam13C N (R1 N) (R2 N)).out ω = some ((rt N : ℕ) : ℤ) := by
+  have h := bok_lg hN
+  have hE := h.hE
+  have hroot : Comp.DetB (prim.rootDyC 3 (Anum N) (3 * P0 N) (P0 N + 2 * lg N + 37))
+      ((rt N : ℕ) : ℤ) _ _ :=
+    prim.detB_rootDyC (k := 3) (by norm_num) (Anum_nonneg N) (s := 3 * P0 N)
+      (L := P0 N + 2 * lg N + 37) (E := BE (lg N)) (by have := P0_ge N; omega)
+      (le_BE hE (a := 0) (b := 0) (c := 6) (d := 242) (by have := P0_le h; omega) (by norm_num))
+      (fits_Anum h) (rootInput_lt h)
+      (le_BE hE (a := 0) (b := 0) (c := 12) (d := 355)
+        (by have := P0_le h; have := lgN_le h; omega) (by norm_num))
+  rw [paramLam13C, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, A_eq_Anum N]
+  exact hroot.out _
+
+/-- `P_log = ⌈60 L̂₂² + 40⌉` from the numerator `L2` of `L̂₂`: `60 L2² + 40 · 2^{60}` by `mul`,
+`mul`, `pow2C`, `mul`, `add`, then `⌈·/2^{60}⌉ = −⌊−·/2^{60}⌋` by `divmod`. -/
+noncomputable def paramPlogC (L2 : ℤ) : Comp ℕ :=
+  (prim.mul L2 L2).run >>=ᶜ fun sq =>
+  (prim.mul 60 sq).run >>=ᶜ fun sq60 =>
+  prim.pow2C 60 >>=ᶜ fun p60 =>
+  (prim.mul 40 p60).run >>=ᶜ fun c40 =>
+  (prim.add sq60 c40).run >>=ᶜ fun pnum =>
+  if hp60 : p60 = 0 then Comp.pure 0 else
+  (prim.divmod (-pnum) p60 hp60).run >>=ᶜ fun pq => Comp.pure (-pq.1).toNat
+
+theorem ok_paramPlogC (L2 : ℤ) : (prim.paramPlogC L2).Ok := by
+  rw [paramPlogC]
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun p60 => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- `paramPlogC` on the numerator of `L̂₂` returns `P_log N₂`. -/
+theorem out_paramPlogC (N : ℕ) (ω : ℕ → Bool) :
+    (prim.paramPlogC (L2num N)).out ω = some (Plog N) := by
+  have hp60ne : ((2 : ℤ)) ^ 60 ≠ 0 := by positivity
+  rw [paramPlogC, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim,
+    Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, dif_neg hp60ne, Comp.out_bind, DetCost.out_run,
+    Option.bind_some]
+  change some _ = some _
+  exact congrArg some (pq_Plog N)
+
+/-- `B = ⌈exp(18 Λ̂_{1/3})⌉` from the numerator of `Λ̂_{1/3}`. -/
+noncomputable def paramBC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (18 : ℤ) 30 x
+
+theorem ok_paramBC (Pl : ℕ) (x : ℤ) : (prim.paramBC Pl x).Ok := prim.ok_paramExpMulC _ _ _ _
+
+theorem paramBC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).B = _root_.IntegerFactorization.expCeil (Plog N)
+      (((18 : ℤ) : ℚ) * (((rt N : ℕ) : ℤ) : ℚ) / 2 ^ 30) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (18 * Λ13hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+theorem out_paramBC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramBC (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).B := by
+  rw [paramBC_eq hN, paramBC, prim.out_paramExpMulC _ _ _ _ (by norm_num) (by positivity)]
+
+end Primitives
+
+/-! ### The assembled computation `paramsCoreC` -/
+
+/-- The record assembled from the computed numerators (`2^{-30}ℤ` for the five dyadic
+approximations and `L̂₁^{1/4}`, `2^{-P_log}ℤ` for `κ̂₀`) and the computed integers. -/
+def Params.assemble (N : ℕ) (L1 L2 x13 x23 xU xq kap : ℤ)
+    (Pl B G Mpre Kxi Wcut Sskew Mbins Mwed H0 K0 Egcd Kch Mcf Tout : ℕ) : Params where
+  N := N
+  L1h := (L1 : ℚ) / 2 ^ 30
+  L2h := (L2 : ℚ) / 2 ^ 30
+  Λ13h := (x13 : ℚ) / 2 ^ 30
+  Λ23h := (x23 : ℚ) / 2 ^ 30
+  Υh := (xU : ℚ) / 2 ^ 30
+  L1qh := (xq : ℚ) / 2 ^ 30
+  κ0h := (kap : ℚ) / 2 ^ Pl
+  B := B
+  G := G
+  Mpre := Mpre
+  Kξ := Kxi
+  Wcut := Wcut
+  Sskew := Sskew
+  Mbins := Mbins
+  Mwed := Mwed
+  H0 := H0
+  K0 := K0
+  Egcd := Egcd
+  Kch := Kch
+  Mcf := Mcf
+  Tout := Tout
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- `L̂₂ = round_{2^{-30}}(R₂)`: the numerator, as for `paramL1hC`. -/
+noncomputable def paramL2hC (N : ℕ) (R2 : ℤ) : Comp ℤ := prim.roundDyC 30 (P0 N) R2
+
+theorem ok_paramL2hC (N : ℕ) (R2 : ℤ) : (prim.paramL2hC N R2).Ok := prim.ok_roundDyC _ _ _
+
+theorem out_paramL2hC (N : ℕ) (ω : ℕ → Bool) :
+    (prim.paramL2hC N (R2 N)).out ω = some (L2num N) :=
+  out_roundDyC prim _ _ _ ω
+
+open Classical in
+/-- Everything after `R₁`, `R₂`: the base quantities, the eleven `expCeil` fields, `M_cf`, then
+`W` and `W_cut`, assembled into the record; the second component is the (classical) validity
+verdict, which is not an algorithmic step. -/
+noncomputable def paramsTailC (N : ℕ) (R1 R2 : ℤ) : Comp (Params × Bool) :=
+  prim.paramL2hC N R2 >>=ᶜ fun L2 =>
+  prim.paramPlogC L2 >>=ᶜ fun Pl =>
+  prim.paramL1hC N R1 >>=ᶜ fun L1 =>
+  prim.paramLam13C N R1 R2 >>=ᶜ fun x13 =>
+  prim.paramLam23C N R1 R2 >>=ᶜ fun x23 =>
+  prim.paramUpsC N R1 R2 >>=ᶜ fun xU =>
+  prim.paramL1qhC N L1 >>=ᶜ fun xq =>
+  prim.halfLn2DyC Pl >>=ᶜ fun kap =>
+  prim.paramBC Pl x13 >>=ᶜ fun B =>
+  prim.paramGC Pl x23 >>=ᶜ fun G =>
+  prim.paramMpreC Pl x23 >>=ᶜ fun Mpre =>
+  prim.paramKxiC Pl L2 >>=ᶜ fun Kxi =>
+  prim.paramSskewC Pl x13 >>=ᶜ fun Sskew =>
+  prim.paramMbinsC Pl x13 >>=ᶜ fun Mbins =>
+  prim.paramMwedC Pl L2 >>=ᶜ fun Mwed =>
+  prim.paramH0C Pl x13 >>=ᶜ fun H0 =>
+  prim.paramK0C Pl L2 >>=ᶜ fun K0 =>
+  prim.paramEgcdC Pl xq >>=ᶜ fun Egcd =>
+  prim.paramKchC Pl x13 >>=ᶜ fun Kch =>
+  prim.paramToutC Pl x13 >>=ᶜ fun Tout =>
+  prim.paramMcfC Pl x13 >>=ᶜ fun Mcf =>
+  prim.paramWC (Mpre : ℤ) (Kxi : ℤ) >>=ᶜ fun W =>
+  prim.paramWcutC Pl W x23 >>=ᶜ fun Wcut =>
+  Comp.pure (Params.assemble N L1 L2 x13 x23 xU xq kap Pl B G Mpre Kxi Wcut Sskew Mbins Mwed
+      H0 K0 Egcd Kch Mcf Tout,
+    decide (Params.assemble N L1 L2 x13 x23 xU xq kap Pl B G Mpre Kxi Wcut Sskew Mbins Mwed
+      H0 K0 Egcd Kch Mcf Tout).Valid)
+
+/-- **`paramsCoreC`**: the whole parameter computation from the §2.1 primitives. -/
+noncomputable def paramsCoreC (N : ℕ) : Comp (Params × Bool) :=
+  prim.paramR1C N >>=ᶜ fun R1 => prim.paramR2C N R1 >>=ᶜ fun R2 => prim.paramsTailC N R1 R2
+
+theorem ok_halfLn2DyC (P : ℕ) : (prim.halfLn2DyC P).Ok := by
+  rw [halfLn2DyC]
+  exact Comp.ok_bind (prim.ok_log2FloorC _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_lnFixC _ _ _ _ _) fun _ => prim.ok_roundDyC _ _ _
+
+theorem ok_paramsTailC (N : ℕ) (R1 R2 : ℤ) : (prim.paramsTailC N R1 R2).Ok := by
+  unfold paramsTailC
+  refine Comp.ok_bind (prim.ok_paramL2hC _ _) fun _ => Comp.ok_bind (prim.ok_paramPlogC _) fun _ =>
+    Comp.ok_bind (prim.ok_paramL1hC _ _) fun _ => Comp.ok_bind (prim.ok_paramLam13C _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramLam23C _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramUpsC _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramL1qhC _ _) fun _ => Comp.ok_bind (prim.ok_halfLn2DyC _) fun _ =>
+    Comp.ok_bind (prim.ok_paramBC _ _) fun _ => Comp.ok_bind (prim.ok_paramGC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramMpreC _ _) fun _ => Comp.ok_bind (prim.ok_paramKxiC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramSskewC _ _) fun _ => Comp.ok_bind (prim.ok_paramMbinsC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramMwedC _ _) fun _ => Comp.ok_bind (prim.ok_paramH0C _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramK0C _ _) fun _ => Comp.ok_bind (prim.ok_paramEgcdC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramKchC _ _) fun _ => Comp.ok_bind (prim.ok_paramToutC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramMcfC _ _) fun _ => Comp.ok_bind (prim.ok_paramWC _ _) fun _ =>
+    Comp.ok_bind (prim.ok_paramWcutC _ _ _) fun _ => Comp.ok_pure _
+
+theorem ok_paramsCoreC (N : ℕ) : (prim.paramsCoreC N).Ok :=
+  Comp.ok_bind (prim.ok_paramR1C _) fun _ => Comp.ok_bind (prim.ok_paramR2C _ _) fun _ =>
+    prim.ok_paramsTailC _ _ _
+
+/-- The record assembled from the pieces' values is `Params.ofN N`. -/
+theorem assemble_ofN {N : ℕ} (hN : Nalg < N) :
+    Params.assemble N (L1num N) (L2num N) ((rt N : ℕ) : ℤ) ((rt23 N : ℕ) : ℤ)
+      ((rtU N : ℕ) : ℤ) ((rtL1q N : ℕ) : ℤ) (halfLn2Num (Plog N)) (Plog N)
+      (Params.ofN N).B (Params.ofN N).G (Params.ofN N).Mpre (Params.ofN N).Kξ
+      (Params.ofN N).Wcut (Params.ofN N).Sskew (Params.ofN N).Mbins (Params.ofN N).Mwed
+      (Params.ofN N).H0 (Params.ofN N).K0 (Params.ofN N).Egcd (Params.ofN N).Kch
+      (Params.ofN N).Mcf (Params.ofN N).Tout = Params.ofN N := by
+  have e1 := paramL1hC_eq hN
+  have e2 : (Params.ofN N).L2h = ((L2num N : ℤ) : ℚ) / 2 ^ 30 := L2hVal_eq hN
+  have e13 : (Params.ofN N).Λ13h = (((rt N : ℕ) : ℤ) : ℚ) / 2 ^ 30 := by
+    show Λ13hVal N = _
+    rw [Λ13hVal_eq hN]; push_cast; rfl
+  have e23 : (Params.ofN N).Λ23h = (((rt23 N : ℕ) : ℤ) : ℚ) / 2 ^ 30 := by
+    rw [paramLam23C_eq hN]; push_cast; rfl
+  have eU : (Params.ofN N).Υh = (((rtU N : ℕ) : ℤ) : ℚ) / 2 ^ 30 := by
+    rw [paramUpsC_eq hN]; push_cast; rfl
+  have eq4 : (Params.ofN N).L1qh = (((rtL1q N : ℕ) : ℤ) : ℚ) / 2 ^ 30 := by
+    rw [paramL1qhC_eq hN]; push_cast; rfl
+  have ek := paramKappa0h_eq hN
+  unfold Params.assemble
+  rw [← e1, ← e2, ← e13, ← e23, ← eU, ← eq4, ← ek]
+  rfl
+
+open Classical in
+/-- The tail on `R₁ N`, `R₂ N` returns `Params.ofN N` with its validity verdict. -/
+theorem out_paramsTailC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramsTailC N (R1 N) (R2 N)).out ω =
+      some (Params.ofN N, decide (Params.ofN N).Valid) := by
+  unfold paramsTailC
+  rw [Comp.out_bind, prim.out_paramL2hC, Option.bind_some, Comp.out_bind, prim.out_paramPlogC,
+    Option.bind_some, Comp.out_bind, prim.out_paramL1hC, Option.bind_some, Comp.out_bind,
+    prim.out_paramLam13C hN, Option.bind_some, Comp.out_bind, prim.out_paramLam23C hN,
+    Option.bind_some,
+    Comp.out_bind, prim.out_paramUpsC hN, Option.bind_some, Comp.out_bind, prim.out_paramL1qhC hN,
+    Option.bind_some, Comp.out_bind, prim.out_halfLn2DyC_plog hN, Option.bind_some, Comp.out_bind,
+    prim.out_paramBC hN, Option.bind_some, Comp.out_bind, prim.out_paramGC hN, Option.bind_some,
+    Comp.out_bind, prim.out_paramMpreC hN, Option.bind_some, Comp.out_bind, prim.out_paramKxiC hN,
+    Option.bind_some, Comp.out_bind, prim.out_paramSskewC hN, Option.bind_some, Comp.out_bind,
+    prim.out_paramMbinsC hN, Option.bind_some, Comp.out_bind, prim.out_paramMwedC hN,
+    Option.bind_some,
+    Comp.out_bind, prim.out_paramH0C hN, Option.bind_some, Comp.out_bind, prim.out_paramK0C hN,
+    Option.bind_some, Comp.out_bind, prim.out_paramEgcdC hN, Option.bind_some, Comp.out_bind,
+    prim.out_paramKchC hN, Option.bind_some, Comp.out_bind, prim.out_paramToutC hN,
+    Option.bind_some,
+    Comp.out_bind, prim.out_paramMcfC hN, Option.bind_some, Comp.out_bind, prim.out_paramWC_ofN,
+    Option.bind_some, Comp.out_bind, prim.out_paramWcutC hN, Option.bind_some, Primitives.out_pure]
+  rw [assemble_ofN hN]
+
+open Classical in
+/-- **Value of `paramsCoreC`**: `Params.ofN N` and its validity verdict, on every coin sequence. -/
+theorem out_paramsCoreC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramsCoreC N).out ω = some (Params.ofN N, decide (Params.ofN N).Valid) := by
+  unfold paramsCoreC
+  rw [Comp.out_bind, prim.out_paramR1C hN, Option.bind_some, Comp.out_bind, prim.out_paramR2C hN,
+    Option.bind_some]
+  exact prim.out_paramsTailC hN _
+
+end Primitives
+
 end IntegerFactorization
