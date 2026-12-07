@@ -682,6 +682,39 @@ theorem out_tunedC (X : ℚ) (k Lx Ly : ℕ)
   · simp only [Int.toNat_natCast]; rfl
   · rfl
 
+/-- Cost of `tunedC`: one `u0C`, one `lstarC`, one `ygridC` (all as `DetB` facts), then a free
+guard. Time `tU + tL + tG`, space telescoped. -/
+theorem detB_tunedC {X : ℚ} {k Lx Ly E : ℕ} {tU sU tL sL tG sG : ℕ}
+    (hU : Comp.DetB (Tuned.u0C prim P X (P.Y k) Lx Ly) (P.u0raw X k) tU sU)
+    (hL : Comp.DetB (Tuned.lstarC prim P X (P.Y k) Lx Ly) (P.ℓstar X k) tL sL)
+    (hYg : Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
+      ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG)
+    (hu0E : (P.u0raw X k).natAbs < 2 ^ E) (hlsE : (P.ℓstar X k).natAbs < 2 ^ E)
+    (hygE : ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ).natAbs < 2 ^ E) :
+    Comp.DetB (Tuned.tunedC prim P X k Lx Ly) (P.tuned X k)
+      (tU + (tL + tG))
+      (max sU ((E + 1) + max sL ((E + 1) + max sG (E + 1)))) := by
+  have bu := LapCost.bits_int_le hu0E
+  have bl := LapCost.bits_int_le hlsE
+  have bg := LapCost.bits_int_le hygE
+  have hdet : Comp.DetB (Tuned.tunedC prim P X k Lx Ly)
+      (if 2 ≤ X ∧ X ≤ (P.N : ℚ) ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ (10 : ℤ) ≤ P.u0raw X k
+          ∧ (0 : ℤ) ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ (P.Lgrid : ℤ) then
+        ((P.u0raw X k).toNat, (((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ)).toNat)
+      else (10, 0))
+      (tU + (tL + tG))
+      (max sU ((E + 1) + max sL ((E + 1) + max sG (E + 1)))) := by
+    unfold tunedC
+    refine hU.bind_le (t₂ := tL + tG) (s₂ := max sL ((E + 1) + max sG (E + 1)))
+      ?_ (by omega) (max_le_max (le_refl _) (by omega))
+    refine hL.bind_le (t₂ := tG) (s₂ := max sG (E + 1)) ?_ (by omega)
+      (max_le_max (le_refl _) (by omega))
+    refine hYg.bind_le (t₂ := 0) (s₂ := 0) ?_ (by omega) ?_
+    · split <;> exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+    · change max sG (Sized.bits ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) + 0) ≤ max sG (E + 1)
+      exact max_le_max (le_refl _) (by omega)
+  exact hdet.of_out (fun ω => out_tunedC prim P X k Lx Ly hU.out hL.out hYg.out ω)
+
 end Tuned
 
 end IntegerFactorization
