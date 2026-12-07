@@ -144,7 +144,7 @@ theorem chPrime_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (ℓ : ℕ) [Fact ℓ.
   have hℓ : 1 ≤ ℓ := (Fact.out : ℓ.Prime).one_lt.le
   unfold chPrime at h
   rw [Comp.out_bind_of_out (DetCost.out_run _), Comp.out_bind_of_out (DetCost.out_run _)] at h
-  try dsimp only at h
+  dsimp only at h
   by_cases hr : 2 * (P.N : ℤ) % ℓ = 0
   · rw [if_pos hr] at h
     simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
@@ -161,7 +161,7 @@ theorem chPrime_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (ℓ : ℕ) [Fact ℓ.
       Comp.out_bind_of_out (prim.detVal_flGcdC _ _).out,
       Comp.out_bind_of_out (prim.out_subC _ _),
       Comp.out_bind_of_out (DetCost.out_run _)] at h
-    try dsimp only at h
+    dsimp only at h
     rw [gcd_powmod_eq, half_toNat ℓ hℓ, Comp.out_bind] at h
     refine Or.inr ⟨⟨hg, hdv⟩, ?_⟩
     obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.1 h
@@ -215,7 +215,6 @@ theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
   unfold chBodyAt chBody at h
   split_ifs at h with hin
   · rw [Comp.out_bind_of_out (DetCost.out_run _)] at h
-    try dsimp only at h
     have hl : (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat = P.xch / 2 + 1 + v := by omega
     by_cases h2 : 2 ≤ (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat
     swap
@@ -223,7 +222,7 @@ theorem chBody_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
       simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
       exact Or.inr (Or.inl h.symm)
     rw [dif_pos h2, Comp.out_bind_of_out (DetCost.out_runSpec _)] at h
-    try dsimp only at h
+    dsimp only at h
     by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
     · rw [dif_pos (by simpa using hpr)] at h
       have := Fact.mk hpr
@@ -300,9 +299,9 @@ theorem chBody_pair (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg :
   have hvK : v < P.xch - P.xch / 2 := by rw [hl2] at hhi; omega
   unfold chBodyAt chBody at h
   rw [if_pos ⟨hvK, lt_of_lt_of_le hk hlen⟩, Comp.out_bind_of_out (DetCost.out_run _)] at h
-  try dsimp only at h
+  dsimp only at h
   rw [dif_pos hpr.two_le, Comp.out_bind_of_out (DetCost.out_runSpec _)] at h
-  try dsimp only at h
+  dsimp only at h
   rw [dif_pos (by simpa using hpr)] at h
   rcases prim.chPrime_out P Tcz f _ _ _ o h with ⟨-, hc⟩ | ⟨-, rfl | ⟨hk', rfl⟩ | ⟨hk', -⟩⟩
   · exact absurd ⟨hg, hdv⟩ hc
@@ -333,7 +332,7 @@ theorem chProp_out (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (hdeg : 
     exact Or.inl h.symm
   · simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at h
     exact Or.inl h.symm
-  try dsimp only at h
+  dsimp only at h
   rcases prim.chBody_out P Tcz f hf hdeg v k _ o h with h | h | ⟨x, hx, h, -⟩
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
@@ -767,13 +766,12 @@ theorem chPrime_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   unfold chPrime
   refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
   refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
-  try dsimp only
+  dsimp only
   split_ifs with hr
   · simp [Comp.outProb_pure]
   refine (Comp.outProb_bind_det_le (prim.detVal_flRedC_repZ f).out _ _).trans ?_
   refine (Comp.outProb_bind_det_le (prim.detVal_flDerivC _).out _ _).trans ?_
   refine (Comp.outProb_bind_det_le (prim.detVal_flGcdC _ _).out _ _).trans ?_
-  try dsimp only
   split_ifs with hg
   · simp [Comp.outProb_pure]
   rw [← rep_X ℓ]
@@ -782,7 +780,7 @@ theorem chPrime_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   refine (Comp.outProb_bind_det_le (prim.detVal_flGcdC _ _).out _ _).trans ?_
   refine (Comp.outProb_bind_det_le (prim.out_subC _ _) _ _).trans ?_
   refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
-  try dsimp only
+  dsimp only
   rw [gcd_powmod_eq, half_toNat ℓ hℓ1, Comp.outProb_bind_pure (prim.meas_czRootsC _ _ _ _)]
   refine (Comp.outProb_mono fun a ha => ?_).trans
     ((prim.czRootsC_none_le P.Tel Tcz hT hℓ (rootsF f ℓ)).trans ?_)
@@ -804,12 +802,10 @@ theorem chBody_none_le (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic)
   unfold chBodyAt chBody
   rw [if_pos hin]
   refine (Comp.outProb_bind_det_le (DetCost.out_run _) _ _).trans ?_
-  try dsimp only
   have hl : (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat = P.xch / 2 + 1 + v := by omega
   by_cases h2 : 2 ≤ (((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat
   · rw [dif_pos h2]
     refine (Comp.outProb_bind_det_le (DetCost.out_runSpec _) _ _).trans ?_
-    beta_reduce
     by_cases hpr : ((((P.xch / 2 + 1 : ℕ) : ℤ) + (v : ℤ)).toNat).Prime
     · rw [dif_pos (by simpa using hpr)]
       have := Fact.mk hpr

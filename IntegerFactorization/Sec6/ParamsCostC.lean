@@ -509,10 +509,9 @@ theorem pb_paramExpC {Pl : ℕ} {c d : ℤ} {E : ℕ} (hE : 10000 ≤ E) (hPl : 
         max (15 * (EX E + 1) + prim.C * EX E) (EX E + 1 + 0)))) := by
     rw [paramExpC]
     refine h1.bind_bits hb1 ?_
-    try dsimp only
     rw [dif_neg hdne]
     refine h2.bind_bits hb2 ?_
-    try dsimp only
+    dsimp only
     exact h3.bind_bits hb3 (detB_pure _)
   have hT : prim.C * BE E ^ 2 + (prim.C * BE E ^ 2 +
         ((2 * W + 6 * n + 1) * (prim.C * EX E ^ 2) + 0)) ≤ prim.Tq E := by
@@ -845,14 +844,12 @@ theorem pb_paramExpKC {Pl : ℕ} {k c d : ℤ} {E : ℕ} (hE : 10000 ≤ E) (hPl
       (-((-(k * ((expSum W c d n : ℕ) : ℤ))) / 2 ^ W)).toNat (prim.Tq E) (prim.Sq E) := by
     rw [paramExpKC]
     refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
-    try dsimp only
     rw [dif_neg hdne]
     refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-    try dsimp only
+    dsimp only
     refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
     refine DetB.chain h4 hb4 ?_ ?_ ?_ ?_
     refine DetB.chain h5 hb5 ?_ ?_ ?_ ?_
-    try dsimp only
     rw [dif_neg hD0]
     refine DetB.chain h6 hb6 ?_ ?_ ?_ ?_
     exact DetB.pure_le _ _ _
@@ -953,14 +950,12 @@ theorem pb_paramExpNegKC {Pl : ℕ} {k c d : ℤ} {E : ℕ} (hE : 10000 ≤ E) (
       (-((-(k * (2 : ℤ) ^ W)) / ((expSum W c d n : ℕ) : ℤ))).toNat (prim.Tq E) (prim.Sq E) := by
     rw [paramExpNegKC]
     refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
-    try dsimp only
     rw [dif_neg hdne]
     refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-    try dsimp only
+    dsimp only
     refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
     refine DetB.chain h4 hb4 ?_ ?_ ?_ ?_
     refine DetB.chain h5 hb5 ?_ ?_ ?_ ?_
-    try dsimp only
     rw [dif_neg hSne]
     refine DetB.chain h6 hb6 ?_ ?_ ?_ ?_
     exact DetB.pure_le _ _ _
@@ -1262,7 +1257,6 @@ theorem pb_paramWC {a b E : ℕ} (hE : 1 ≤ E) (ha : a < 2 ^ EX E) (hb : b < 2 
       rw [paramWC]
       refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
       refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-      try dsimp only
       rw [dif_pos hden]
       exact DetB.pure_le _ _ _
       all_goals omega
@@ -1277,7 +1271,6 @@ theorem pb_paramWC {a b E : ℕ} (hE : 1 ≤ E) (ha : a < 2 ^ EX E) (hb : b < 2 
       rw [paramWC]
       refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
       refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-      try dsimp only
       rw [dif_neg hden]
       refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
       exact DetB.pure_le _ _ _
@@ -1426,7 +1419,7 @@ theorem pb_paramR2C {N E : ℕ} (h : BOK N E) : prim.PB E (prim.paramR2C N (R1 N
   refine ⟨?_, bits_le_Bp hE (fits_R2 h)⟩
   rw [paramR2C]
   refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-  try dsimp only
+  dsimp only
   rw [Int.toNat_natCast]
   refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
   rw [dif_neg hv1ne]
@@ -1542,7 +1535,6 @@ theorem pb_paramPlogC {N E : ℕ} (h : BOK N E) :
     refine DetB.chain h8 hb8 ?_ ?_ ?_ ?_
     refine DetB.chain h9 hb9 ?_ ?_ ?_ ?_
     refine DetB.chain h10 hb10 ?_ ?_ ?_ ?_
-    try dsimp only
     rw [dif_neg hp60ne]
     refine DetB.chain h11 hb11 ?_ ?_ ?_ ?_
     exact DetB.pure_le _ _ _
@@ -1708,7 +1700,6 @@ theorem pb_paramUpsC {N E : ℕ} (h : BOK N E) :
   rw [paramUpsC]
   refine DetB.chain h1' hb1 ?_ ?_ ?_ ?_
   refine DetB.chain h2' hb2 ?_ ?_ ?_ ?_
-  try dsimp only
   rw [dif_neg hR2]
   refine DetB.chain h3' hb3 ?_ ?_ ?_ ?_
   exact h4'.mono (by omega) (by omega)

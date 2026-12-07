@@ -93,7 +93,7 @@ theorem out_ceilDivNatC (a b : ℕ) (hb : 0 < b) (ω : ℕ → Bool) :
   · have hd' : ¬ b ∣ a := fun h => hd (Int.ofNat_dvd.2 h)
     have h0 : a % b ≠ 0 := fun h => hd' (Nat.dvd_iff_mod_eq_zero.2 h)
     have hcond : ¬ ((↑(a / b), ↑(a % b)) : ℤ × ℤ).2 = 0 := by
-      simp only [Prod.snd]
+      simp only
       exact_mod_cast h0
     rw [if_neg hcond]
     rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
@@ -1364,7 +1364,7 @@ theorem scaleBound_eqEighth_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (
         2 ^ eqW P * (eqC P + 1) ^ eqN P * (eqN P + 1) := by
       have hle : eqN P ≤ eqN P + 1 := Nat.le_succ _
       have h0 : 0 ≤ 2 ^ eqW P * (eqC P + 1) ^ eqN P := by positivity
-      simpa [mul_comm] using mul_le_mul_of_nonneg_right hle h0
+      simp [mul_comm]
     have h4 : FixedPoint.expSum (eqW P) (eqC P) (eqD P) (eqN P) ≤
         2 ^ eqW P * (eqC P + 1) ^ eqN P * (eqN P + 1) := h1.trans h3
     have h5 : 2 ^ eqW P ≤ 2 ^ eqW P * (eqC P + 1) ^ eqN P * (eqN P + 1) := by
@@ -1460,7 +1460,7 @@ theorem scaleBound_ttry_coarse {C : ℕ} (hC : 1 ≤ C) (h : Coarse P ℓ) (q E 
         2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ * (ttN P κ + 1) := by
       have hle : ttN P κ ≤ ttN P κ + 1 := Nat.le_succ _
       have h0 : 0 ≤ 2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ := by positivity
-      simpa [mul_comm] using mul_le_mul_of_nonneg_right hle h0
+      simp [mul_comm]
     have h4 : FixedPoint.expSum (ttW P κ) (ttC P κ) (ttD P κ) (ttN P κ) ≤
         2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ * (ttN P κ + 1) := h1.trans h3
     have h5 : 2 ^ ttW P κ ≤ 2 ^ ttW P κ * (ttC P κ + 1) ^ ttN P κ * (ttN P κ + 1) := by
@@ -1768,22 +1768,18 @@ theorem detB_eqEighthRaw {E : ℕ} (hE : 4 ≤ E) (P : Params) (q : ℕ)
     (t₂ := (1 + 1 + 5 * (lg P.N + 2 * (P.Plog + 4) + 2) + (2 * eqW P + 6 * eqN P + 3)) * (prim.C *
         E ^ 2))
     (s₂ := 15 * (E + 1) + prim.C * E) ?_ ?_ ?_
-  · try dsimp only
-    refine (prim.detB_mul hE1 hpK hpK).bind_le
+  · refine (prim.detB_mul hE1 hpK hpK).bind_le
       (t₂ := (1 + 5 * (lg P.N + 2 * (P.Plog + 4) + 2) + (2 * eqW P + 6 * eqN P + 3)) * (prim.C * E
           ^ 2))
       (s₂ := 14 * (E + 1) + prim.C * E) ?_ ?_ ?_
-    · try dsimp only
-      refine (prim.detB_mul hE1 hqE hp2K).bind_le
+    · refine (prim.detB_mul hE1 hqE hp2K).bind_le
         (t₂ := (5 * (lg P.N + 2 * (P.Plog + 4) + 2) + (2 * eqW P + 6 * eqN P + 3)) * (prim.C * E ^
             2))
         (s₂ := 13 * (E + 1) + prim.C * E) ?_ ?_ ?_
-      · try dsimp only
-        refine (prim.detB_rootFloorC (k := 2) (by norm_num) (by positivity) hAL (by omega)).bind_le
+      · refine (prim.detB_rootFloorC (k := 2) (by norm_num) (by positivity) hAL (by omega)).bind_le
           (t₂ := (2 * eqW P + 6 * eqN P + 3) * (prim.C * E ^ 2))
           (s₂ := 12 * (E + 1) + prim.C * E) ?_ ?_ ?_
-        · try dsimp only
-          rw [hr, Int.toNat_natCast, hpKtoNat]
+        · rw [hr, Int.toNat_natCast, hpKtoNat]
           exact prim.detB_expScaleCeilC hb false
         · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
         · have := LapCost.bits_int_le hrE; omega
@@ -1957,41 +1953,32 @@ theorem detB_ttryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (E
   refine (prim.detB_mul hE1 hEvalE hEvalE).bind_le
     (t₂ := (13 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
     (s₂ := 20 * (E + 1) + prim.C * E) ?_ ?_ ?_
-  · try dsimp only
-    refine (prim.detB_mul hE1 h31E hqE).bind_le
+  · refine (prim.detB_mul hE1 h31E hqE).bind_le
       (t₂ := (12 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
       (s₂ := 19 * (E + 1) + prim.C * E) ?_ ?_ ?_
-    · try dsimp only
-      rw [dif_pos hqpos, hE2]
+    · rw [dif_pos hqpos, hE2]
       refine hceil.bind_le
         (t₂ := (10 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
         (s₂ := 18 * (E + 1) + prim.C * E) ?_ ?_ ?_
-      · try dsimp only
-        refine (prim.detB_add hE1 hnumE hden).bind_le
+      · refine (prim.detB_add hE1 hnumE hden).bind_le
           (t₂ := (9 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
           (s₂ := 17 * (E + 1) + prim.C * E) ?_ ?_ ?_
-        · try dsimp only
-          refine (prim.detB_powC _ 3 hE1 hA1 hpowA1).bind_le
+        · refine (prim.detB_powC _ 3 hE1 hA1 hpowA1).bind_le
             (t₂ := (6 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
             (s₂ := 16 * (E + 1) + prim.C * E) ?_ ?_ ?_
-          · try dsimp only
-            refine (prim.detB_powC _ 3 hE1 hden hpowden).bind_le
+          · refine (prim.detB_powC _ 3 hE1 hden hpowden).bind_le
               (t₂ := (3 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
               (s₂ := 15 * (E + 1) + prim.C * E) ?_ ?_ ?_
-            · try dsimp only
-              refine (prim.detB_mul hE1 h64E (hpowA1 3 le_rfl)).bind_le
+            · refine (prim.detB_mul hE1 h64E (hpowA1 3 le_rfl)).bind_le
                 (t₂ := (2 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
                 (s₂ := 14 * (E + 1) + prim.C * E) ?_ ?_ ?_
-              · try dsimp only
-                refine (prim.detB_mul hE1 h64 hc).bind_le
+              · refine (prim.detB_mul hE1 h64 hc).bind_le
                   (t₂ := (1 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
                   (s₂ := 13 * (E + 1) + prim.C * E) ?_ ?_ ?_
-                · try dsimp only
-                  refine (prim.detB_mul hE1 h7E (hpowden 3 le_rfl)).bind_le
+                · refine (prim.detB_mul hE1 h7E (hpowden 3 le_rfl)).bind_le
                     (t₂ := (2 * ttW P κ + 6 * ttN P κ + 3) * (prim.C * E ^ 2))
                     (s₂ := 12 * (E + 1) + prim.C * E) ?_ ?_ ?_
-                  · try dsimp only
-                    rw [hadnat]
+                  · rw [hadnat]
                     refine (prim.detB_expScaleCeilC hb true).bind_le (t₂ := 0) (s₂ := 0)
                       (IntegerFactorization.Comp.detB_pure _) ?_ ?_
                     · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
@@ -2081,8 +2068,7 @@ theorem detB_eqTtryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ)
   unfold eqTtryC
   refine hhd.bind_le (t₂ := ttryTimeCoeff P κ * (prim.C * E ^ 2))
     (s₂ := 41 * (E + 1) + prim.C * E) ?_ ?_ ?_
-  · try dsimp only
-    refine htt.bind_le (t₂ := 0) (s₂ := 0) (IntegerFactorization.Comp.detB_pure _) ?_ ?_
+  · refine htt.bind_le (t₂ := 0) (s₂ := 0) (IntegerFactorization.Comp.detB_pure _) ?_ ?_
     · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
     · have := LapCost.bits_nat_le hTv; omega
   · unfold eqTtryTimeCoeff

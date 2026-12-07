@@ -91,7 +91,7 @@ theorem out_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) (ω : ℕ → Bool) :
   · rw [if_neg hz]
     have hr : a % b ≠ 0 := hz
     rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
-    simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, if_neg hr]
+    simp only [Comp.out, Comp.pure, Option.map_some, if_neg hr]
 
 theorem ok_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) : (prim.ceilDivIntC a b hb).Ok := by
   unfold Primitives.ceilDivIntC
@@ -417,7 +417,7 @@ theorem expSum_add_pow_le (W c d n : ℕ) :
     Nat.le_mul_of_pos_right _ (pow_pos (by omega) _)
   have h3 : n * (2 ^ W * (c + 1) ^ n) ≤ 2 ^ W * (c + 1) ^ n * (n + 1) := by
     have h0 : 0 ≤ 2 ^ W * (c + 1) ^ n := by positivity
-    simpa [mul_comm] using mul_le_mul_of_nonneg_right (Nat.le_succ n) h0
+    simp [mul_comm]
   have h5 : 2 ^ W ≤ 2 ^ W * (c + 1) ^ n * (n + 1) :=
     le_trans h2 (Nat.le_mul_of_pos_right _ (by omega))
   omega
@@ -684,13 +684,9 @@ theorem detB_kappa0C {E : ℕ} (hE : 2 ≤ E) (hP : P.Plog + 2 ≤ E)
       (s₂ := 5 * (E + 1) + prim.C * E) ?_ ?_ ?_
     · exact detB_floorDivIntC prim hden0 hE hm hden
     · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
-    · change max (prim.C * E) (Sized.bits (P.κ0h.num * 2 ^ P.Plog) + (5 * (E + 1) + prim.C * E))
-        ≤ 6 * (E + 1) + prim.C * E
-      omega
+    · omega
   · ring_nf; nlinarith [Nat.zero_le (prim.C * E ^ 2)]
-  · change max (E + 1 + prim.C * E) (Sized.bits ((2 : ℤ) ^ P.Plog) + (6 * (E + 1) + prim.C * E))
-      ≤ 7 * (E + 1) + prim.C * E
-    omega
+  · omega
 
 /-- The `.out` value of `lnhC` under the operand bounds (extracted from `detB_lnhC`). -/
 theorem out_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
@@ -808,21 +804,11 @@ theorem detB_u0C {X : ℚ} {yk Lx Ly E tX sX tY sY : ℕ} (hX1 : 1 ≤ X) (hyk1 
             (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 5 * (E + 1) + prim.C * E) ?_ (by omega) ?_
           · rw [dif_pos hD]
             exact detB_ceilDivIntC prim hD.ne' hE haE hdivE
-          · change max (prim.C * E) (Sized.bits (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat
-              (yk : ℚ).den - 2 ^ (P.Plog - 1)) + (5 * (E + 1) + prim.C * E))
-              ≤ 6 * (E + 1) + prim.C * E
-            have bh := LapCost.bits_int_le hbhE
+          · have bh := LapCost.bits_int_le hbhE
             omega
-        · change max (E + 1 + prim.C * E)
-            (Sized.bits ((2 : ℤ) ^ (P.Plog - 1)) + (6 * (E + 1) + prim.C * E))
-            ≤ 7 * (E + 1) + prim.C * E
-          omega
-      · change max sY (Sized.bits (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den)
-          + (7 * (E + 1) + prim.C * E)) ≤ max sY (8 * (E + 1) + prim.C * E)
-        exact max_le_max (le_refl _) (by omega)
-    · change max sX (Sized.bits (FixedPoint.lnDyNum P.Plog X.num.toNat X.den)
-        + max sY (8 * (E + 1) + prim.C * E)) ≤ max sX ((E + 1) + max sY (8 * (E + 1) + prim.C * E))
-      exact max_le_max (le_refl _) (by omega)
+        · omega
+      · exact max_le_max (le_refl _) (by omega)
+    · exact max_le_max (le_refl _) (by omega)
   refine hdet.of_out (fun ω => ?_)
   rw [out_u0C prim P X yk Lx Ly hX1 hyk1 hP1 hlnX.out hlnY.out hD ω]
 
@@ -971,26 +957,12 @@ theorem detB_lstarC {X : ℚ} {yk Lx Ly E : ℕ} {u0 a b c : ℤ} {tX sX tY sY t
                         (s₂ := 5 * (E + 1) + prim.C * E) ?_ (by omega) ?_
                       · rw [dif_pos hden0]
                         exact detB_floorDivIntC prim hden0.ne' hE hnumE hdenE
-                      · change max (prim.C * E) (Sized.bits (u0 * 2 ^ P.Plog) +
-                          (5 * (E + 1) + prim.C * E)) ≤ 6 * (E + 1) + prim.C * E
-                        omega
-                    · change max (prim.C * E) (Sized.bits (10 * (P.ucap : ℤ) *
-                        (4 * (u0 * (b - c)) - a)) + (6 * (E + 1) + prim.C * E))
-                        ≤ 7 * (E + 1) + prim.C * E
-                      omega
-                  · change max (prim.C * E) (Sized.bits (4 * (u0 * (b - c)) - a) +
-                      (7 * (E + 1) + prim.C * E)) ≤ 8 * (E + 1) + prim.C * E
-                    omega
-                · change max (prim.C * E) (Sized.bits (u0 * (b - c)) +
-                    (8 * (E + 1) + prim.C * E)) ≤ 9 * (E + 1) + prim.C * E
-                  omega
-              · change max (prim.C * E) (Sized.bits (b - c) + (9 * (E + 1) + prim.C * E))
-                  ≤ 10 * (E + 1) + prim.C * E
-                omega
-            · change max (E + 1 + prim.C * E)
-                (Sized.bits ((2 : ℤ) ^ P.Plog) + (10 * (E + 1) + prim.C * E))
-                ≤ 11 * (E + 1) + prim.C * E
-              omega
+                      · omega
+                    · omega
+                  · omega
+                · omega
+              · omega
+            · omega
           · exact max_le_max (le_refl _) (by omega)
         · exact max_le_max (le_refl _) (by omega)
       · exact max_le_max (le_refl _) (by omega)
@@ -1084,8 +1056,7 @@ theorem detB_tunedC {X : ℚ} {k Lx Ly E : ℕ} {tU sU tL sL tG sG : ℕ} (hin :
     have bg := LapCost.bits_int_le (hygE hg)
     refine (hYg hg).bind_le (t₂ := 0) (s₂ := 0) ?_ (by omega) ?_
     · exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
-    · change max sG (Sized.bits ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) + 0) ≤ max sG (E + 1)
-      exact max_le_max (le_refl _) (by omega)
+    · exact max_le_max (le_refl _) (by omega)
   · rw [if_neg hg, if_neg hg]
     exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
 

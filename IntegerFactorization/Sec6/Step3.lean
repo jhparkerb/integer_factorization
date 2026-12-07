@@ -334,7 +334,7 @@ theorem L13_mul_card_le_card_splitEvent (hC : ClassicalInputs) : EvParams fun P 
   obtain ⟨N₀, hN₀⟩ := L13_le_splitEventBound hC
   refine ⟨max N₀ 4, fun P hP hN hodd hnp hpp hB g hg Q hQ hQc => ?_⟩
   have h4 : 4 ≤ P.N := le_trans (le_max_right _ _) hN
-  haveI : NeZero P.N := ⟨by omega⟩
+  have : NeZero P.N := ⟨by omega⟩
   obtain ⟨h16, hnum⟩ := hN₀ P hP (le_trans (le_max_left _ _) hN) hodd hnp hpp hB g hg Q.card hQc
     (card_le_card hQ)
   -- hypotheses of Proposition 2.3(2)
@@ -590,15 +590,15 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     (hcd : 1 ≤ C.cd c) : ∃ F : FormField, F.Hyp ∧ Matches C c F := by
   classical
   set fQ : Polynomial ℚ := (C.fX c).map (Int.castRingHom ℚ) with hfQ
-  haveI : Fact (Irreducible fQ) := ⟨hirr⟩
+  have : Fact (Irreducible fQ) := ⟨hirr⟩
   have hf0 : fQ ≠ 0 := hirr.ne_zero
   have hdegQ : fQ.natDegree = C.d := by
     rw [hfQ, Polynomial.natDegree_map_eq_of_injective (Int.castRingHom ℚ).injective_int]
     exact fX_natDegree C c hcd
   -- (`AdjoinRoot`'s `ℚ`-algebra structure and `DivisionRing.toRatAlgebra` are only propositionally
   -- equal; `convert` bridges them with `Subsingleton (Algebra ℚ _)`.)
-  haveI hfinite : Module.Finite ℚ (AdjoinRoot fQ) := (AdjoinRoot.powerBasis hf0).finite
-  haveI : NumberField (AdjoinRoot fQ) :=
+  have hfinite : Module.Finite ℚ (AdjoinRoot fQ) := (AdjoinRoot.powerBasis hf0).finite
+  have : NumberField (AdjoinRoot fQ) :=
     { to_charZero := charZero_of_injective_algebraMap (algebraMap ℚ (AdjoinRoot fQ)).injective
       to_finiteDimensional := by convert hfinite }
   set r : AdjoinRoot fQ := AdjoinRoot.root fQ with hr
@@ -1033,7 +1033,7 @@ theorem zpowN_zero {x : ZMod N} (hx : IsUnit x) : zpowN x 0 = 1 := by
   rw [zpowN_eq hx]; simp
 
 theorem zpowN_one {x : ZMod N} (hx : IsUnit x) : zpowN x 1 = x := by
-  rw [zpowN_eq hx]; simp [hx.unit_spec]
+  rw [zpowN_eq hx]; simp
 
 theorem zpowN_mul_base {x y : ZMod N} (hx : IsUnit x) (hy : IsUnit y) (e : ℤ) :
     zpowN (x * y) e = zpowN x e * zpowN y e := by
@@ -1260,7 +1260,7 @@ theorem nodes_one (σ : Setup P) (hU : UnitsOK σ) (ε : ℤ) (ns : List NodeRec
             zpowN ((nd.a.1 - nd.a.2 * (σ.C.mN : ℤ) : ℤ) : ZMod P.N) (-s)) := by ring
       _ = 1 := by rw [a, b', c]; ring
   · have hs2 : nd.side = Side.two := by cases h : nd.side <;> simp_all
-    simp only [hs, hs2, if_false, if_true, show ¬ (Side.two = Side.one) from by decide]
+    simp only [hs2, if_false, if_true, show ¬ (Side.two = Side.one) from by decide]
     have a := zpowN_mul_neg hU.cd1 s
     have b := zpowN_mul_neg hU.cd2 s
     have c := zpowN_mul_neg hnu s
@@ -1389,9 +1389,9 @@ theorem zpowN_eq_Rhs_of_treeInv [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A
   unfold Rhs
   simp only [Int.cast_natCast] at hpp ⊢
   simp only [cdExponent_single, expG_single, expU_single, sideList_single]
-  simp only [if_true, ite_true, eq_self_iff_true, reduceCtorEq, if_false, ite_false,
+  simp only [if_true, reduceCtorEq, if_false,
     List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, List.map_append,
-    List.prod_append, List.nil_append, zero_add]
+    List.prod_append, zero_add]
   rw [zpowN_add hU.cd1, hpp, hγ, hroot]
   generalize (if q ∈ A then (1 : ℤ) else -1) = ε at hnodes ⊢
   simp only [List.map_map, Function.comp_def]
@@ -1600,14 +1600,14 @@ theorem list_sign_sq {N : ℕ} (fl : List ((ℤ × ℤ) × ℤ)) (γ : ℤ × �
     have ih' := ih fun z hz => hl z (List.mem_cons_of_mem _ hz)
     rcases hs with hs | hs
     · have h1 : ¬ (y.2 = -1) := by omega
-      simp only [List.map_cons, List.prod_cons, List.filter_cons, h1, decide_false,
-        Bool.false_eq_true, if_false, hs, zpowN_one hu, decide_eq_true_eq,
+      simp only [List.map_cons, List.prod_cons, List.filter_cons, decide_false,
+        Bool.false_eq_true, if_false, hs, zpowN_one hu,
         show ¬ ((1 : ℤ) = -1) from by decide]
       rw [← ih']; ring
     · simp only [List.map_cons, List.prod_cons, List.filter_cons, hs, decide_true, if_true]
       have hz : zpowN (γ y.1) (-1) = (γ y.1)⁻¹ := by
         rw [zpowN_eq hu]
-        simp [← ZMod.inv_coe_unit, hu.unit_spec]
+        simp [← ZMod.inv_coe_unit]
       rw [hz, ← ih']
       have hinv : γ y.1 * (γ y.1)⁻¹ = 1 := ZMod.mul_inv_of_unit _ hu
       linear_combination (((fl.map fun y => γ y.1).prod) *
@@ -1762,7 +1762,7 @@ theorem prod_filter_finRange {M : Type*} [CommMonoid M] (n : ℕ) (p : Fin n →
     intro l
     induction l with
     | nil => simp
-    | cons a l ih => by_cases h : p a <;> simp [List.filter_cons, h, ih]
+    | cons a l ih => by_cases h : p a <;> simp [h, ih]
   rw [key, Finset.prod_filter, Fin.prod_univ_def]
 
 /-- `∏_{i ∈ T_x} w_i = ∏ (selected w)`. -/
@@ -1844,7 +1844,7 @@ theorem relInv_units_signs [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) {w : ZM
     refine ⟨hunit _ (hI.nodeG nd hnd), ?_⟩
     have hσ := hI.nodeσ nd hnd
     simp only
-    split_ifs <;> rcases hs0 with h1 | h1 <;> rcases hσ with h2 | h2 <;> simp [h1, h2]
+    split_ifs <;> rcases hs0 with h1 | h1 <;> rcases hσ with h2 | h2 <;> simp [h2]
 
 /-- The derivative values `f̃_ι′(c_{ι,d} m_N)` are units mod `N`. -/
 theorem deriv_unit_F (σ : Setup P) (hσ : σ.GoodF) (ι : Side) :
@@ -1897,7 +1897,7 @@ theorem sum_sel_aux {M : Type*} [AddCommMonoid M] (n : ℕ) (p : Fin n → Prop)
     ((l.filter fun r => decide (p r)).map g).sum = (l.map fun r => if p r then g r else 0).sum := by
   induction l with
   | nil => simp
-  | cons a l ih => by_cases h : p a <;> simp [List.filter_cons, h, ih]
+  | cons a l ih => by_cases h : p a <;> simp [h, ih]
 
 theorem sum_sel (L : List (ZMod P.N × PRel)) (x : Fin L.length → ZMod 2) (f : PRel → ℤ) :
     ((((rsOf L x).map f).sum : ℤ) : ZMod 2) = ∑ r, x r * ((f (L[r]).2 : ℤ) : ZMod 2) := by
@@ -1999,7 +1999,7 @@ theorem ftil_eval_cast (C : PolyCtx) (c : C.Vec) (hd : 1 ≤ C.d) :
       rw [← pow_add]; congr 1; have := i.2; omega
     rw [this, mul_pow]; ring
   have hd' : cd ^ C.d = cd ^ (C.d - 1) * cd := by
-    rw [← pow_succ]; congr 1 <;> omega
+    rw [← pow_succ]; congr 1
   rw [hsum, mul_pow, hd']
   ring
 
@@ -2012,8 +2012,8 @@ theorem ftil_root_zmod : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp �
   refine ⟨max N₁ N₂, fun P hP hN C hCP hC c hc => ?_⟩
   subst hCP
   obtain ⟨hd2, hN0, -⟩ := h2 C.P hP (by omega)
-  haveI : NeZero C.P.N := ⟨hN0⟩
-  haveI : Fact (1 < C.P.N) := ⟨by have := hP.four_le_N; omega⟩
+  have : NeZero C.P.N := ⟨hN0⟩
+  have : Fact (1 < C.P.N) := ⟨by have := hP.four_le_N; omega⟩
   have hdiv := (h1 C.P hP (by omega) C rfl hC c hc).1
   have hz : ((C.f c C.g₀ C.g₁ : ℤ) : ZMod C.P.N) = 0 :=
     (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 hdiv
@@ -2076,7 +2076,7 @@ theorem candOf_isUnit_sq_eq : EvParams fun P =>
   refine ⟨max N₁ N₂,
     fun P hP hN hB fin hadm σ hσ hS L hlen hacc hPL xs hli hker lam hlam T Y hcand => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
-  haveI : NeZero P.N := ⟨by omega⟩
+  have : NeZero P.N := ⟨by omega⟩
   have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
@@ -2267,7 +2267,7 @@ theorem pigeon_sq {K₁ K₂ : Type} [Field K₁] [Field K₂]
     rw [Finset.card_product, ← Nat.card_eq_card_finite_toFinset hE₁,
       ← Nat.card_eq_card_finite_toFinset hE₂]
     have h8 : (Finset.univ : Finset (Fin 3 → ZMod 2)).card = 8 := by
-      simp [Finset.card_univ, Fintype.card_fun, ZMod.card]
+      simp [Finset.card_univ, ZMod.card]
     omega
   obtain ⟨a, -, b, -, hab, hfab⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcardt
     (f := f) (fun a _ => Finset.mem_product.2
@@ -2354,13 +2354,13 @@ theorem prod_sq_split {K : Type*} [Field K] (ents : List ((ℤ × ℤ) × ℤ))
     rcases hs e List.mem_cons_self with h | h
     · have hf : (e :: es).filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) =
           es.filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) := by
-        simp [List.filter_cons, h]
+        simp [h]
       rw [hf]
       simp only [List.map_cons, List.prod_cons, h, zpow_one]
       rw [ih']; ring
     · have hf : (e :: es).filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) =
           e :: es.filter (fun e : (ℤ × ℤ) × ℤ => decide (e.2 = -1)) := by
-        simp [List.filter_cons, h]
+        simp [h]
       rw [hf]
       simp only [List.map_cons, List.prod_cons, h, zpow_neg, zpow_one]
       rw [ih']
@@ -2651,7 +2651,7 @@ theorem finish_VA_core (hC : ClassicalInputs) [NeZero P.N]
             intro r'
             simp only [hf, Int.cast_natCast]
             push_cast
-            try simp [List.map_map, Function.comp_def]
+            simp [List.map_map, Function.comp_def]
           have h1 := sum_sel L x f
           simp only [hfc] at h1
           rw [h0] at h1
@@ -2702,7 +2702,7 @@ theorem gamX_mem_VA (hC : ClassicalInputs) : EvParams fun P =>
   have hL : LargeN P.N := h1 P hP (by omega)
   obtain ⟨-, halg, hroot, -⟩ := h2 P hP (by omega)
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
-  haveI : NeZero P.N := ⟨by omega⟩
+  have : NeZero P.N := ⟨by omega⟩
   have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
@@ -2724,7 +2724,7 @@ theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
     · unfold parity
       rw [List.getD_append, getD_append_k (k := j)]
       · simp [List.getD_eq_getElem?_getD, chars]
-        try congr
+        congr
       all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
         List.length_map, List.length_ofFn]; try (have := j.2; omega))
   | two =>
@@ -2734,7 +2734,7 @@ theorem parity_ch (σ : Setup P) (ι : Side) (j : Fin (Lch P)) :
     · unfold parity
       rw [getD_append_k (k := j)]
       · simp [List.getD_eq_getElem?_getD, chars]
-        try congr
+        congr
       all_goals (simp only [List.length_append, List.length_cons, List.length_nil,
         List.length_map, List.length_ofFn]; try (have := j.2; omega))
 
@@ -3035,7 +3035,7 @@ theorem gamX_class_mem_jointKernel (hC : ClassicalInputs) : EvParams fun P =>
   have hL : LargeN P.N := h1 P hP (by omega)
   obtain ⟨-, halg, hroot, -⟩ := h2 P hP (by omega)
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
-  haveI : NeZero P.N := ⟨by omega⟩
+  have : NeZero P.N := ⟨by omega⟩
   have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT3 := h3 P hP (by omega) σ.C.g₀ σ.C.g₁ hGb
@@ -3107,7 +3107,7 @@ theorem exists_lambda_candOf_isSome (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₂, h2⟩ := exists_gamX_mem_VA_jointKernel hC
   refine ⟨max N₁ N₂, fun P hP hN hB fin hadm σ hσ hS L hlen hacc hPL xs hli hker => ?_⟩
   have hN0 : 0 < P.N := by have := hP.four_le_N; omega
-  haveI : NeZero P.N := ⟨by omega⟩
+  have : NeZero P.N := ⟨by omega⟩
   have hU := unitsOK_of_goodF hB hσ
   have hGb : (σ.C.g₀, σ.C.g₁) ∈ P.Gbox := hσ.2.1
   have hT := h1 P hP (le_trans (le_max_left _ _) hN) σ.C.g₀ σ.C.g₁ hGb
@@ -3125,8 +3125,8 @@ theorem exists_lambda_candOf_isSome (hC : ClassicalInputs) : EvParams fun P =>
   -- `Γ_{T_x,ι}`, `x = ∑ λ_s x⁽ˢ⁾`, lies in `V′_A` with class in `E_ι`
   have hmk1 := fun a => hBK .one F₁ hF₁ hM₁ (xvec xs a) (kernel_xvec σ L xs hker a)
   have hmk2 := fun a => hBK .two F₂ hF₂ hM₂ (xvec xs a) (kernel_xvec σ L xs hker a)
-  haveI hfin1 := (VA'_card_bound F₁ hF₁).1
-  haveI hfin2 := (VA'_card_bound F₂ hF₂).1
+  have hfin1 := (VA'_card_bound F₁ hF₁).1
+  have hfin2 := (VA'_card_bound F₂ hF₂).1
   -- pigeonhole: `|E₁||E₂| ≤ 4 < 8 = |𝔽₂³|`
   obtain ⟨μ, hμ0, ⟨y₁, hy₁⟩, ⟨y₂, hy₂⟩⟩ := pigeon_sq (F₁.VA' hF₁) (F₂.VA' hF₂)
     (F₁.jointKernel hF₁ σ.ch₁) (F₂.jointKernel hF₂ σ.ch₂)
@@ -3164,7 +3164,7 @@ theorem PolyCtx.ftil_map_three (C : PolyCtx) (c : C.Vec) :
   rw [Fin.sum_univ_castSucc]
   simp only [Fin.val_castSucc, Fin.is_lt, ite_true, Fin.val_last, lt_irrefl, ite_false,
     Polynomial.map_zero, add_zero, Polynomial.map_mul, Polynomial.map_pow,
-    eq_intCast, Int.cast_mul, Int.cast_pow, hcd, one_pow, mul_one, Polynomial.C_1, one_mul]
+    Int.cast_mul, Int.cast_pow]
   have hm : ∀ a : ℤ, Polynomial.map (Int.castRingHom (ZMod 3)) (a : Polynomial ℤ) =
       Polynomial.C (a : ZMod 3) := by
     intro a; rw [← Polynomial.C_eq_intCast, Polynomial.map_C]; simp
@@ -3216,7 +3216,7 @@ theorem pairOK_of_accInv : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMo
   have hL : LargeN C.P.N := h1 C.P hP (by omega)
   obtain ⟨-, halg, hroot, -⟩ := h2 C.P hP (by omega)
   have hN0 : 0 < C.P.N := by have := hP.four_le_N; omega
-  haveI : NeZero C.P.N := ⟨by omega⟩
+  have : NeZero C.P.N := ⟨by omega⟩
   have h := (hacc z hz).2.2
   unfold sideList at hy
   obtain ⟨x, hx, hy⟩ := List.mem_flatMap.1 hy
