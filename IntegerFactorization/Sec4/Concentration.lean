@@ -8,8 +8,8 @@ public import IntegerFactorization.Sec4.Level0
 # Lemma 4.4 — local second-moment concentration across all descent levels
 (PDF pp. 35–38) — items L4.4(1), L4.4(2)
 
-The statements and proof skeletons of L4.4(1), L4.4(2) are in `Sec4/Lemma441.lean`,
-`Sec4/Lemma442.lean`; this file has the definitions and the algebra of the product expectation
+The statements and proof skeletons of L4.4(1), L4.4(2) are in `Sec4/Lemma441`,
+`Sec4/Lemma442`; this file has the definitions and the algebra of the product expectation
 `E2`.
 
 Notation: the paper's sides `ι` (the side carrying the special prime `q`) and `ι' = 3 − ι` are

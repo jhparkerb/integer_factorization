@@ -19,7 +19,7 @@ public import Mathlib.Analysis.PSeries
 The counts of L3.6(2) are proved here (`card_latBox_bounds_of_nonSkewed`); the statement of
 L3.6(2) with the non-skewness test and the exact rejection sampler is `lemma_3_6_2`
 (`Sec3/Lemma362.lean`).
-The steps of L3.6(4) are in `Sec3/Lemma364.lean`; the objects they are stated with are here.
+The steps of L3.6(4) are in `Sec3/Lemma364`; the objects they are stated with are here.
 -/
 
 namespace IntegerFactorization

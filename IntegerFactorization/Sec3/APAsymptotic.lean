@@ -2733,7 +2733,7 @@ def APHyp (P : Params) (y₁ u₀ z₀ mAP : ℕ) : Prop :=
   P.Admissible y₁ u₀ ∧ (omega mAP : ℝ) ≤ 2 * log P.N ∧
     (Nat.gcd z₀ mAP : ℝ) ≤ (y₁ : ℝ) ^ ((3 : ℝ) / 10) ∧ |4 * u₀ * (log y₁ - κ0) - log z₀| ≤ 2
 
-/- **L3.5(4)(a)** `lemma_3_5_4a` is in `Sec3/Lemma354a.lean`. -/
+/- **L3.5(4)(a)** `lemma_3_5_4a` is in `Sec3/Lemma354a`. -/
 
 /-- Elementary consequences of the hypotheses of L3.5(4)(b). -/
 theorem ap_upper_window_facts {y u z m R u' : ℕ} (hy0 : (0 : ℝ) < y) (hl : 100 * log 2 ≤ log

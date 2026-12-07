@@ -543,7 +543,7 @@ The paper shifts `f_{c̃}` by `3 P_anc (b₂X − a₂Y) ∑ w_s X^s(−Y)^{n−
 `[−W₀, W₀]^{n+1}` (PDF p. 36). Proposition 2.4 turns the box sum into a mixture of window
 sums (`prop_2_4`), and Lemma 4.2(4) (`lemma_4_2_4`, for a finitely supported measure on a subgroup
 `L`) turns the box average of `Φ(c̃ + δ(w))` into `E_{P₀(·|U)}[Φ]`. The names of this section carry
-the prefix `bx` (they do not clash with the `E0` calculus of `Lemma442.lean`). -/
+the prefix `bx` (they do not clash with the `E0` calculus of `Sec4/Lemma442`). -/
 
 namespace PolyCtx
 

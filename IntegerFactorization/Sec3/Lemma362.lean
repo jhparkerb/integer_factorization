@@ -22,7 +22,7 @@ per-proposal acceptance probability `≥ 1/825`, taking `O((ln N)²)` time and d
 `O(ln N)` space per proposal."
 
 The statement is `lemma_3_6_2`, at the end of this file. The programs it is about are defined
-here, before the proofs of Lemma 3.6(4) (`Sec3/Lemma364.lean`) and Lemma 4.3 (`Sec4/Lemma43`),
+here, before the proofs of Lemma 3.6(4) (`Sec3/Lemma364`) and Lemma 4.3 (`Sec4/Lemma43`),
 which use its counts:
 
 * `DescCtx.nonSkewC`: the test with the reduced basis it computes (Lagrange–Gauss,
