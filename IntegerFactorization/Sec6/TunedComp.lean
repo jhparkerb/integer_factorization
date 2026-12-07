@@ -568,6 +568,51 @@ theorem detB_ygridC_coarse {yk ℓ E nB kc kd kn ka : ℕ} (hℓ : 0 < ℓ) (huc
       (Nat.one_le_iff_ne_zero.mpr (-(ygT P ℓ)).den_nz) (by omega) le_rfl hWE
       hc hd hn hn1 han (by norm_num) hcE hdE hanE h1E hnumE hdenE hsnumE hsdenE)
 
+/-- The exponential series at `t = 0` is just its constant term: `expSum W 0 1 n = 2^W`
+(`n ≥ 1`). -/
+theorem expSum_zero_one {W n : ℕ} (hn : 1 ≤ n) : FixedPoint.expSum W 0 1 n = 2 ^ W := by
+  unfold FixedPoint.expSum
+  rw [Finset.sum_eq_single 0]
+  · simp [FixedPoint.expTerm]
+  · intro i _ hi
+    simp [FixedPoint.expTerm, Nat.zero_pow (Nat.pos_of_ne_zero hi)]
+  · intro h
+    exact absurd (Finset.mem_range.2 hn) h
+
+/-- **`ygridC` at `ℓ = 0`**: `ygT P 0 = 0`, so the series collapses to `2^W` and the value is
+`max 1 yk` (both scaleFloor branches coincide). Companion to `detB_ygridC_coarse` for the guard's
+`ℓ* = 0` case. -/
+theorem detB_ygridC_zero {yk E : ℕ}
+    (hsc : ScaleBound (expW P.Plog (ygT P 0)) (-(ygT P 0)).num.toNat (-(ygT P 0)).den
+      (expM (ygT P 0) + expW P.Plog (ygT P 0) + 2) E (max 1 yk) 1) :
+    DetB (Tuned.ygridC prim P yk 0) ((ygridVal P yk 0 : ℕ) : ℤ)
+      ((2 * expW P.Plog (ygT P 0) + 6 * (expM (ygT P 0) + expW P.Plog (ygT P 0) + 2) + 3)
+        * (prim.C * E ^ 2)) (12 * (E + 1) + prim.C * E) := by
+  have hz : ygT P 0 = 0 := by unfold ygT; simp
+  have hc0 : (-(ygT P 0)).num.toNat = 0 := by rw [hz]; simp
+  have hd1 : (-(ygT P 0)).den = 1 := by rw [hz]; simp
+  have hES : FixedPoint.expSum (expW P.Plog (ygT P 0)) ((-(ygT P 0)).num.toNat)
+      ((-(ygT P 0)).den) (expM (ygT P 0) + expW P.Plog (ygT P 0) + 2)
+      = 2 ^ expW P.Plog (ygT P 0) := by
+    rw [hc0, hd1]; exact expSum_zero_one (by omega)
+  have hsa : FixedPoint.expSumAt P.Plog (ygT P 0) = 2 ^ expW P.Plog (ygT P 0) := by
+    rw [hz]
+    unfold FixedPoint.expSumAt
+    rw [abs_zero, Rat.num_zero, Int.toNat_zero, Rat.den_zero]
+    exact expSum_zero_one (by omega)
+  have hexpdy : FixedPoint.expDy P.Plog (ygT P 0) = 1 := by
+    rw [FixedPoint.expDy_eq_expSumAt, if_pos hz.ge, hsa, Nat.cast_pow, Nat.cast_two,
+      div_self (by positivity)]
+  have hgv : (ygridVal P yk 0 : ℤ) = ((max 1 yk : ℕ) : ℤ) := by
+    unfold ygridVal
+    rw [hexpdy, mul_one, Nat.floor_natCast]
+  have hmain := prim.detB_expScaleFloorC hsc true
+  unfold ygridC
+  refine hmain.of_eq ?_
+  simp only [if_true]
+  rw [hES, Nat.cast_one, one_mul, Nat.cast_pow, Nat.cast_two,
+    Int.mul_ediv_cancel _ (by positivity : (2 : ℤ) ^ expW P.Plog (ygT P 0) ≠ 0), hgv]
+
 /-! ### `κ̂₀` read off the stored dyadic field `κ0h` as a scaled integer -/
 
 /-- A dyadic rational `q` (at scale `Q`) recovered from the scaled integer
