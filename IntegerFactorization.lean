@@ -111,6 +111,7 @@ public import IntegerFactorization.Sec6.EqTtryCoarse
 public import IntegerFactorization.Sec6.TunedComp
 public import IntegerFactorization.Sec6.TunedCoarse
 public import IntegerFactorization.Sec6.TunedValue
+public import IntegerFactorization.Sec6.ParamBase
 public import IntegerFactorization.Sec6.DescentTreeComp
 public import IntegerFactorization.Sec6.WeightComp
 public import IntegerFactorization.Sec6.WeightCost
