@@ -153,7 +153,7 @@ the standard one:
 | `xgcd` | Shoup, Thm 4.4 (p. 79): `O(len a · len b)`; the coefficients are bounded as in Thm 4.3(vi) (p. 78) |
 | `modpow` | Shoup, §3.4 (p. 65), repeated squaring: `O(len(e) len(n)²)` (text, no theorem number) |
 | `lll` | Lenstra–Lenstra–Lovász, Math. Ann. 261 (1982), Prop. 1.26 (as cited by the paper; not checked) |
-| `aks` | Agrawal–Kayal–Saxena, Ann. Math. 160 (2004), Thm 5.1: `Õ(log^{21/2} n)` with fast multiplication (as cited by the paper; not checked); with schoolbook arithmetic Shoup, Thm 21.3 (p. 551), gives `O(len(n)^{16.5})` |
+| `aks` | Agrawal–Kayal–Saxena, Ann. Math. 160 (2004), Thm 5.1 (p. 789): `Õ(log^{21/2} n)` with fast multiplication (read against the Annals paper and confirmed exact: `O∼` is the paper's soft-O `O(t·poly(log t))`, p. 784; the `Õ(m)` arithmetic is `[vzGG]`, p. 789); with schoolbook arithmetic Shoup, Thm 21.3 (p. 551), gives `O(len(n)^{16.5})` |
 | `perfectPower` | Shoup, Exercise 3.31 (p. 64): `O(ℓ³ len ℓ)`, `ℓ = len n` |
 | `xorVec` | Def. 2.1 itself: one pass of the heads over the two `n`-cell inputs, writing the `n` output cells |
 

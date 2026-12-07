@@ -39,8 +39,9 @@ paper's page, the standard reference, the bound on the result's bits that `fits`
   Math. Ann. 261 (1982), Prop. 1.26 (as cited by the paper; not checked). Bits `≤ 3 n³ lg B₀`;
   `C ≥ 3`.
 * `aks`: `C lg¹¹ n`; `C lg⁷ n` (§2.1, PDF pp. 7–8, [1, Thm 5.1; 2]). Agrawal–Kayal–Saxena,
-  Ann. Math. 160 (2004), Thm 5.1: `Õ(log^{21/2} n)`, with fast multiplication (as cited by the
-  paper; not checked). Bits `= 1`; `C ≥ 1`.
+  Ann. Math. 160 (2004), Thm 5.1 (p. 789): `Õ(log^{21/2} n)`, with fast multiplication (read
+  against the Annals paper and confirmed exact; `O∼` is the paper's soft-O, p. 784). Bits `= 1`;
+  `C ≥ 1`.
 * `perfectPower`: `C lg⁴ n`; `C lg n` (§2.1, PDF p. 8). Shoup, Exercise 3.31: `O(ℓ³ len ℓ)` with
   `ℓ = len n`. Bits `≤ 5 lg n`; `C ≥ 5`.
 * `xorVec`: `C n`; `C n` on two `n`-bit `𝔽₂` vectors (not in §2.1; Definition 2.1, PDF p. 7,
