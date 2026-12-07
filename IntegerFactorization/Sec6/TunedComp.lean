@@ -379,6 +379,33 @@ theorem kappa0C_eq (h : IsDyadic P.Plog P.κ0h) :
     (((P.κ0h.num * 2 ^ P.Plog) / (P.κ0h.den : ℤ) : ℤ) : ℚ) / 2 ^ P.Plog = P.κ0h :=
   dyadic_scale_eq h
 
+/-- Cost of `kappa0C`: one `pow2C`, one `mul`, one `divmod`. Time `(Plog+3)(C E²)`,
+space `7(E+1) + C E`, under `κ0h.num`, `κ0h.den`, `κ0h.num·2^{Plog}` fitting in `E` bits. -/
+theorem detB_kappa0C {E : ℕ} (hE : 2 ≤ E) (hP : P.Plog + 2 ≤ E)
+    (hnum : P.κ0h.num.natAbs < 2 ^ E) (hden : (P.κ0h.den : ℤ).natAbs < 2 ^ E)
+    (hm : (P.κ0h.num * 2 ^ P.Plog).natAbs < 2 ^ E) :
+    Comp.DetB (Tuned.kappa0C prim P) (P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ))
+      ((P.Plog + 3) * (prim.C * E ^ 2)) (7 * (E + 1) + prim.C * E) := by
+  have hden0 : (P.κ0h.den : ℤ) ≠ 0 := by exact_mod_cast P.κ0h.den_nz
+  have hPE : ((2 : ℤ) ^ P.Plog).natAbs < 2 ^ E := by
+    rw [Primitives.two_pow_natAbs]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have bP := LapCost.bits_int_le hPE
+  have bm := LapCost.bits_int_le hm
+  unfold kappa0C
+  refine (prim.detB_pow2C P.Plog (by omega)).bind_le (t₂ := 3 * (prim.C * E ^ 2))
+    (s₂ := 6 * (E + 1) + prim.C * E) ?_ ?_ ?_
+  · refine (prim.detB_mul (by omega) hnum hPE).bind_le (t₂ := 2 * (prim.C * E ^ 2))
+      (s₂ := 5 * (E + 1) + prim.C * E) ?_ ?_ ?_
+    · exact detB_floorDivIntC prim hden0 hE hm hden
+    · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+    · change max (prim.C * E) (Sized.bits (P.κ0h.num * 2 ^ P.Plog) + (5 * (E + 1) + prim.C * E))
+        ≤ 6 * (E + 1) + prim.C * E
+      omega
+  · ring_nf; nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+  · change max (E + 1 + prim.C * E) (Sized.bits ((2 : ℤ) ^ P.Plog) + (6 * (E + 1) + prim.C * E))
+      ≤ 7 * (E + 1) + prim.C * E
+    omega
+
 /-- The `.out` value of `lnhC` under the operand bounds (extracted from `detB_lnhC`). -/
 theorem out_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
     (huL : x.num.toNat < 2 ^ L) (hvL : x.den < 2 ^ L) (hLE : L + 2 ≤ E)
