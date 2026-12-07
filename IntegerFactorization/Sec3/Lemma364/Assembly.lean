@@ -1,6 +1,6 @@
 module
 
-public import IntegerFactorization.Sec3.Lemma364.ConditionII
+public import IntegerFactorization.Sec3.Lemma364.ConditionIIc
 
 @[expose] public section
 
