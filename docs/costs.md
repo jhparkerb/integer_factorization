@@ -122,7 +122,7 @@ Above it the bounds are the paper's own.
 | `xorVec`: bitwise XOR of two stored `n`-bit `𝔽₂` vectors (their sum in `𝔽₂ⁿ`) | `DetPrimitives.xorVec` | not in the §2.1 list. p. 7, Def. 2.1: "let `T_M(N; ω)` … be the total number of transitions before halting, and let `S_M(N; ω)` be the maximum number of tape cells visited across the input, work, and output tapes"; a multitape machine XORs two `n`-bit strings in one pass over them, `n + O(1)` transitions writing `n` cells | `C·n`; `C·n` |
 | `uniformCapped`, `bernoulli` (capped) | `Primitives.uniformCapped`, `Primitives.bernoulli`; witnesses `Witness.uniformC`, `Witness.bernoulliC` (`Model/SamplerWitness.lean`) | p. 8, §2.1: "taking expected time `O(log₂(K+1))` and deterministic space `O(log₂(K+1))`"; "Capping at `T` attempts fails with probability `< 2⁻ᵀ`" | as stated, and on every coin sequence a returned `k` is `< K`, a returned Bernoulli value is `u < P` for some `u < Q` (the witness accepts only `u < K`, `Witness.uniformC_support`), and the run takes time `≤ T · C lg K` (`≤ T · C lg Q`): at most `T` attempts of `⌈log₂ K⌉` coins each (`Witness.time_uniformC_le`, `Comp.time_capLoop_le`) |
 | `uniformUncapped` (§2.1 draw, "repeat until `u < K`") | `Primitives.uniformUncapped`; witness `Witness.uniformUncappedC` (`Model/SamplerWitness.lean`) | p. 8, §2.1: "repeat until `u < K`. Each attempt succeeds with probability `K/2ᵐ > 1/2`, taking expected time `O(log₂(K+1))` and deterministic space `O(log₂(K+1))`" | halts with probability 1, law `Unif({0, …, K−1})`, expected time `≤ C lg K`, and a returning run returns `k < K` in space `≤ C lg K` (a diverging run has space `⊤` in the cost model) (`Witness.uniformUncappedC_spec`) |
-| `irredF3` (capped) | `Primitives.irredF3`; witness `Witness.irredC` (`Model/IrredF3Witness.lean`) | p. 8, §2.1: "each proposal succeeds with probability `≥ 1/(2d)`, taking expected `O(d⁵)` bit operations and deterministic `O(d²)` space" | as stated, and on every coin sequence a returned `h` is a monic irreducible of degree `d` (the witness returns only proposals that pass its test, `Witness.irredC_support`); in the witness, the decoding and irreducibility test of one raw attempt are one charge `Ci d⁴`; `Ci d²` (Shoup, Thm 20.1: `O(d³)` operations in `𝔽₃`) |
+| `irredF3` (capped) | `Primitives.irredF3`; witness `Witness.irredC` (`Model/IrredF3Witness.lean`) | p. 8, §2.1: "each proposal succeeds with probability `≥ 1/(2d)`, taking expected `O(d⁵)` bit operations and deterministic `O(d²)` space" | as stated, and on every coin sequence a returned `h` is a monic irreducible of degree `d` (the witness returns only proposals that pass its test, `Witness.irredC_support`); in the witness, the decoding and irreducibility test of one raw attempt are one charge `Ci d⁴`; `Ci d²` (Shoup, Thm 20.1 (p. 523): `O(d³)` operations in `𝔽₃`) |
 | Capped rejection loop | `Capped.lean` `Comp.capLoop` | p. 8, §2.1: "Capping at `T` attempts …"; p. 45, Def. 6.1: "capping every elementary uniform-integer draw at `⌈10(L̂₁+1)²⌉` attempts" — only attempts are charged | sum of the proposals' charges |
 | Uncapped rejection loop | `Capped.lean` `Comp.untilLoop` | p. 8, §2.1: "repeat until `u < K`" | the run of `capLoop T₀` for the least accepting cap `T₀` (`Comp.untilLoop_eq_of_accept`); diverges when no attempt accepts; law the limit of the capped laws (`Comp.outProb_untilLoop`), expected time by Fatou (`Comp.expTime_untilLoop_le`) |
 | Every loop (state overwritten) | `Capped.lean` `Comp.iterate` | p. 8, §2.1: "by overwriting `u`"; p. 45, Def. 6.1: "Each iteration of the outer-phase loop overwrites its phase workspace"; p. 50: "each step takes … `O(ln B₀)` space, giving … space `O(ln B₀)`" | time: sum of the passes; space: max over the passes of (bits of the state read + the pass's space) |
@@ -149,15 +149,18 @@ the standard one:
 
 | Primitive | Standard reference |
 |---|---|
-| `add`, `mul`, `divmod` | V. Shoup, *A Computational Introduction to Number Theory and Algebra*, 2nd ed., Thm 3.3(i)–(iii): `O(len a + len b)`, `O(len a · len b)`, `O(len b · len q)` |
-| `xgcd` | Shoup, Thm 4.4: `O(len a · len b)`; the coefficients are bounded as in Thm 4.3(vi) |
-| `modpow` | Shoup, §3.4, repeated squaring: `O(len(e) len(n)²)` (text, no theorem number) |
+| `add`, `mul`, `divmod` | V. Shoup, *A Computational Introduction to Number Theory and Algebra*, 2nd ed., Thm 3.3(i)–(iii) (p. 62): `O(len a + len b)`, `O(len a · len b)`, `O(len b · len q)` |
+| `xgcd` | Shoup, Thm 4.4 (p. 79): `O(len a · len b)`; the coefficients are bounded as in Thm 4.3(vi) (p. 78) |
+| `modpow` | Shoup, §3.4 (p. 65), repeated squaring: `O(len(e) len(n)²)` (text, no theorem number) |
 | `lll` | Lenstra–Lenstra–Lovász, Math. Ann. 261 (1982), Prop. 1.26 (as cited by the paper; not checked) |
-| `aks` | Agrawal–Kayal–Saxena, Ann. Math. 160 (2004), Thm 5.1: `Õ(log^{21/2} n)` with fast multiplication (as cited by the paper; not checked); with schoolbook arithmetic Shoup, Thm 21.3, gives `O(len(n)^{16.5})` |
-| `perfectPower` | Shoup, Exercise 3.31: `O(ℓ³ len ℓ)`, `ℓ = len n` |
+| `aks` | Agrawal–Kayal–Saxena, Ann. Math. 160 (2004), Thm 5.1: `Õ(log^{21/2} n)` with fast multiplication (as cited by the paper; not checked); with schoolbook arithmetic Shoup, Thm 21.3 (p. 551), gives `O(len(n)^{16.5})` |
+| `perfectPower` | Shoup, Exercise 3.31 (p. 64): `O(ℓ³ len ℓ)`, `ℓ = len n` |
 | `xorVec` | Def. 2.1 itself: one pass of the heads over the two `n`-cell inputs, writing the `n` output cells |
 
-Shoup's bounds are for a RAM; they are cited as the standard values, not as proofs about Turing
+Every Shoup citation in this table (and the Thm 20.1 reference in §B's `irredF3` row) was read
+against the author's free 2nd-edition PDF (shoup.net/ntb, Version 2, 2008; 598 pp.) on 2026-12-07
+and confirmed exact; the page numbers above are that edition's. Shoup's bounds are for a RAM; they
+are cited as the standard values, not as proofs about Turing
 machines. The three samplers are witnessed in `Model/SamplerWitness.lean` and
 `Model/IrredF3Witness.lean`, and `primitivesWitness` (`PrimitivesInhabited.lean`) assembles a
 `Primitives` for every `C ≥ 6 Ci + 12`.
