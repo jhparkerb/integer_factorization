@@ -8,8 +8,8 @@ Verdicts:
 - `IMPLIED (primary)`: the original source was read and implies the Lean field.
 - `IMPLIED (secondary: …)`: a secondary source was read. Accepted only for C0′ and C9–C17.
 - `TAKEN ON FAITH`: no legal copy of a suitable source was reached, so the field is kept as
-  its citation states it. This applies to C7 and C9. The list at the end gives, for each, the
-  exact locator to look up.
+  its citation states it. This applies to C7. The list at the end gives the exact locator to
+  look up.
 - `MISMATCH`: the Lean field says more than the source. No field has this verdict.
 
 Every field had the same five comparison checks:
@@ -39,7 +39,7 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C0′ | `zetaCont` | Hecke 1917, p. 77 | IMPLIED (primary) |
 | C6 | `stark` | Stark 1974, Lemma 3, p. 139 and Lemma 8, p. 145 | IMPLIED (primary) |
 | C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | TAKEN ON FAITH |
-| C9 | `quadZeta` | Davenport MNT Ch. 5 (character side; Pitt); identity not reached | TAKEN ON FAITH |
+| C9 | `quadZeta` | Montgomery–Vaughan MNT I, Ch. 9 (Thm 9.13 + Notes §9.3) | IMPLIED (secondary: Montgomery–Vaughan) |
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
 | C11 | `riemannZetaNeZero` | Wikipedia "Dirichlet eta function" (identity), plus a derivation | IMPLIED (secondary: Wikipedia, Dirichlet eta function) |
 | C12 | `absDiscrPowLe` | Neukirch ANT, III Cor. (2.10), p. 202 (Pitt, phys.) | IMPLIED (primary) |
@@ -371,7 +371,23 @@ section.
     conductor `|D|`, nor that `χ_D ≠ 1`, which the Lean field states. Cohen's Definition 6.2
     defines primitivity but is not applied to `χ_D`. So the field is not implied by this
     source, and the verdict is unchanged.
-- **Source statement.** Not accessed.
+- **Source read (the citation of record).** H. L. Montgomery & R. C. Vaughan, *Multiplicative
+  Number Theory I: Classical Theory* (Cambridge Studies in Advanced Mathematics 97, CUP, 2007),
+  Chapter 9. Read from the author-hosted (R. C. Vaughan, Penn State) Cambridge-watermarked chapter
+  PDF. The character side is a **proved theorem** and the factorization a **stated remark**, in one
+  book, for the same `χ_d`.
+  - Theorem 9.13 (p. 296–297), verbatim: "Let `d` be a quadratic discriminant. Then
+    `χ_d(n) = (d/n)_K` is a primitive quadratic character modulo `|d|`, and every primitive
+    quadratic character is given uniquely in this way." — gives `χ_D` primitive, quadratic
+    (`χ² = 1`), conductor `|D|`.
+  - Notes to §9.3 (p. 322), verbatim: "In case `K` is a quadratic extension of `Q`, then the
+    discriminant `d` of `K` is a quadratic discriminant, `K = Q(√d)`, and `ζ_K(s) = ζ(s)L(s, χ_d)`.
+    In other words, the number of ideals of norm `n` is `∑_{k|n} χ_d(k)`." — the `χ_d` is that of
+    Theorem 9.13. `χ_D ≠ 1` is automatic (`|D| ≥ 3`). This is a remark without proof (M&V do not
+    prove the Dedekind-zeta side); the ideal-count identity gives the Dirichlet-series equality for
+    `Re s > 1`, extended to `s ≠ 1` by the identity theorem.
+  - Full investigation record (Zhang arXiv:2310.07360, Garrett, Sharifi, Milne cross-checks) is on
+    branch `c9-quadzeta-verify`.
 - **Lean statement.** For quadratic `F` there is a primitive `χ` mod `|disc F|` with `χ² = 1`,
   `χ ≠ 1` and `dzeta F s = ζ(s) L(s, χ)` for all `s ≠ 1`.
 - **Comparison (prepared).**
@@ -379,10 +395,10 @@ section.
     for `Re s > 1` (checked in Lean, see below).
   - Extending the identity from `Re s > 1` to `s ≠ 1` needs only the identity theorem: both
     sides are holomorphic on `ℂ ∖ {1}`, because `L(·, χ)` is entire for `χ ≠ 1`.
-- **Verdict.** TAKEN ON FAITH. The character side is now primary (Davenport Ch. 5), but the
-  factorization identity `ζ_F = ζ · L(·, χ_D)` was not reached in an accessed source. C9 is in the
-  C9–C17 range that admits a secondary source, so a complete secondary cite for the identity (e.g.
-  Milne) would flip it to IMPLIED (secondary); see "Sources to look up".
+- **Verdict.** IMPLIED (secondary: Montgomery–Vaughan MNT I, Ch. 9). Theorem 9.13 proves `χ_D`
+  primitive quadratic of conductor `|D|`, and the Notes to §9.3 state the factorization
+  `ζ_F = ζ · L(·, χ_D)` for that `χ_D`. C9 is in the C9–C17 range that admits a secondary source.
+  The character side is independently primary (Davenport Ch. 5).
 
 ## C10 `dedekindKummer` (`DedekindKummer`)
 
@@ -650,7 +666,7 @@ These checks were run once, from scratch files (not in the repository) elaborate
 
 ## Sources to look up
 
-For the fields still taken on faith (C7, C9), and for the paper's own citations of fields
+For the field still taken on faith (C7), and for the paper's own citations of fields
 checked against another source, this is what to confirm in a library copy.
 
 1. **C7.** Lagarias–Odlyzko, *Algebraic Number Fields* (Academic Press 1977), pp. 409–464. Find
@@ -666,11 +682,8 @@ checked against another source, this is what to confirm in a library copy.
    - Davenport Ch. 18, p. 113 (PNT with the de la Vallée Poussin error term).
    - Davenport Ch. 23 and Montgomery–Vaughan, *Multiplicative Number Theory I* (CUP 2007),
      Thm 9.18: does it give an explicit constant, or only `≪`?
-3. **C9.** The character side (`χ_D` real primitive of conductor `|D|`) is now primary via
-   Davenport, *Multiplicative Number Theory*, 3rd ed., Ch. 5, pp. 37–42 (read at Pitt). What
-   remains is a source for the factorization identity `ζ_F = ζ · L(·, χ_D)` on `ℂ ∖ {1}`:
-   - a primary cite — Neukirch, *ANT*, Ch. VII §5; Marcus, *Number Fields*, Ch. 7–8; or
-     Washington, *Introduction to Cyclotomic Fields*, Thm 4.3; or
-   - a secondary cite (C9 is in the C9–C17 range that allows one): Cohen arXiv:1809.10904 §1.3
-     Example 1 gives the identity but not `χ_D`'s primitivity/conductor, so it does not by itself
-     suffice; a complete secondary (e.g. Milne) would flip C9 to IMPLIED (secondary).
+3. **C9 — resolved**, now IMPLIED (secondary: Montgomery–Vaughan MNT I, Ch. 9): Theorem 9.13 for
+   `χ_D` primitive of conductor `|D|`, the Notes to §9.3 for the factorization (see the C9 entry
+   above). No library copy is outstanding. Optional upgrade to IMPLIED (primary) would need a source
+   that *proves* the factorization — Neukirch, *ANT*, VII §8 (Cor. 8.6), or Washington,
+   *Introduction to Cyclotomic Fields*, Thm 4.3 with the conductor–discriminant relation.

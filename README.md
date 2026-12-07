@@ -23,7 +23,7 @@ the classical number-theory results the paper cites (`ClassicalInputs`) and the
 model's basic operations with their stated costs (`Primitives`).
 
 The primitives are shown to be realizable, so what the proof ultimately rests
-on are the cited classical results — two of which are taken on faith because no
+on are the cited classical results — one of which is taken on faith because no
 primary copy of the source could be obtained; the rest were checked against
 their sources.
 

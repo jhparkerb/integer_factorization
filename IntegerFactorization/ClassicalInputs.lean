@@ -25,9 +25,8 @@ hypothesis; **nothing here is an axiom**. Each field is to be discharged separat
 
 Each field's docstring gives the source it was checked against (`Citation:`) and the result
 (`Verdict:`): `IMPLIED (primary)`, `IMPLIED (secondary: …)` or `TAKEN ON FAITH` (no legal copy
-of the source was reached, and the field is kept as the citation states it: C4, C5, C7, C9, C12,
-C16). The quotes, the comparisons and the derivations are in
-`docs/classical-inputs.md`.
+of the source was reached, and the field is kept as the citation states it: C7). The quotes, the
+comparisons and the derivations are in `docs/classical-inputs.md`.
 
 Deviations from the literal text of Prop 2.6:
 * Mathlib's `NumberField.dedekindZeta` is only the Dirichlet series. We add the classical
@@ -246,13 +245,15 @@ def EffectiveChebotarev : Prop :=
 `χ_D` is a nontrivial real primitive Dirichlet character of conductor `|D|`. Used implicitly by
 the paper in Lemma 5.1(3), to pass from Stark's lemma (`ζ_F(β₀) = 0`) to Landau–Page.
 
-Citation: character side (χ_D real primitive, conductor `|D|`, `≠ 1`): H. Davenport,
-*Multiplicative Number Theory*, 3rd ed., GTM 74, Springer, 2000, Ch. 5, pp. 37–42. Factorization
-identity: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5;
-D. Marcus, *Number Fields*, Ch. 8.
-Verdict: TAKEN ON FAITH. The character side is primary (Davenport Ch. 5), but no accessed source
-states the factorization `ζ_F = ζ · L(·, χ_D)`; a complete secondary cite (e.g. Milne) would flip
-C9 to IMPLIED (secondary). -/
+Citation: H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory*,
+Cambridge Studies in Advanced Mathematics 97, CUP, 2007, Ch. 9 — Theorem 9.13 (pp. 296–297): for a
+quadratic discriminant `d`, `χ_d = (d/·)` is a primitive quadratic character modulo `|d|`; and the
+Notes to §9.3 (p. 322): for `K = Q(√d)`, `ζ_K(s) = ζ(s) L(s, χ_d)`. The character side is also
+primary in H. Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74, Springer, 2000, Ch. 5.
+Verdict: IMPLIED (secondary: Montgomery–Vaughan MNT I, Ch. 9). Theorem 9.13 proves `χ_D` primitive
+quadratic — so `χ_D² = 1` and `χ_D ≠ 1` (since `|D| ≥ 3`) — of conductor `|D|`; the Notes to §9.3
+state `ζ_F = ζ · L(·, χ_D)` for that same `χ_D`. The factorization there is a stated remark
+(unproved); the character properties are a proved theorem. See docs/classical-inputs.md. -/
 def QuadraticZetaFactorization : Prop :=
   ∀ (F : Type) [Field F] [NumberField F], Module.finrank ℚ F = 2 →
     ∃ (m : ℕ) (_ : NeZero m), m = (discr F).natAbs ∧
@@ -419,7 +420,8 @@ structure ClassicalInputs : Prop where
   /-- C7, Prop. 2.6(5)(ii): effective Chebotarev (Lagarias–Odlyzko 1977, 409–464; TAKEN ON
   FAITH). -/
   chebotarev : EffectiveChebotarev
-  /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Neukirch, ANT, Ch. VII, §5; TAKEN ON FAITH). -/
+  /-- C9: `ζ_F = ζ · L(·, χ_D)` for quadratic `F` (Montgomery–Vaughan, MNT I, Ch. 9, Thm 9.13 +
+  Notes §9.3; IMPLIED (secondary)). -/
   quadZeta : QuadraticZetaFactorization
   /-- C10: Dedekind–Kummer for `(ℓ, θ − s)` (Milne, ANT, Thm 3.41; IMPLIED (secondary)). -/
   dedekindKummer : DedekindKummer
