@@ -362,6 +362,65 @@ theorem out_u0C (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk) (hP
   rw [hhalf, div_eq_div_iff (ne_of_gt hDQ) (ne_of_gt hd2)]
   field_simp
 
+/-! ### `ℓ*(X, Y_k) = ⌊10 u_cap (ln̂ Y_k − κ̂₀ − ln̂ X/(4 u₀))⌋` as a floor-division -/
+
+/-- The raw `ℓ*` value for explicit `Y_k = yk` and `u₀ = u0`; `= P.ℓstar X k` when `yk = P.Y k`
+and `u0 = P.u0raw X k`. -/
+noncomputable def lstarRawVal (X : ℚ) (yk : ℕ) (u0 : ℤ) : ℤ :=
+  ⌊10 * (P.ucap : ℚ) * (P.lnh (yk : ℚ) - P.κ0h - P.lnh X / (4 * (u0 : ℚ)))⌋
+
+theorem lstarRawVal_eq (X : ℚ) (k : ℕ) : lstarRawVal P X (P.Y k) (P.u0raw X k) = P.ℓstar X k := rfl
+
+/-- `ℓ*` from the primitives: scale everything to `2^{Plog}` (`a = ln̂ X`, `b = ln̂ Y_k`,
+`c = κ̂₀`, `u₀`), then the floor-division `⌊10 u_cap (4 u₀(b − c) − a) / (4 u₀ 2^{Plog})⌋`. -/
+noncomputable def lstarC (X : ℚ) (yk Lx Ly : ℕ) : Comp ℤ :=
+  Tuned.lnhC prim P X Lx >>=ᶜ fun a =>
+  Tuned.lnhC prim P (yk : ℚ) Ly >>=ᶜ fun b =>
+  Tuned.kappa0C prim P >>=ᶜ fun c =>
+  Tuned.u0C prim P X yk Lx Ly >>=ᶜ fun u0 =>
+  prim.pow2C P.Plog >>=ᶜ fun D =>
+  if hden : (0 : ℤ) < 4 * u0 * D then
+    prim.floorDivIntC (10 * (P.ucap : ℤ) * (4 * u0 * (b - c) - a)) (4 * u0 * D) hden.ne'
+  else Comp.pure 0
+
+theorem ok_lstarC (X : ℚ) (yk Lx Ly : ℕ) : (Tuned.lstarC prim P X yk Lx Ly).Ok := by
+  unfold lstarC
+  refine Comp.ok_bind (ok_lnhC prim P _ _) fun _ => Comp.ok_bind (ok_lnhC prim P _ _) fun _ =>
+    Comp.ok_bind (ok_kappa0C prim P) fun _ => Comp.ok_bind (ok_u0C prim P _ _ _ _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun D => ?_
+  split
+  · exact ok_floorDivIntC prim _ _ _
+  · exact Comp.ok_pure _
+
+theorem out_lstarC (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk)
+    (hκ : IsDyadic P.Plog P.κ0h) (u0 : ℤ) (hu0 : 0 < u0)
+    (hXout : ∀ ω, (Tuned.lnhC prim P X Lx).out ω
+      = some (FixedPoint.lnDyNum P.Plog X.num.toNat X.den))
+    (hYout : ∀ ω, (Tuned.lnhC prim P (yk : ℚ) Ly).out ω
+      = some (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den))
+    (hu0out : ∀ ω, (Tuned.u0C prim P X yk Lx Ly).out ω = some u0) (ω : ℕ → Bool) :
+    (Tuned.lstarC prim P X yk Lx Ly).out ω = some (lstarRawVal P X yk u0) := by
+  have hP0 : (0 : ℤ) < 2 ^ P.Plog := by positivity
+  have hden : (0 : ℤ) < 4 * u0 * 2 ^ P.Plog := by positivity
+  unfold lstarC
+  rw [Comp.out_bind, hXout, Option.bind_some, Comp.out_bind, hYout, Option.bind_some,
+    Comp.out_bind, out_kappa0C prim P, Option.bind_some, Comp.out_bind, hu0out, Option.bind_some,
+    Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, dif_pos hden,
+    out_floorDivIntC_eq prim _ _ hden]
+  congr 1
+  unfold lstarRawVal
+  have ha := lnhC_eq P X hX1
+  have hb := lnhC_eq P (yk : ℚ) (by exact_mod_cast hyk1)
+  have hc := kappa0C_eq P hκ
+  have hP0' : (2 : ℚ) ^ P.Plog ≠ 0 := by positivity
+  have hu0' : (u0 : ℚ) ≠ 0 := by exact_mod_cast hu0.ne'
+  have ha2 := (div_eq_iff hP0').mp ha
+  have hb2 := (div_eq_iff hP0').mp hb
+  have hc2 := (div_eq_iff hP0').mp hc
+  congr 1
+  push_cast [ha2, hb2, hc2]
+  field_simp
+
 end Tuned
 
 end IntegerFactorization
