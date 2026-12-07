@@ -67,25 +67,29 @@ noncomputable def accRootC [StatedStepCosts prim.C] (q₀ : ℕ) (w : ℤ × ℤ
 variable {X prim fac}
 
 /-- **The capped `AlgNode` accepts `a` at most as often as the exact one.** -/
-theorem accC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem accC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
     (hN : 1 < X.C.P.N) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) (v : TNode) (hq : v.q.Prime)
-    (hH : ∀ e ∈ v.H, 0 < e.2.1 ∧ 0 < e.2.2) (hne : (X.C.P.latBox v.q v.rq).Nonempty)
+    (hqN : v.q ≤ X.C.N) (hH : ∀ e ∈ v.H, 0 < e.2.1 ∧ 0 < e.2.2)
+    (hne : (X.C.P.latBox v.q v.rq).Nonempty)
     (w : ℤ × ℤ) : X.accC prim fac v w ≤ ENNReal.ofReal (X.acc v w) :=
   TrialLE.trialLoopC_ok_le
-    (X.nodeTrialC_trialLE (prim := prim) hfac hfacOk hT hN hsN v.ι (X.C.P.bucket v.q) hq v.H hH
+    (X.nodeTrialC_trialLE (prim := prim) hP hL hfac hfacOk hT hN hsN v.ι (X.C.P.bucket v.q) hq hqN
+      v.H hH
       (lemma_3_6_2.2.1 v.q v.rq hq.pos).1 hne)
     (X.valid_nodeTrial _ _ _ _ _) w _
 
 /-- **The capped root step accepts `a₀` at most as often as the exact one.** -/
-theorem accRootC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem accRootC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁)
     (hne : (X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)).Nonempty) (w : ℤ × ℤ) :
     X.accRootC prim fac q₀ w ≤ ENNReal.ofReal (X.accRoot q₀ w) := by
   classical
   refine (TrialLE.trialLoopC_ok_le
-    (X.rootTrialC_trialLE (prim := prim) hfac hfacOk hT hsN hq hg
+    (X.rootTrialC_trialLE (prim := prim) hP hL hfac hfacOk hT hsN hq hg
       (lemma_3_6_2.2.1 q₀ _ hq.pos).1 hne)
     (X.valid_rootTrial q₀) (w, Params.zab X.C.g₀ X.C.g₁ q₀ w) _).trans
     (ENNReal.ofReal_le_ofReal ?_)

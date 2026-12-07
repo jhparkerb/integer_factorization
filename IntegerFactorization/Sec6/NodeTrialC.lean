@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.DescentTreeChecks
 public import IntegerFactorization.Sec6.TrialCompare
 public import IntegerFactorization.Sec6.TreeCancel
+public import IntegerFactorization.Sec6.TunedValue
 
 @[expose] public section
 
@@ -130,7 +131,7 @@ macro "ok_tac" : tactic => `(tactic| (try dsimp only) <;> repeat' first
   | exact Primitives.ok_divC _ _ _
   | exact Primitives.ok_powC _ _ _
   | exact Primitives.ok_drawB _ _ _ _
-  | exact Primitives.ok_polyLogC _ _ _
+  | exact DescCtx.ok_tunedC _ _ _ _ _
   | exact Primitives.ok_wtC _ _ _ _
   | exact DescCtx.ok_fC _ _ _ _
   | exact DescCtx.ok_rangeC _ _
@@ -148,11 +149,11 @@ open Classical in
 `q` prime, `(v₁, v₂)` the reduced basis of `Λ_{q,r_q}` (Proposition 2.3(1)), `Λ_{q,r_q} ∩ B_q`
 nonempty, the ancestor values positive, `Factor` correct below `N` and returning a value. -/
 theorem nodeTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ × ℕ))}
-    (hfac : FacSpec fac X.C.N)
+    (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hT : 1 ≤ X.C.P.Tel) (hN : 1 < X.C.P.N)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) (ι : Side) (j : ℕ) {q rq : ℕ} (hq : q.Prime)
-    (H : List HEntry) (hH : ∀ e ∈ H, 0 < e.2.1 ∧ 0 < e.2.2) {v₁ v₂ : ℤ × ℤ}
-    (hb : RedBasis q rq v₁ v₂) (hne : (X.C.P.latBox q rq).Nonempty) :
+    (hqN : q ≤ X.C.N) (H : List HEntry) (hH : ∀ e ∈ H, 0 < e.2.1 ∧ 0 < e.2.2)
+    {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) (hne : (X.C.P.latBox q rq).Nonempty) :
     TrialLE (X.nodeTrialC prim fac X.C.P.sqrtHalf ι j q (X.C.P.Efun q)
         ((v₁, v₂), (kVal (X.C.P.Efun q) v₁, kVal (X.C.P.Efun q) v₂)) H)
       (fun a => a.1.1) (X.nodeTrial ι j q rq H)
@@ -249,13 +250,15 @@ theorem nodeTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (�
   -- the tuned parameters
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := (X.tunedNode j q w).1)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_tunedC prim _ _ _)) (v := (X.tunedNode j q w).1)
     (fun ω => by
-    simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, tunedNode]
+    rw [X.out_tunedC prim hP hL _ _ _ (by exact_mod_cast hq0) (by exact_mod_cast hqN)]
+    simp only [tunedNode]
     congr 2 <;> first | rfl | (push_cast; ring) | (split_ifs <;> omega)) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := (X.tunedNode j q w).2)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_tunedC prim _ _ _)) (v := (X.tunedNode j q w).2)
     (fun ω => by
-    simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some, tunedNode]
+    rw [X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN.le)]
+    simp only [tunedNode]
     congr 2 <;> first | rfl | (push_cast; ring) | (split_ifs <;> omega)) ?_
   try dsimp only
   by_cases h7 : (2 : ℤ) ^ 100 ≤ ((X.tunedNode j q w).1.2 : ℤ) ∧

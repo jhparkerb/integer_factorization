@@ -301,8 +301,9 @@ theorem aeOut_algNodeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X
       (Params.Efun_pos hq.one_le) (by norm_num)) ?_
     refine Comp.aeOut_detOk (ok_boxSetupC prim _ _) (X.out_boxSetupC_lg prim q rq) ?_
     -- the trial loop: an accepted payload carries `NodeAcc`, `NodeAE`, `NodeAccInv`
-    have htrial := ((X.aeOut_nodeTrialC_ae prim hfac hfacOk hN (X.C.P.sqrtHalf : ℤ) hsN ι j q
-        (X.C.P.Efun q) (X.lgBD q rq) H).and (Comp.aeOut_of_allOut
+    have htrial := ((X.aeOut_nodeTrialC_ae prim hfac hfacOk hP hL hN (X.C.P.sqrtHalf : ℤ) hsN ι
+        j q hq.pos (le_trans hqQ X.C.P.Q0_le_N) (X.C.P.Efun q) (X.lgBD q rq) H).and
+        (Comp.aeOut_of_allOut
         (X.allOut_nodeTrialC prim hfac hsN ι j hq.pos rq H))).mono fun o ho a ha =>
       (⟨X.nodeAcc_of ι ((ho.1) a ha) ((ho.2) a ha), (ho.1) a ha, (ho.2) a ha⟩ :
         X.NodeAcc ι j q rq a.1.1 ∧ X.NodeAE ι j q a ∧ X.NodeAccInv (X.C.P.sqrtHalf : ℤ) ι q rq a)
@@ -500,7 +501,7 @@ theorem aeOut_descentTreeC [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : Larg
     (X.out_eqTtryC prim q₀ 2.75 hP hL (le_trans hq₀'.2 X.C.P.Q0_le_N)
       hq.pos.ne' (Params.Efun_pos hq.one_le) (by norm_num)) ?_
   refine Comp.aeOut_detOk (ok_boxSetupC prim _ _) (X.out_boxSetupC_lg prim q₀ _) ?_
-  have htrial := ((X.aeOut_rootTrialC_ae prim hfac hfacOk hN (X.C.P.sqrtHalf : ℤ) hsN q₀
+  have htrial := ((X.aeOut_rootTrialC_ae prim hfac hfacOk hP hL hN (X.C.P.sqrtHalf : ℤ) hsN q₀
       (X.C.P.Efun q₀) (X.lgBD q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀))).and (Comp.aeOut_of_allOut
       (X.allOut_rootTrialC prim hfac hsN hq.pos))).mono fun o ho a ha =>
     (⟨(ho.1) a ha, (ho.2) a ha⟩ : X.RootAE a ∧ X.RootAccInv (X.C.P.sqrtHalf : ℤ) q₀ a)

@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec3.Lemma362
 public import IntegerFactorization.Sec6.EqTtryComp
+public import IntegerFactorization.Sec6.TunedComp
 public import IntegerFactorization.Sec6.Descent
 public import IntegerFactorization.Sec6.LatticeDraw
 public import IntegerFactorization.Sec6.LapSampler
@@ -601,12 +602,14 @@ theorem ok_sqfreeDyC (y : ℤ) (fac' : List (ℕ × ℕ)) : (sqfreeDyC y fac').O
 def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).prod : ℕ)
 
 /-- `(y*(X*, Y_k), u₀(X*, Y_k))` for the rational scale `X* = num/den` (Definition 2.7(3),
-Lemma 2.8, PDF pp. 11–12): charged `(ln N)^{O(1)}`, the field `tuned` of `StatedStepCosts`;
-returned as `(u₀, y*)`. -/
-@[stated_cost tuned,
-  glue_ledger "IntegerFactorization.Params.tuned" "field tuned (costs.md §B, E_q … row)"]
-noncomputable def tunedC [sc : StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
-  prim.polyLogC (sc.tuned X.C.N) (X.C.P.tuned ((num : ℚ) / den) k)
+Lemma 2.8, PDF pp. 11–12) from the §2.1 primitives (`Tuned.tunedC`, `Sec6/TunedComp.lean`), at
+the operand bit lengths `L_x = 2 lg N`, `L_y = lg N`; returned as `(u₀, y*)`. -/
+noncomputable def tunedC (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
+  Tuned.tunedC prim X.C.P ((num : ℚ) / den) k (2 * lg X.C.N) (lg X.C.N)
+
+theorem ok_tunedC (num den : ℤ) (k : ℕ) : (X.tunedC prim num den k).Ok := by
+  unfold tunedC
+  exact Tuned.ok_tunedC prim X.C.P _ _ _ _
 
 /-- One pass of the computation of `e_{H₀}(p)` on the state `(e, pᵉ, done)`: unless `done`, the
 product `pᵉ · p` (§2.1 `mul`); if it is `≤ H₀` (comparison, not charged) the state becomes
@@ -933,8 +936,8 @@ theorem ok_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
   swap; · exact Comp.ok_pure _
   refine Comp.ok_bind (ok_factorPosC fac hfac _) fun _ =>
     Comp.ok_bind (ok_factorPosC fac hfac _) fun _ =>
-    Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => Comp.ok_bind (prim.ok_powC _ _) fun _ =>
-    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => ?_
+    Comp.ok_bind (X.ok_tunedC prim _ _ _) fun _ => Comp.ok_bind (prim.ok_powC _ _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (X.ok_tunedC prim _ _ _) fun _ => ?_
   split
   swap; · exact Comp.ok_pure _
   refine Comp.ok_bind (prim.ok_wtC _ _ _) fun _ => ?_
@@ -1018,7 +1021,7 @@ theorem ok_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
   split
   swap; · exact Comp.ok_pure _
   refine Comp.ok_bind (prim.ok_powC _ _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
-    Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => Comp.ok_bind (prim.ok_polyLogC _ _) fun _ => ?_
+    Comp.ok_bind (X.ok_tunedC prim _ _ _) fun _ => Comp.ok_bind (X.ok_tunedC prim _ _ _) fun _ => ?_
   split
   swap; · exact Comp.ok_pure _
   refine Comp.ok_bind (ok_factorPosC fac hfac _) fun _ =>

@@ -118,8 +118,8 @@ theorem trialOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
       lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.sqrt_lt_self hN)
     exact_mod_cast this
   have hb := (lemma_3_6_2.2.1 v.q v.rq hq.pos).1
-  have htr := X.nodeTrialC_trialLE (prim := prim) hfac hfacOk hT hN hsN v.ι (C.P.bucket v.q) hq
-    v.H hH hb hne
+  have htr := X.nodeTrialC_trialLE (prim := prim) hP hL hfac hfacOk hT hN hsN v.ι
+    (C.P.bucket v.q) hq (hqQ.trans Params.Q0_le_N) v.H hH hb hne
   have hacc := (h36 v.q v.rq hq hBq hqQ hrq hns).2.2.2 X prim rfl _ _ hb
   have hbox := X.boxDrawC_none_le prim hT _ _ hacc
   have hcap := capTerm_le hP hL hBq hqQ (κ := 2) (Or.inl rfl)

@@ -428,9 +428,11 @@ theorem cst_kidsPartC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 /-! ### `AlgNode` -/
 
-variable (X) in
-/-- The count of one trial with `h` ancestors (`cst_nodeTrialC`). -/
-noncomputable def trialA (h : ℕ) : ℕ := X.C.P.Tbox + 9 * X.C.d + 30 + h * ancA (lg X.C.N) h
+variable (X prim) in
+/-- The count of one trial with `h` ancestors (`cst_nodeTrialC`): the draw, the two tuned
+evaluations (`Tuned.unitTime`), the ancestor checks. -/
+noncomputable def trialA (h : ℕ) : ℕ :=
+  X.C.P.Tbox + 9 * X.C.d + 30 + 2 * Tuned.unitTime prim.C (lg X.C.N) + h * ancA (lg X.C.N) h
 
 theorem facA_mono {L h h' : ℕ} (hh : h ≤ h') : facA L h ≤ facA L h' := by
   unfold facA
@@ -440,7 +442,8 @@ theorem facA_mono {L h h' : ℕ} (hh : h ≤ h') : facA L h ≤ facA L h' := by
     Nat.mul_le_mul_left _ (by omega)
   omega
 
-theorem trialA_mono {h h' : ℕ} (hh : h ≤ h') : X.trialA h ≤ X.trialA h' := by
+theorem trialA_mono {prim : Primitives} {h h' : ℕ} (hh : h ≤ h') :
+    X.trialA prim h ≤ X.trialA prim h' := by
   unfold trialA ancA
   have := facA_mono (L := lg X.C.N) hh
   have : h * (5 + (2 * lg X.C.N + 2) + facA (lg X.C.N) h) ≤
@@ -454,7 +457,7 @@ units per entry of the factorizations of `C_ι, C_{ι′}`. -/
 noncomputable def nodeU (Tm : ℕ) : ℕ :=
   4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
     (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
-    Tm * X.trialA (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N
+    Tm * X.trialA prim (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N
 
 variable (X) in
 /-- The `Factor` calls of one node: at most `T_m` trials, `J + 3` calls each. -/
@@ -463,7 +466,8 @@ noncomputable def nodeK (Tm : ℕ) : ℕ := Tm * (X.C.P.J + 3)
 variable (X prim) in
 /-- The space of one frame (in units). -/
 noncomputable def nodeFr : ℕ :=
-  EqTtry.unitSpace prim.C (lg X.C.N) + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
+  EqTtry.unitSpace prim.C (lg X.C.N) + Tuned.unitSpace prim.C (lg X.C.N) +
+    12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 80
 
 theorem Sz.bits_nodeAcc (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox) {ι : Side}
     {q : ℕ}
@@ -571,7 +575,7 @@ noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   X.eqTtryC prim q 2 >>=ᶜ fun ET =>
   boxSetupC prim v ET.1 >>=ᶜ fun bd => X.nodeTrialsC prim fac s fuel ι j q ET.1 bd H σ ET.2
 
-theorem max_pad_tree (x : ℕ) : max (4 + 45) (4 + (x + 30)) ≤ x + 50 := by omega
+theorem max_pad_tree (x u : ℕ) : max (4 + (45 + u)) (4 + (x + 30)) ≤ x + 50 + u := by omega
 
 /-- The trials of a node and its children. -/
 theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
@@ -592,10 +596,11 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
     (hσ : σ = 1 ∨ σ = -1) :
     (X.nodeTrialsC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι (X.C.P.bucket q) q (X.C.P.Efun q) bd H σ
         (X.C.P.Ttry q 2)).Cst V S₂ T
-      (Tm * X.trialA (X.C.P.J + 1) +
+      (Tm * X.trialA prim (X.C.P.J + 1) +
         ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU prim Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
-      (X.pot q * X.nodeFr prim + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 50)
+      (X.pot q * X.nodeFr prim + 12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 50 +
+        Tuned.unitSpace prim.C (lg X.C.N))
       (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK) := by
   have h := hS.unit
   have hsp := h.space
@@ -630,14 +635,15 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
   have hFrle : Fr ≤ (ρ + 1) * Fr := Nat.le_mul_of_pos_left _ (by omega)
   have hUdef : U = 4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
       (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
-      Tm * X.trialA (X.C.P.J + 1) + 6 * L := rfl
+      Tm * X.trialA prim (X.C.P.J + 1) + 6 * L := rfl
   have hKdef : K = Tm * (X.C.P.J + 3) := rfl
-  have hFrdef : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + 12 * NB + 80 := rfl
+  have hFrdef : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + Tuned.unitSpace prim.C (lg X.C.N) +
+      12 * NB + 80 := rfl
   have hG2 : (H.length + 1) * (H.length * 4) ≤ (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) :=
     Nat.mul_le_mul (by omega) (by omega)
   have hTt := hTm q hq hqQ
-  have hTA : X.C.P.Ttry q 2 * X.trialA H.length ≤ Tm * X.trialA (X.C.P.J + 1) :=
-    Nat.mul_le_mul hTt (trialA_mono (by omega))
+  have hTA : X.C.P.Ttry q 2 * X.trialA prim H.length ≤ Tm * X.trialA prim (X.C.P.J + 1) :=
+    Nat.mul_le_mul hTt (trialA_mono (prim := prim) (by omega))
   have hTK : X.C.P.Ttry q 2 * (H.length + 2) ≤ Tm * (X.C.P.J + 3) :=
     Nat.mul_le_mul hTt (by omega)
   have hNBρ : nodeCnt L ρ ≤ NB := nodeCnt_mono L hρJ
@@ -675,8 +681,9 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
       show 1 + Sized.bits g ≤ 4 * V; omega
     · have := hS.bits_nodeAcc hX hD hq hqQ (hs.1 a rfl)
       show 1 + Sized.bits a ≤ 4 * V; omega
-  have hTAdef : X.trialA H.length =
-      X.C.P.Tbox + 9 * X.C.d + 30 + H.length * ancA (lg X.C.N) H.length := rfl
+  have hTAdef : X.trialA prim H.length =
+      X.C.P.Tbox + 9 * X.C.d + 30 + 2 * Tuned.unitTime prim.C (lg X.C.N) +
+        H.length * ancA (lg X.C.N) H.length := rfl
   set_option maxRecDepth 10000 in
   refine (hTL.bindDC (m := 4) (a₂ := (nodeCnt L ρ - 1) * U + 6 * L)
     (k₂ := (nodeCnt L ρ - 1) * K) (n₂ := ρ * Fr + 12 * NB + 30)
@@ -685,7 +692,7 @@ theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Nu
       rcases s with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hsg
       cases hsg; exact res_split (hs.2 _ rfl))
     (fun acc hacc => ?_)).mono (Nat.add_le_add (hTAdef ▸ hTA) le_rfl) (Nat.add_le_add hTK le_rfl)
-    (max_pad_tree _) fun _ h => h
+    (max_pad_tree _ _) fun _ h => h
   obtain ⟨s', hs', hacc'⟩ := hacc
   have hacc'' : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc := by
     rcases s' with _ | _ | g' | a <;> simp only [TrialStep.toDOut, reduceCtorEq] at hacc'
@@ -828,67 +835,6 @@ theorem cst_eqTtryC_root (hS : X.Sz prim B V) (hX : X.Num) (q : ℕ) (hq : q ≠
   (cst_eqTtryC hS hX q 2.75 hq hqN (Or.inr (by norm_num)) hEN (by simpa using hTN)).weaken
     fun x hx => by rw [hx]; norm_num
 
-/-- The tuned pair `(u₀, y*)` step (Lemma 2.8): `Tuned.tunedC` at the scale `Xr` (denominator at
-most `N`) is charged `Tuned.unitTime C (lg N)` units of `V` in time and `Tuned.unitSpace C (lg N)`
-units in space, and returns `Params.tuned Xr k`. -/
-theorem cst_tunedC (hS : X.Sz prim B V) (hX : X.Num) (Xr : ℚ) (k : ℕ) (hXd : Xr.den ≤ X.C.N) :
-    (Tuned.tunedC prim X.C.P Xr k (2 * lg X.C.N) (lg X.C.N)).Cst V S₂ T
-      (Tuned.unitTime prim.C (lg X.C.N)) 0 (Tuned.unitSpace prim.C (lg X.C.N))
-      (· = X.C.P.tuned Xr k) := by
-  have hC := prim.one_le_C
-  have hdet := Tuned.detB_tunedC_ctx prim hC hX.tuned_coarse Xr k hXd
-  have hU := hS.unit
-  have hbig := hS.big
-  set ℓ := lg X.C.N with hℓ
-  have hℓ1 : 1 ≤ ℓ := one_le_lg _
-  set b := EqTtry.operandB prim.C ℓ with hb
-  have hb1 : 1 ≤ b := by
-    rw [hb]; unfold EqTtry.operandB
-    have : 1 ≤ 16 * ℓ ^ 2 := by nlinarith
-    nlinarith
-  have hbB : b ≤ B := hbig
-  have hB1 := hU.one_le
-  have hCD : prim.C * (b + 1) ^ 2 ≤ 4 * V := by
-    have h2 : b + 1 ≤ 2 * B := by omega
-    calc prim.C * (b + 1) ^ 2 ≤ prim.C * (2 * B) ^ 2 :=
-          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h2 2)
-      _ = 4 * (prim.C * B ^ 2) := by ring
-      _ ≤ 4 * V := Nat.mul_le_mul_left _ hU.time
-  have hCV : prim.C ≤ V := by
-    have : prim.C ≤ prim.C * B ^ 2 := Nat.le_mul_of_pos_right _ (pow_pos hB1 2)
-    exact this.trans hU.time
-  have hV1 : 1 ≤ V := hC.trans hCV
-  have hEo : EqTtry.operandE b = 2 ^ 30 * (b + 1) ^ 2 := rfl
-  have hEo1 : 1 ≤ EqTtry.operandE b := by
-    rw [hEo]; exact Nat.one_le_iff_ne_zero.2 (by positivity)
-  have ht : 2300 * (ℓ + 1) ^ 2 * (prim.C * (EqTtry.operandE b) ^ 2) ≤
-      Tuned.unitTime prim.C ℓ * V := by
-    set D := (b + 1) ^ 2 with hD
-    have h1 : 2300 * (ℓ + 1) ^ 2 * (prim.C * (EqTtry.operandE b) ^ 2) =
-        2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (prim.C * D)) := by rw [hEo]; ring
-    have h3 : (ℓ + 1) ^ 2 * D * (prim.C * D) ≤ (ℓ + 1) ^ 2 * D * (4 * V) :=
-      Nat.mul_le_mul_left _ hCD
-    have h4 : Tuned.unitTime prim.C ℓ * V = 2 ^ 74 * ((ℓ + 1) ^ 2 * D * V) := by
-      unfold Tuned.unitTime; rw [hD, hb]; unfold EqTtry.operandB; ring
-    rw [h1, h4]
-    calc 2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (prim.C * D))
-        ≤ 2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (4 * V)) := Nat.mul_le_mul_left _ h3
-      _ = 9200 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * V) := by ring
-      _ ≤ 2 ^ 74 * ((ℓ + 1) ^ 2 * D * V) := Nat.mul_le_mul_right _ (by norm_num)
-  have hs : 42 * (EqTtry.operandE b + 1) + 2 * (prim.C * EqTtry.operandE b) ≤
-      Tuned.unitSpace prim.C ℓ * V := by
-    unfold Tuned.unitSpace
-    rw [← hb]
-    set Eo := EqTtry.operandE b
-    have h1 : Eo * 1 ≤ Eo * V := Nat.mul_le_mul_left _ hV1
-    have h2 : prim.C * Eo ≤ Eo * V := by
-      rw [Nat.mul_comm Eo V]; exact Nat.mul_le_mul_right _ hCV
-    have e : 100 * Eo * V = 100 * (Eo * V) := by ring
-    omega
-  have hm : (Tuned.tunedC prim X.C.P Xr k (2 * ℓ) ℓ).Meas :=
-    (Tuned.ok_tunedC prim X.C.P Xr k (2 * ℓ) ℓ).meas
-  exact (DetB.cst hm hdet ht hs).weaken fun x hx => by rw [hx]
-
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
 theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
@@ -906,11 +852,11 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
       v.2.1.natAbs ≤ q + 1 ∧ v.2.2.natAbs ≤ q + 1)
     (hlen : H.length + (fuel + 1) ≤ X.C.P.J + 1) (hσ : σ = 1 ∨ σ = -1) :
     (X.nodeRestC prim fac (X.C.P.sqrtHalf : ℤ) fuel ι q v H σ).Cst V S₂ T
-      (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 35 + Tm * X.trialA (X.C.P.J + 1) +
+      (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 35 + Tm * X.trialA prim (X.C.P.J + 1) +
         ((nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeU prim Tm + 6 * Nat.log 2 X.C.N))
       (Tm * (X.C.P.J + 3) + (nodeCnt (Nat.log 2 X.C.N) (X.pot q) - 1) * X.nodeK Tm)
       (X.pot q * X.nodeFr prim + EqTtry.unitSpace prim.C (lg X.C.N) +
-        12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75)
+        12 * nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2) + 75 + Tuned.unitSpace prim.C (lg X.C.N))
       (Res X.C.N (nodeCnt (Nat.log 2 X.C.N) (X.pot q)) X.NodeOutRangeOK) := by
   have h := hS.unit
   have hsp := h.space
@@ -1054,14 +1000,15 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
   have hFrle : Fr ≤ (ρ + 1) * Fr := Nat.le_mul_of_pos_left _ (by omega)
   have hUdef : U = 4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
       (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
-      Tm * X.trialA (X.C.P.J + 1) + 6 * L := rfl
+      Tm * X.trialA prim (X.C.P.J + 1) + 6 * L := rfl
   have hKdef : K = Tm * (X.C.P.J + 3) := rfl
-  have hFrdef : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + 12 * NB + 80 := rfl
+  have hFrdef : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + Tuned.unitSpace prim.C (lg X.C.N) +
+      12 * NB + 80 := rfl
   have hG2 : (H.length + 1) * (H.length * 4) ≤ (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) :=
     Nat.mul_le_mul (by omega) (by omega)
   have hTt := hTm q hq hqQ
-  have hTA : X.C.P.Ttry q 2 * X.trialA H.length ≤ Tm * X.trialA (X.C.P.J + 1) :=
-    Nat.mul_le_mul hTt (trialA_mono (by omega))
+  have hTA : X.C.P.Ttry q 2 * X.trialA prim H.length ≤ Tm * X.trialA prim (X.C.P.J + 1) :=
+    Nat.mul_le_mul hTt (trialA_mono (prim := prim) (by omega))
   have hTK : X.C.P.Ttry q 2 * (H.length + 2) ≤ Tm * (X.C.P.J + 3) :=
     Nat.mul_le_mul hTt (by omega)
   have hNBρ : nodeCnt L ρ ≤ NB := nodeCnt_mono L hρJ
@@ -1146,11 +1093,12 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
     rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hNC1]
   have hPr : (H.length + 1) * (H.length * 4) ≤ (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) :=
     Nat.mul_le_mul (by omega) (Nat.mul_le_mul_right _ (by omega))
-  have hFrE : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + 12 * NB + 80 := by
+  have hFrE : Fr = EqTtry.unitSpace prim.C (lg X.C.N) + Tuned.unitSpace prim.C (lg X.C.N) +
+      12 * NB + 80 := by
     rw [hFr, hNB, hLdef]; rfl
   have hUe : U = 4 + (X.C.P.J + 1) + (X.C.P.J + 2) * ((X.C.P.J + 1) * 4) +
       (EqTtry.unitTime prim.C (lg X.C.N) + 12 * lg X.C.N + 34) +
-      Tm * X.trialA (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N := by
+      Tm * X.trialA prim (X.C.P.J + 1) + 6 * Nat.log 2 X.C.N := by
     rw [hU]; rfl
   have hKe : K = Tm * (X.C.P.J + 3) := by rw [hK]; rfl
   generalize (H.length + 1) * (H.length * 4) = Pr at *

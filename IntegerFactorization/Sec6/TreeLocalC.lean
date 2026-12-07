@@ -37,7 +37,7 @@ macro "okn_tac" : tactic => `(tactic| (try dsimp only) <;> repeat' first
   | (apply Primitives.ok_gcdC)
   | (apply Primitives.ok_dvdC)
   | (apply Primitives.ok_resC)
-  | (apply Primitives.ok_polyLogC)
+  | (apply DescCtx.ok_tunedC)
   | (apply DescCtx.ok_nonSkewC)
   | (apply DescCtx.ok_bucketC)
   | (apply DescCtx.ok_boxSetupC)

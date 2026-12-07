@@ -66,6 +66,9 @@ theorem E2_nodeBadC_le
   have hv : C.GoodNode v := ⟨⟨pp, jj, hD⟩, hS1, hS2⟩
   have hH := TNode.hpos_of_nodeHyp hD
   have hqp : v.q.Prime := hD.2.1
+  have hqN : v.q ≤ C.N := by
+    obtain ⟨-, -, hqb, -⟩ := hD
+    exact (Params.bucket_range hP hL hqb).2.trans Params.Q0_le_N
   set D := v.toND C.P pp jj with hDdef
   set A := C.P.acleanOf C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hA
   set Al := C.P.Aalg C.g₀ C.g₁ (v.toND C.P (fun _ => 0) (fun _ => 0)).anc with hAl
@@ -126,7 +129,8 @@ theorem E2_nodeBadC_le
     have hle : X.LocGood v → ∀ w ∈ C.P.latBox v.q v.rq,
         (X.accC prim fac v w).toReal ≤ X.acc v w :=
       fun _ w hw => DescCtx.toReal_le_of_le_ofReal (X.acc_nonneg v w)
-        (DescCtx.accC_le (X := X) (prim := prim) hfac hfacOk hT hN hsN v hqp hH ⟨w, hw⟩ w)
+        (DescCtx.accC_le (X := X) (prim := prim) hP hL hfac hfacOk hT hN hsN v hqp hqN hH
+          ⟨w, hw⟩ w)
     exact X.nodeBadC_pt v (exp_pos _).le hμpos
       (DescCtx.NodeHyp.entry_ok X hP hL v hD) hTc hle
       (fun w hw => X.acc_eq_zero_of_not_Aalg v (by rw [hanc]; exact hw))
@@ -203,7 +207,7 @@ theorem E2_rootBadC_le
         (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG hμ prim fac hfac hfacOk))
       (fun _ w hw => DescCtx.toReal_le_of_le_ofReal (Dist.prob_nonneg (valid_trialLoop _
         ((DescCtx.mk C c c').valid_rootTrial q₀)).1 _) (DescCtx.accRootC_le
-          (X := DescCtx.mk C c c') (prim := prim) hfac hfacOk hTel hsN hq0p hg1 ⟨w, hw⟩ w))
+          (X := DescCtx.mk C c c') (prim := prim) hP hL hfac hfacOk hTel hsN hq0p hg1 ⟨w, hw⟩ w))
       (fun hLG => hacc C rfl hHyp q₀ hq₀ c (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG hμpos)
       (fun w hw => (DescCtx.mk C c c').accRoot_eq_zero hN0 q₀ hw)
   refine (C.E2_mono hpt).trans ?_
@@ -327,6 +331,9 @@ theorem E2_treeFailC_le
       obtain ⟨⟨pp, jj, hD⟩, -, -⟩ := id hv
       have hH := TNode.hpos_of_nodeHyp hD
       have hqp : v.q.Prime := hD.2.1
+      have hqN : v.q ≤ C.N := by
+        obtain ⟨-, -, hqb, -⟩ := hD
+        exact (Params.bucket_range hP hL hqb).2.trans Params.Q0_le_N
       have hle : C.E2 (C.slice v .one) (C.slice v .two) (fun c₁ c₂ =>
             C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).badSumC prim fac (r + 1) v) ≤
           C.E2 (C.slice v .one) (C.slice v .two) (fun c₁ c₂ => C.core c₁ c₂ *
@@ -338,8 +345,8 @@ theorem E2_treeFailC_le
               ((DescCtx.mk C c₁ c₂).badSumC prim fac r) v := rfl
         rw [e]
         exact mul_le_mul_of_nonneg_left
-          (DescCtx.nodeStepC_le (X := DescCtx.mk C c₁ c₂) (prim := prim) hfac hfacOk hT hN1 hsN
-            (DescCtx.badSumC_nonneg _ prim fac r) v fun _ => ⟨hqp, hH⟩)
+          (DescCtx.nodeStepC_le (X := DescCtx.mk C c₁ c₂) (prim := prim) hP hL hfac hfacOk hT hN1
+            hsN (DescCtx.badSumC_nonneg _ prim fac r) v fun _ => ⟨hqp, hqN, hH⟩)
           (C.core_nonneg c₁ c₂)
       have := hnc C rfl hHyp hg v hv
         (fun k c₁ c₂ => (DescCtx.mk C c₁ c₂).badSumC prim fac r k)
@@ -364,7 +371,7 @@ theorem E2_treeFailC_le
               ((DescCtx.mk C c₁ c₂).badSumC prim fac r) := rfl
         rw [e]
         exact mul_le_mul_of_nonneg_left
-          (DescCtx.rootStepC_le (X := DescCtx.mk C c₁ c₂) (prim := prim) hfac hfacOk hT hsN
+          (DescCtx.rootStepC_le (X := DescCtx.mk C c₁ c₂) (prim := prim) hP hL hfac hfacOk hT hsN
             (DescCtx.badSumC_nonneg _ prim fac r) q₀ hq0p hg1)
           (C.core_nonneg c₁ c₂)
       have := hrc C rfl hHyp hg q₀ hq₀

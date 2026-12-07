@@ -255,7 +255,6 @@ elab "#audit_project" : command => do
 "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8). Each is one
 paper quantity at the paper's stated cost (`docs/costs.md` §B). -/
 def polyLogCharges : List Name := [
-  `IntegerFactorization.DescCtx.tunedC,
   `IntegerFactorization.Primitives.paramsC]
 
 /-- Fails if a definition of the project other than the `polyLogCharges` (and `polyLogC` itself)

@@ -78,7 +78,7 @@ theorem kids_n_le (l L NC F : ℕ) (e : l * NC ≤ L * NC) :
     max (4 * (l * NC) + 2 + (F + 4 * NC + 11)) (4 * (l * NC) + 2 + 0) ≤
       8 * (L * NC) + 4 * NC + F + 20 - 1 := by omega
 
-theorem max_pad_le (x : ℕ) : max (4 + 35) (4 + (x + 20)) ≤ x + 60 := by omega
+theorem max_pad_le (x u : ℕ) : max (4 + (35 + u)) (4 + (x + 20)) ≤ x + 60 + u := by omega
 
 theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
@@ -87,14 +87,15 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (hq : X.C.P.B < q₀) (hqQ : q₀ ≤ X.C.P.Q0) {bd : BoxData} (hbd : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) (Tt : ℕ) :
     (X.rootPostC prim fac (X.C.P.sqrtHalf : ℤ) q₀ (X.C.P.Efun q₀) bd Tt).Cst V S₂ T
-      (Tt * (X.C.P.Tbox + 9 * X.C.d + 20) + Nat.log 2 X.C.N *
+      (Tt * (X.C.P.Tbox + 9 * X.C.d + 20 + 2 * Tuned.unitTime prim.C (lg X.C.N)) +
+        Nat.log 2 X.C.N *
         (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU prim Tm + 6))
       (Tt * 2 + (1 + Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) *
         X.nodeK Tm)))
       (8 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) +
         4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) +
         ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim +
-          60)
+          60 + Tuned.unitSpace prim.C (lg X.C.N))
       (fun o => ∀ t, o = .ok t → X.RootTree t) := by
   have h := hS.unit
   have hsp := h.space
@@ -134,7 +135,7 @@ theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     (k₂ := 1 + L * (NC * X.nodeK Tm))
     (n₂ := 8 * (L * NC) + 4 * NC + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim + 20)
     (R := fun o => ∀ t, o = .ok t → X.RootTree t) hbo (fun _ t ht => by cases ht)
-    (fun g _ t ht => by cases ht) (fun acc hacc => ?_)).mono le_rfl le_rfl (max_pad_le _)
+    (fun g _ t ht => by cases ht) (fun acc hacc => ?_)).mono le_rfl le_rfl (max_pad_le _ _)
     fun _ h => h
   obtain ⟨s', hs', hacc'⟩ := hacc
   have hacc : X.RootAccOK (X.C.P.sqrtHalf : ℤ) q₀ acc := by
@@ -232,7 +233,7 @@ variable (X prim) in
 /-- The count of one `DescentTree(q₀)` (units `V`). -/
 noncomputable def descA (Tm : ℕ) : ℕ :=
   EqTtry.unitTime prim.C (lg X.C.N) + 15 * lg X.C.N + 42 +
-    Tm * (X.C.P.Tbox + 9 * X.C.d + 20) +
+    Tm * (X.C.P.Tbox + 9 * X.C.d + 20 + 2 * Tuned.unitTime prim.C (lg X.C.N)) +
     Nat.log 2 X.C.N * (nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) * X.nodeU prim Tm + 6)
 
 variable (X) in
@@ -244,7 +245,8 @@ variable (X prim) in
 /-- The space of one `DescentTree(q₀)` (units `V`, besides one `Factor` call). -/
 noncomputable def descN : ℕ :=
   8 * (Nat.log 2 X.C.N * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2)) +
-    4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) + ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim + 80
+    4 * nodeCnt (Nat.log 2 X.C.N) ((X.C.P.J - 2) / 2) +
+    ((X.C.P.J - 2) / 2 + 1) * X.nodeFr prim + 80 + Tuned.unitSpace prim.C (lg X.C.N)
 
 /-- Closes the unit-count inequalities of `cst_descentTreeC`. -/
 local macro "cnt_arith" : tactic =>
@@ -349,8 +351,10 @@ theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.N
   have hr := X.cst_rootPostC hS hX hD hT hfac Tm (fun q h1 h2 => hTm q h1 h2 2 (Or.inl rfl))
     hq hqQ (bd := (v, (kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.1, kVal ((X.C.P.Efun q₀ : ℕ) : ℤ) v.2)))
     ⟨n11, n12, n21, n22, hk0, hk0'⟩ hK1 hK2 (X.C.P.Ttry q₀ 2.75)
-  have hTA : X.C.P.Ttry q₀ 2.75 * (X.C.P.Tbox + 9 * X.C.d + 20) ≤
-      Tm * (X.C.P.Tbox + 9 * X.C.d + 20) := Nat.mul_le_mul_right _ hTt
+  have hTA : X.C.P.Ttry q₀ 2.75 *
+      (X.C.P.Tbox + 9 * X.C.d + 20 + 2 * Tuned.unitTime prim.C (lg X.C.N)) ≤
+      Tm * (X.C.P.Tbox + 9 * X.C.d + 20 + 2 * Tuned.unitTime prim.C (lg X.C.N)) :=
+    Nat.mul_le_mul_right _ hTt
   exact hr.mono (by cnt_arith) (by cnt_arith) (by cnt_arith)
     fun _ h => h
 

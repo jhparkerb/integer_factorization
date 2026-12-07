@@ -143,12 +143,12 @@ theorem scale_facts {X : ℚ} {N ℓ : ℕ} (hX : 1 ≤ X) (hXN : X ≤ N) (hd :
 structure Coarse (P : Params) (ℓ : ℕ) : Prop where
   hℓ : 1 ≤ ℓ
   hN : P.N < 2 ^ ℓ
-  hPlog1 : 1 ≤ P.Plog
+  hPlogPos : 1 ≤ P.Plog
   hPlog : P.Plog ≤ ℓ
   hκ : IsDyadic P.Plog P.κ0h
-  hκ0 : 0 ≤ P.κ0h
-  hκ1 : P.κ0h ≤ 1
-  hucap0 : 0 < P.ucap
+  hκLo : 0 ≤ P.κ0h
+  hκHi : P.κ0h ≤ 1
+  hucapPos : 0 < P.ucap
   hucap : P.ucap ≤ 5 * ℓ
   hY : ∀ k, P.Y k ≤ P.N
   hLgrid : P.Lgrid ≤ 61 * ℓ ^ 2
@@ -245,7 +245,7 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
       ≤ 2 ^ m := hlY1.trans (Nat.pow_le_pow_right (by norm_num) (by omega))
   -- κ̂₀
   have hκn : P.κ0h.num.natAbs ≤ 2 ^ P.Plog := by
-    have := EqTtry.dyadic_num_le h.hκ h.hκ0 (r := 1) (by exact_mod_cast h.hκ1)
+    have := EqTtry.dyadic_num_le h.hκ h.hκLo (r := 1) (by exact_mod_cast h.hκHi)
     simpa using this
   have hκd : P.κ0h.den ≤ 2 ^ P.Plog := EqTtry.dyadic_den_le h.hκ
   have hκm : (P.κ0h.num * 2 ^ P.Plog).natAbs ≤ 2 ^ (2 * P.Plog) := by
@@ -309,7 +309,7 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
     have hl := h.hlnY k hY4
     have hP0 : (0 : ℚ) < 2 ^ P.Plog := by positivity
     have hhalf : (2 : ℚ) ^ (P.Plog - 1) = (2 : ℚ) ^ P.Plog / 2 := by
-      rw [eq_div_iff (two_ne_zero), ← pow_succ]; congr 1; have := h.hPlog1; omega
+      rw [eq_div_iff (two_ne_zero), ← pow_succ]; congr 1; have := h.hPlogPos; omega
     have h1 : (2 : ℚ) ^ (P.Plog - 1) <
         ((FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den : ℤ) : ℚ) := by
       rw [hhalf]
@@ -358,7 +358,7 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
     have := hlin 1 0 (by norm_num) (by norm_num)
     exact Nat.pow_lt_pow_right (by norm_num) (by omega)
   have hdet := detB_tunedC_coarse prim P (X := X) (k := k) (Lx := 2 * ℓ) (Ly := ℓ) (E := E)
-    (kX := 2 * ℓ) (kY := ℓ) hin' hX1 hYk1 h.hPlog1 hE2 hPE h.hκ hu0pos hnum2 hnum2 hden2
+    (kX := 2 * ℓ) (kY := ℓ) hin' hX1 hYk1 h.hPlogPos hE2 hPE h.hκ hu0pos hnum2 hnum2 hden2
     (by have := hlin 2 2 (by norm_num) (by norm_num); omega) hbigX
     (by rw [hYn]; exact hYlt) (by rw [hYn]; exact hYlt)
     (by rw [hYd]; exact Nat.one_lt_two_pow (by omega))
@@ -388,10 +388,10 @@ theorem cubic_lt_operandE {C ℓ : ℕ} (hC : 1 ≤ C) (hℓ : 1 ≤ ℓ) {a b c
   exact h4.trans_lt (h5.trans_le (operandE_ge hC))
 
 /-- The series length of `ygridC` is at most the grid index (`u_cap ≥ 1`). -/
-theorem expM_ygT_le {ℓ' : ℕ} (hucap0 : 0 < P.ucap) : expM (ygT P ℓ') ≤ ℓ' := by
+theorem expM_ygT_le {ℓ' : ℕ} (hucapPos : 0 < P.ucap) : expM (ygT P ℓ') ≤ ℓ' := by
   unfold expM
   apply Nat.ceil_le.2
-  have hu : (1 : ℚ) ≤ P.ucap := by exact_mod_cast hucap0
+  have hu : (1 : ℚ) ≤ P.ucap := by exact_mod_cast hucapPos
   have hl : (0 : ℚ) ≤ ℓ' := by positivity
   have : |ygT P ℓ'| = (ℓ' : ℚ) / (10 * P.ucap) := by
     unfold ygT; rw [abs_neg, abs_of_nonneg (by positivity)]
@@ -403,7 +403,7 @@ theorem expM_ygT_le {ℓ' : ℕ} (hucap0 : 0 < P.ucap) : expM (ygT P ℓ') ≤ �
 theorem ygrid_coeff_le (h : Coarse P ℓ) {ℓ' : ℕ} (hℓ' : ℓ' ≤ P.Lgrid) :
     2 * expW P.Plog (ygT P ℓ') + 6 * (expM (ygT P ℓ') + expW P.Plog (ygT P ℓ') + 2) + 3
       ≤ 1000 * ℓ ^ 2 := by
-  have hM : expM (ygT P ℓ') ≤ ℓ' := expM_ygT_le h.hucap0
+  have hM : expM (ygT P ℓ') ≤ ℓ' := expM_ygT_le h.hucapPos
   have hLg : ℓ' ≤ 61 * ℓ ^ 2 := hℓ'.trans h.hLgrid
   have hPl := h.hPlog
   have hℓ1 := h.hℓ
@@ -428,7 +428,7 @@ theorem ygrid_scale (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {yk ℓ' : ℕ} (hyk 
     cubic_lt_operandE hC h.hℓ ha hb hc hd
   have hℓ1 := h.hℓ
   have hPl := h.hPlog
-  have hucap0 := h.hucap0
+  have hucapPos := h.hucapPos
   have hℓlt : ℓ < 2 ^ ℓ := Nat.lt_two_pow_self
   have hℓ2 : ℓ ^ 2 < 2 ^ (2 * ℓ) := by
     rw [two_mul, pow_add, sq]; exact Nat.mul_lt_mul'' hℓlt hℓlt
@@ -449,7 +449,7 @@ theorem ygrid_scale (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {yk ℓ' : ℕ} (hyk 
     rw [← hneg] at hd
     exact_mod_cast Int.le_of_dvd (by positivity) hd
   have hden1 : 1 ≤ (-(ygT P ℓ')).den := Nat.one_le_iff_ne_zero.mpr (-(ygT P ℓ')).den_nz
-  have hM : expM (ygT P ℓ') ≤ ℓ' := expM_ygT_le h.hucap0
+  have hM : expM (ygT P ℓ') ≤ ℓ' := expM_ygT_le h.hucapPos
   have hW : expW P.Plog (ygT P ℓ') ≤ 2 * ℓ + 61 * ℓ ^ 2 + 8 := by
     unfold expW; omega
   have hn : expM (ygT P ℓ') + expW P.Plog (ygT P ℓ') + 2 ≤ 140 * ℓ ^ 2 := by
@@ -517,7 +517,7 @@ theorem detB_tunedC_ctx (hC : 1 ≤ prim.C) (h : Coarse P ℓ) (X : ℚ) (k : �
           rcases Nat.eq_zero_or_pos (P.ℓstar X k).toNat with h0 | h0
           · rw [h0] at hsc ⊢
             exact detB_ygridC_zero prim P hsc
-          · exact detB_ygridC prim P h0 h.hucap0 hsc
+          · exact detB_ygridC prim P h0 h.hucapPos hsc
         exact ⟨_, _, fun _ => hd.of_eq (by rw [ygridVal_eq]),
           Nat.mul_le_mul_right _ (ygrid_coeff_le h hℓ'), le_rfl⟩
       · exact ⟨0, 0, fun hg' => absurd hg' hg, Nat.zero_le _, Nat.zero_le _⟩

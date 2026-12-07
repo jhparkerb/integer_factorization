@@ -98,7 +98,7 @@ open Classical in
 of `Λ_{q₀, r^{rat}_{q₀}}` (Proposition 2.3(1)), `Λ_{q₀, r^{rat}} ∩ B_{q₀}` nonempty, `Factor`
 correct below `N` and returning a value. -/
 theorem rootTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ × ℕ))}
-    (hfac : FacSpec fac X.C.N)
+    (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hT : 1 ≤ X.C.P.Tel)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁)
     {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) v₁ v₂)
@@ -113,6 +113,7 @@ theorem rootTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (�
           ((v₁, v₂), (kVal (X.C.P.Efun q₀) v₁, kVal (X.C.P.Efun q₀) v₂))).outProb (· = none) +
         2⁻¹ ^ X.C.P.Tel) := by
   have hq0 : 0 < q₀ := hq.pos
+  have hN : 1 < X.C.P.N := by have := hP.four_le_N; omega
   obtain ⟨cacc, hcacc⟩ := X.boxDrawC_some prim hT hq0 rfl hb
   rw [X.rootTrial_eq, if_neg (not_not.2 hne)]
   unfold rootTrialC
@@ -186,15 +187,17 @@ theorem rootTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (�
     (out_factorPosC hfac h6.1 (by linarith [h6.2])) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))
     (out_factorPosC hfac h6'.1 (by linarith [h6'.2])) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := X.C.P.tuned
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_tunedC prim _ _ _)) (v := X.C.P.tuned
       (nr : ℚ) X.C.P.J)
-    (fun ω => by simp [Primitives.polyLogC, Comp.out, Comp.charge]) ?_
+    (fun ω => by
+      rw [X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN.le)]
+      simp) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
-  refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_polyLogC _ _)) (v := X.C.tuned0 w)
+  refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_tunedC prim _ _ _)) (v := X.C.tuned0 w)
     (fun ω => by
-      simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
-        PolyCtx.tuned0]
+      rw [X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN.le)]
+      simp only [PolyCtx.tuned0]
       congr 3; push_cast; ring) ?_
   try dsimp only
   by_cases h7 : (2 : ℤ) ^ 100 ≤ ((X.C.P.tuned (nr : ℚ) X.C.P.J).2 : ℤ) ∧

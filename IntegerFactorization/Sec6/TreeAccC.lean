@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.AEOutC
 public import IntegerFactorization.Sec6.TreeLocalC
 public import IntegerFactorization.Sec6.Step3
+public import IntegerFactorization.Sec6.TunedValue
 
 @[expose] public section
 
@@ -69,10 +70,6 @@ namespace DescCtx
 
 variable (X : DescCtx) (prim : Primitives) {fac : ℕ → Comp (List (ℕ × ℕ))}
 
-/-- The value of `tunedC` (Lemma 2.8's on-demand evaluation). -/
-theorem out_tunedC [StatedStepCosts prim.C] (num den : ℤ) (k : ℕ) (ω : ℕ → Bool) :
-    (X.tunedC prim num den k).out ω = some (X.C.P.tuned ((num : ℚ) / den) k) := rfl
-
 /-- The almost-sure part of a node trial's acceptance: the gate `gcd(a g₁ − b g₀, N) = 1`, the
 tuned smoothness bounds `y ≥ 2¹⁰⁰` and both weights `> 0` (the accepted coin). -/
 def NodeAE (ι : Side) (j q : ℕ) (a : NodeAccTuple) : Prop :=
@@ -89,8 +86,9 @@ open Classical in
 /-- **An accepted node trial carries `NodeAE`, almost surely.** -/
 theorem aeOut_nodeTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
-    (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N) (ι : Side)
-    (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) :
+    (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N)
+    (ι : Side) (j q : ℕ) (hq0 : 0 < q) (hqN : q ≤ X.C.N) (E : ℤ) (bd : BoxData)
+    (H : List HEntry) :
     (X.nodeTrialC prim fac s ι j q E bd H).AEOut
       fun o => ∀ a, o = .accept a → X.NodeAE ι j q a := by
   have hk : (if j + 2 ≤ X.C.P.J then j + 2 else X.C.P.J) = min (j + 2) X.C.P.J := by
@@ -125,8 +123,10 @@ theorem aeOut_nodeTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
   have r2 := of_decide_eq_true hr2
   refine Comp.aeOut_detOk (prim.ok_powC _ _) (prim.out_powC _ _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
+  refine Comp.aeOut_detOk (X.ok_tunedC prim _ _ _)
+    (X.out_tunedC prim hP hL _ _ _ (by exact_mod_cast hq0) (by exact_mod_cast hqN)) ?_
+  refine Comp.aeOut_detOk (X.ok_tunedC prim _ _ _)
+    (X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN)) ?_
   refine Comp.aeOut_ite (fun hy => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
     (out_factorPosC hfac r1.1 (lt_of_le_of_lt r1.2 hs)) ?_
@@ -168,7 +168,8 @@ def RootAE (a : RootAccTuple) : Prop :=
 /-- **An accepted root trial carries `RootAE`, almost surely.** -/
 theorem aeOut_rootTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
-    (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
+    (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N)
+    (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).AEOut fun o => ∀ a, o = .accept a → X.RootAE a := by
   unfold rootTrialC
   refine Comp.aeOut_anyOk (X.ok_boxDrawC prim _ _) fun o => ?_
@@ -202,10 +203,12 @@ theorem aeOut_rootTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
     (out_factorPosC hfac r1.1 (lt_of_le_of_lt r1.2 hs)) ?_
   refine Comp.aeOut_detOk (ok_factorPosC (fac := fac) hfacOk _)
     (out_factorPosC hfac r2.1 (lt_of_le_of_lt r2.2 hs)) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
+  refine Comp.aeOut_detOk (X.ok_tunedC prim _ _ _)
+    (X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN)) ?_
   refine Comp.aeOut_detOk (prim.ok_powC _ _) (prim.out_powC _ _) ?_
   refine Comp.aeOut_detOk (DetCost.ok_run _) (DetCost.out_run _) ?_
-  refine Comp.aeOut_detOk (prim.ok_polyLogC _ _) (X.out_tunedC prim _ _ _) ?_
+  refine Comp.aeOut_detOk (X.ok_tunedC prim _ _ _)
+    (X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN)) ?_
   refine Comp.aeOut_ite (fun hy => ?_) (fun _ => Comp.aeOut_pure (by intro a ha; cases ha))
   refine Comp.aeOut_detOk (prim.ok_wtC _ _ _) (prim.out_wtC_facList (by exact_mod_cast hy.1)
     (X.C.P.ten_le_tuned_fst _ _) r1.1) ?_

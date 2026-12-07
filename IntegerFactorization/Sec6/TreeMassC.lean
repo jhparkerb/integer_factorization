@@ -85,19 +85,20 @@ theorem toReal_le_of_le_ofReal {c : ℝ≥0∞} {x : ℝ} (hx : 0 ≤ x) (h : c 
 
 /-- **One level of the capped tree below a node weighs at most one level of the relaxed tree**
 (`ψ ≥ 0`; at a locally good node `q` is prime and the ancestor values are positive). -/
-theorem nodeStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem nodeStepC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
     (hN : 1 < X.C.P.N) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {ψ : TNode → ℝ}
     (hψ : ∀ k, 0 ≤ ψ k) (v : TNode)
-    (hv : X.LocGood v → v.q.Prime ∧ (∀ e ∈ v.H, 0 < e.2.1 ∧ 0 < e.2.2)) :
+    (hv : X.LocGood v → v.q.Prime ∧ v.q ≤ X.C.N ∧ (∀ e ∈ v.H, 0 < e.2.1 ∧ 0 < e.2.2)) :
     X.nodeStepC prim fac ψ v ≤ X.nodeStep ψ v := by
   classical
   unfold nodeStepC nodeStep
   split_ifs with hLG
-  · obtain ⟨hq, hH⟩ := hv hLG
+  · obtain ⟨hq, hqN, hH⟩ := hv hLG
     refine Finset.sum_le_sum fun w hw => mul_le_mul_of_nonneg_right ?_ ?_
     · exact toReal_le_of_le_ofReal (X.acc_nonneg v w)
-        (accC_le hfac hfacOk hT hN hsN v hq hH ⟨w, hw⟩ w)
+        (accC_le hP hL hfac hfacOk hT hN hsN v hq hqN hH ⟨w, hw⟩ w)
     · split_ifs
       · exact List.sum_nonneg fun x hx => by
           obtain ⟨k, -, rfl⟩ := List.mem_map.1 hx; exact hψ k
@@ -106,7 +107,8 @@ theorem nodeStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk
 
 /-- **One level of the capped tree below the root weighs at most one level of the relaxed tree**
 (`ψ ≥ 0`; `q₀` prime, `q₀ ∤ g₁`). -/
-theorem rootStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem rootStepC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+    (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) (q₀ : ℕ)
     (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁) :
@@ -117,7 +119,7 @@ theorem rootStepC_le [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N) (hfacOk
   · refine Finset.sum_le_sum fun w hw => mul_le_mul_of_nonneg_right ?_ ?_
     · exact toReal_le_of_le_ofReal
         (Dist.prob_nonneg (valid_trialLoop _ (X.valid_rootTrial q₀)).1 _)
-        (accRootC_le hfac hfacOk hT hsN hq hg ⟨w, hw⟩ w)
+        (accRootC_le hP hL hfac hfacOk hT hsN hq hg ⟨w, hw⟩ w)
     · split_ifs
       · exact List.sum_nonneg fun x hx => by
           obtain ⟨k, -, rfl⟩ := List.mem_map.1 hx; exact hψ k

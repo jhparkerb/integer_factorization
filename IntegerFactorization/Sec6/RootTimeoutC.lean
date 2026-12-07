@@ -60,7 +60,7 @@ theorem rootOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp 
       lt_of_le_of_lt (Nat.div_le_self _ _) (Nat.sqrt_lt_self hN)
     exact_mod_cast this
   have hb := (lemma_3_6_2.2.1 q₀ (Params.rrat C.g₀ C.g₁ q₀) hqp.pos).1
-  have htr := X.rootTrialC_trialLE (prim := prim) hfac hfacOk hT hsN hqp hg1 hb hne
+  have htr := X.rootTrialC_trialLE (prim := prim) hP hL hfac hfacOk hT hsN hqp hg1 hb hne
   haveI : NeZero q₀ := ⟨hqp.ne_zero⟩
   have hrlt : Params.rrat C.g₀ C.g₁ q₀ < q₀ := by
     unfold Params.rrat; exact ZMod.val_lt _

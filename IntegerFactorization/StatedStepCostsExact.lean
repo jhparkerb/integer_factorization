@@ -30,12 +30,6 @@ example (N : ℕ) :
       Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * lg N ^ prim.C : ℕ)
         (Params.ofN N, decide (Params.ofN N).Valid) := rfl
 
-/-- `(y*, u₀)` (`tuned`). -/
-example (X : DescCtx) (num den : ℤ) (k : ℕ) :
-    X.tunedC prim (sc := exact prim.C) num den k =
-      Comp.charge (prim.C * lg X.C.N ^ prim.C : ℕ) (prim.C * lg X.C.N ^ prim.C : ℕ)
-        (X.C.P.tuned ((num : ℚ) / den) k) := rfl
-
 /-- `Theorem_1_1` at `StatedStepCosts.exact`: the theorem about the algorithm that charges every
 stated-cost step exactly its bound. -/
 example (hC : ClassicalInputs) :

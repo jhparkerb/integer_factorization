@@ -774,12 +774,75 @@ theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 
 
 
+/-- The tuned pair `(u₀, y*)` step (Lemma 2.8): `Tuned.tunedC` at the scale `Xr` (denominator at
+most `N`) is charged `Tuned.unitTime C (lg N)` units of `V` in time and `Tuned.unitSpace C (lg N)`
+units in space, and returns `Params.tuned Xr k`. -/
+theorem cst_tunedC (hS : X.Sz prim B V) (hX : X.Num) (Xr : ℚ) (k : ℕ) (hXd : Xr.den ≤ X.C.N) :
+    (Tuned.tunedC prim X.C.P Xr k (2 * lg X.C.N) (lg X.C.N)).Cst V S₂ T
+      (Tuned.unitTime prim.C (lg X.C.N)) 0 (Tuned.unitSpace prim.C (lg X.C.N))
+      (· = X.C.P.tuned Xr k) := by
+  have hC := prim.one_le_C
+  have hdet := Tuned.detB_tunedC_ctx prim hC hX.tuned_coarse Xr k hXd
+  have hU := hS.unit
+  have hbig := hS.big
+  set ℓ := lg X.C.N with hℓ
+  have hℓ1 : 1 ≤ ℓ := one_le_lg _
+  set b := EqTtry.operandB prim.C ℓ with hb
+  have hb1 : 1 ≤ b := by
+    rw [hb]; unfold EqTtry.operandB
+    have : 1 ≤ 16 * ℓ ^ 2 := by nlinarith
+    nlinarith
+  have hbB : b ≤ B := hbig
+  have hB1 := hU.one_le
+  have hCD : prim.C * (b + 1) ^ 2 ≤ 4 * V := by
+    have h2 : b + 1 ≤ 2 * B := by omega
+    calc prim.C * (b + 1) ^ 2 ≤ prim.C * (2 * B) ^ 2 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h2 2)
+      _ = 4 * (prim.C * B ^ 2) := by ring
+      _ ≤ 4 * V := Nat.mul_le_mul_left _ hU.time
+  have hCV : prim.C ≤ V := by
+    have : prim.C ≤ prim.C * B ^ 2 := Nat.le_mul_of_pos_right _ (pow_pos hB1 2)
+    exact this.trans hU.time
+  have hV1 : 1 ≤ V := hC.trans hCV
+  have hEo : EqTtry.operandE b = 2 ^ 30 * (b + 1) ^ 2 := rfl
+  have hEo1 : 1 ≤ EqTtry.operandE b := by
+    rw [hEo]; exact Nat.one_le_iff_ne_zero.2 (by positivity)
+  have ht : 2300 * (ℓ + 1) ^ 2 * (prim.C * (EqTtry.operandE b) ^ 2) ≤
+      Tuned.unitTime prim.C ℓ * V := by
+    set D := (b + 1) ^ 2 with hD
+    have h1 : 2300 * (ℓ + 1) ^ 2 * (prim.C * (EqTtry.operandE b) ^ 2) =
+        2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (prim.C * D)) := by rw [hEo]; ring
+    have h3 : (ℓ + 1) ^ 2 * D * (prim.C * D) ≤ (ℓ + 1) ^ 2 * D * (4 * V) :=
+      Nat.mul_le_mul_left _ hCD
+    have h4 : Tuned.unitTime prim.C ℓ * V = 2 ^ 74 * ((ℓ + 1) ^ 2 * D * V) := by
+      unfold Tuned.unitTime; rw [hD, hb]; unfold EqTtry.operandB; ring
+    rw [h1, h4]
+    calc 2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (prim.C * D))
+        ≤ 2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (4 * V)) := Nat.mul_le_mul_left _ h3
+      _ = 9200 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * V) := by ring
+      _ ≤ 2 ^ 74 * ((ℓ + 1) ^ 2 * D * V) := Nat.mul_le_mul_right _ (by norm_num)
+  have hs : 42 * (EqTtry.operandE b + 1) + 2 * (prim.C * EqTtry.operandE b) ≤
+      Tuned.unitSpace prim.C ℓ * V := by
+    unfold Tuned.unitSpace
+    rw [← hb]
+    set Eo := EqTtry.operandE b
+    have h1 : Eo * 1 ≤ Eo * V := Nat.mul_le_mul_left _ hV1
+    have h2 : prim.C * Eo ≤ Eo * V := by
+      rw [Nat.mul_comm Eo V]; exact Nat.mul_le_mul_right _ hCV
+    have e : 100 * Eo * V = 100 * (Eo * V) := by ring
+    omega
+  have hm : (Tuned.tunedC prim X.C.P Xr k (2 * ℓ) ℓ).Meas :=
+    (Tuned.ok_tunedC prim X.C.P Xr k (2 * ℓ) ℓ).meas
+  exact (DetB.cst hm hdet ht hs).weaken fun x hx => by rw [hx]
+
 theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
     (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) :
-    (X.nodeTailC prim fac (X.C.P.sqrtHalf : ℤ) ι j q w).Cst V S₂ T (9 * X.C.d + 9) 2 25
+    (X.nodeTailC prim fac (X.C.P.sqrtHalf : ℤ) ι j q w).Cst V S₂ T
+      (9 * X.C.d + 9 + 2 * Tuned.unitTime prim.C (lg X.C.N)) 2
+      (25 + Tuned.unitSpace prim.C (lg X.C.N))
       (TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q)) := by
   have h := hS.unit
   have hsp := h.space
@@ -863,12 +926,11 @@ theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   set Mad := (X.C.P.M : ℤ) * w.1 ^ X.C.d with hMad
   set k₁ := (if j + 2 ≤ X.C.P.J then j + 2 else X.C.P.J) with hk₁
   unfold tunedC
-  refine (prim.cst_polyLogC X.C.N (X.C.P.tuned ((Mad : ℚ) / ((q : ℤ) : ℚ)) k₁)
-    hS.pl).bind_det_sub (m := 1) (hS.bits_tuned hX k₁ (tuned_den_le hq0 (by omega))) ?_
-    (by omega) (by omega) (by omega)
-  refine (prim.cst_polyLogC X.C.N (X.C.P.tuned ((Mad : ℚ) / ((1 : ℤ) : ℚ)) k₁)
-    hS.pl).bind_det_sub (m := 1) (hS.bits_tuned hX k₁ (by simp; omega)) ?_
-    (by omega) (by omega) (by omega)
+  refine (cst_tunedC hS hX ((Mad : ℚ) / ((q : ℤ) : ℚ)) k₁
+    (tuned_den_le hq0 (by omega))).bind_det_sub (m := 1)
+    (hS.bits_tuned hX k₁ (tuned_den_le hq0 (by omega))) ?_ (by omega) (by omega) (by omega)
+  refine (cst_tunedC hS hX ((Mad : ℚ) / ((1 : ℤ) : ℚ)) k₁ (by simp; omega)).bind_det_sub
+    (m := 1) (hS.bits_tuned hX k₁ (by simp; omega)) ?_ (by omega) (by omega) (by omega)
   set t₁ := X.C.P.tuned ((Mad : ℚ) / ((q : ℤ) : ℚ)) k₁ with ht₁
   set t₂ := X.C.P.tuned ((Mad : ℚ) / ((1 : ℤ) : ℚ)) k₁ with ht₂
   refine cst_ite_pure (fun hty => ?_) trialInv_skip
@@ -907,7 +969,9 @@ theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N)
     (H : List HEntry) (hH : X.HOK H) :
     (X.nodeTrialC prim fac (X.C.P.sqrtHalf : ℤ) ι j q (X.C.P.Efun q) bd H).Cst V S₂ T
-      (X.C.P.Tbox + 9 * X.C.d + 30 + H.length * ancA (lg X.C.N) H.length) (H.length + 2) 45
+      (X.C.P.Tbox + 9 * X.C.d + 30 + 2 * Tuned.unitTime prim.C (lg X.C.N) +
+        H.length * ancA (lg X.C.N) H.length) (H.length + 2)
+      (45 + Tuned.unitSpace prim.C (lg X.C.N))
       (TrialInv X.C.N (X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q)) := by
   have h := hS.unit
   have hsp := h.space
@@ -1109,7 +1173,9 @@ theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
     (hwt : boxTest (X.C.P.Efun q) w) (hg1 : Int.gcd w.1 w.2 = 1) (x : ℤ)
     (hx : x = w.1 * X.C.g₁ - w.2 * X.C.g₀) (hxN : x.natAbs ≤ X.C.N ^ 3) :
-    (X.rootTailC prim fac (X.C.P.sqrtHalf : ℤ) q w x).Cst V S₂ T (9 * X.C.d + 9) 2 25
+    (X.rootTailC prim fac (X.C.P.sqrtHalf : ℤ) q w x).Cst V S₂ T
+      (9 * X.C.d + 9 + 2 * Tuned.unitTime prim.C (lg X.C.N)) 2
+      (25 + Tuned.unitSpace prim.C (lg X.C.N))
       (TrialInv X.C.N (X.RootAccOK (X.C.P.sqrtHalf : ℤ) q)) := by
   have h := hS.unit
   have hsp := h.space
@@ -1206,17 +1272,16 @@ theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
     rw [Int.natAbs_mul, pow_succ, mul_comm]
     exact Nat.mul_le_mul (hpow _ le_rfl) (by simp; omega)
   unfold tunedC
-  refine (prim.cst_polyLogC X.C.N (X.C.P.tuned (((x / q : ℤ) : ℚ) / ((1 : ℤ) : ℚ)) X.C.P.J)
-    hS.pl).bind_det_sub (m := 1) (hS.bits_tuned hX _ (by simp; omega)) ?_
+  refine (cst_tunedC hS hX (((x / q : ℤ) : ℚ) / ((1 : ℤ) : ℚ)) X.C.P.J
+    (by simp; omega)).bind_det_sub (m := 1) (hS.bits_tuned hX _ (by simp; omega)) ?_
     (by omega) (by omega) (by omega)
   refine (prim.cst_powC h w.1 X.C.d fun i hi => lk _ _ (hpow i hi) (by omega)).bind_det_sub
     (m := 1) (h.bits_int (lk _ _ (hpow _ le_rfl) (by omega))) ?_ (by omega) (by omega)
     (by omega)
   refine (prim.cst_mul h (l _ (by simp; omega)) (lk _ _ (hpow _ le_rfl) (by omega))).bind_det_sub
     (m := 1) (h.bits_int (lk _ _ hMa (by omega))) ?_ (by omega) (by omega) (by omega)
-  refine (prim.cst_polyLogC X.C.N
-    (X.C.P.tuned ((((X.C.P.M : ℤ) * w.1 ^ X.C.d : ℤ) : ℚ) / ((1 : ℤ) : ℚ)) 2)
-    hS.pl).bind_det_sub (m := 1)
+  refine (cst_tunedC hS hX ((((X.C.P.M : ℤ) * w.1 ^ X.C.d : ℤ) : ℚ) / ((1 : ℤ) : ℚ)) 2
+    (by rw [Int.cast_one, div_one, Rat.den_intCast]; omega)).bind_det_sub (m := 1)
     (hS.bits_tuned hX 2 (by rw [Int.cast_one, div_one, Rat.den_intCast]; omega)) ?_
     (by omega) (by omega) (by omega)
   refine cst_ite_pure (fun hty => ?_) trialInv_skip
@@ -1242,7 +1307,8 @@ theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num
     (hbd : BoxDataBounded X.C.N bd)
     (hK₁ : 2 * bd.2.1.toNat + 1 ≤ X.C.N) (hK₂ : 2 * bd.2.2.toNat + 1 ≤ X.C.N) :
     (X.rootTrialC prim fac (X.C.P.sqrtHalf : ℤ) q (X.C.P.Efun q) bd).Cst V S₂ T
-      (X.C.P.Tbox + 9 * X.C.d + 20) 2 35
+      (X.C.P.Tbox + 9 * X.C.d + 20 + 2 * Tuned.unitTime prim.C (lg X.C.N)) 2
+      (35 + Tuned.unitSpace prim.C (lg X.C.N))
       (TrialInv X.C.N (X.RootAccOK (X.C.P.sqrtHalf : ℤ) q)) := by
   have h := hS.unit
   have hsp := h.space
