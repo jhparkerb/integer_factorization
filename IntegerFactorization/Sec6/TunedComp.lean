@@ -474,6 +474,58 @@ theorem out_u0C (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk) (hP
   rw [hhalf, div_eq_div_iff (ne_of_gt hDQ) (ne_of_gt hd2)]
   field_simp
 
+/-- Cost of `u0C`: two `lnhC` (costs `tX`/`tY`, spaces `sX`/`sY` passed in as `DetB` facts),
+one `pow2C`, one `ceilDivIntC`. -/
+theorem detB_u0C {X : ℚ} {yk Lx Ly E tX sX tY sY : ℕ} (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk)
+    (hP1 : 1 ≤ P.Plog) (hE : 2 ≤ E) (hPE : P.Plog + 1 ≤ E)
+    (hlnX : Comp.DetB (Tuned.lnhC prim P X Lx)
+      (FixedPoint.lnDyNum P.Plog X.num.toNat X.den) tX sX)
+    (hlnY : Comp.DetB (Tuned.lnhC prim P (yk : ℚ) Ly)
+      (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den) tY sY)
+    (hD : (0 : ℤ) < 4 * (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den
+      - 2 ^ (P.Plog - 1)))
+    (haE : (FixedPoint.lnDyNum P.Plog X.num.toNat X.den).natAbs < 2 ^ E)
+    (hbE : (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den).natAbs < 2 ^ E)
+    (hdivE : (4 * (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den
+      - 2 ^ (P.Plog - 1))).natAbs < 2 ^ E) :
+    Comp.DetB (Tuned.u0C prim P X yk Lx Ly) (u0rawVal P X yk)
+      (tX + (tY + ((P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))))
+      (max sX ((E + 1) + max sY (8 * (E + 1) + prim.C * E))) := by
+  have ba := LapCost.bits_int_le haE
+  have bb := LapCost.bits_int_le hbE
+  have hP1E : ((2 : ℤ) ^ (P.Plog - 1)).natAbs < 2 ^ E := by
+    rw [Primitives.two_pow_natAbs]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have bP := LapCost.bits_int_le hP1E
+  have hdet : Comp.DetB (Tuned.u0C prim P X yk Lx Ly)
+      (FixedPoint.lnDyNum P.Plog X.num.toNat X.den /
+          (4 * (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den - 2 ^ (P.Plog - 1)))
+        + (if FixedPoint.lnDyNum P.Plog X.num.toNat X.den %
+              (4 * (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den
+                - 2 ^ (P.Plog - 1))) = 0 then 0 else 1))
+      (tX + (tY + ((P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))))
+      (max sX ((E + 1) + max sY (8 * (E + 1) + prim.C * E))) := by
+    unfold u0C
+    refine hlnX.bind_le (t₂ := tY + ((P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2)))
+      (s₂ := max sY (8 * (E + 1) + prim.C * E)) ?_ (le_refl _) ?_
+    · refine hlnY.bind_le (t₂ := (P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))
+        (s₂ := 6 * (E + 1) + prim.C * E) ?_ (le_refl _) ?_
+      · refine (prim.detB_pow2C (P.Plog - 1) (by omega)).bind_le
+          (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 5 * (E + 1) + prim.C * E) ?_ (le_refl _) ?_
+        · rw [dif_pos hD]
+          exact detB_ceilDivIntC prim hD.ne' hE haE hdivE
+        · change max (E + 1 + prim.C * E)
+            (Sized.bits ((2 : ℤ) ^ (P.Plog - 1)) + (5 * (E + 1) + prim.C * E))
+            ≤ 6 * (E + 1) + prim.C * E
+          omega
+      · change max sY (Sized.bits (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den)
+          + (6 * (E + 1) + prim.C * E)) ≤ max sY (8 * (E + 1) + prim.C * E)
+        exact max_le_max (le_refl _) (by omega)
+    · change max sX (Sized.bits (FixedPoint.lnDyNum P.Plog X.num.toNat X.den)
+        + max sY (8 * (E + 1) + prim.C * E)) ≤ max sX ((E + 1) + max sY (8 * (E + 1) + prim.C * E))
+      exact max_le_max (le_refl _) (by omega)
+  refine hdet.of_out (fun ω => ?_)
+  rw [out_u0C prim P X yk Lx Ly hX1 hyk1 hP1 hlnX.out hlnY.out hD ω]
+
 /-! ### `ℓ*(X, Y_k) = ⌊10 u_cap (ln̂ Y_k − κ̂₀ − ln̂ X/(4 u₀))⌋` as a floor-division -/
 
 /-- The raw `ℓ*` value for explicit `Y_k = yk` and `u₀ = u0`; `= P.ℓstar X k` when `yk = P.Y k`
