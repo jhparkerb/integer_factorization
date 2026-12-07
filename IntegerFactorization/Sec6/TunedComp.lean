@@ -122,6 +122,91 @@ theorem ceilDivInt_val (a b : ℤ) (hb : 0 < b) :
         Int.ediv_eq_zero_of_lt (by linarith) (by linarith), zero_add]
     rw [key]; ring
 
+/-- Cost of `floorDivIntC`: one `divmod`, time `2(C E²)`, space `5(E+1) + C E`, under
+`a, b` fitting in `E` bits. -/
+theorem detB_floorDivIntC {a b : ℤ} {E : ℕ} (hb : b ≠ 0) (hE : 2 ≤ E)
+    (ha : a.natAbs < 2 ^ E) (hb' : b.natAbs < 2 ^ E) :
+    Comp.DetB (prim.floorDivIntC a b hb) (a / b)
+      (2 * (prim.C * E ^ 2)) (5 * (E + 1) + prim.C * E) := by
+  have h1 : (a / b).natAbs < 2 ^ E := lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs _ _) ha
+  have h2 : (a % b).natAbs < 2 ^ E := by
+    have he := Int.emod_lt a hb
+    have hn := Int.emod_nonneg a hb
+    have h2' : (a % b).natAbs < b.natAbs := by
+      have h2'' : ((a % b).natAbs : ℤ) = a % b := Int.natAbs_of_nonneg hn
+      have h2''' : ((a % b).natAbs : ℤ) < (b.natAbs : ℤ) := by rw [h2'']; exact he
+      exact_mod_cast h2'''
+    exact lt_of_lt_of_le h2' hb'.le
+  have b1 := LapCost.bits_int_le h1
+  have b2 := LapCost.bits_int_le h2
+  unfold Primitives.floorDivIntC
+  refine (prim.detB_divmod hb (by omega) ha hb').bind_le (t₂ := 0) (s₂ := 0) ?_ ?_ ?_
+  · dsimp only
+    exact (Comp.detB_pure (a / b)).mono (Nat.zero_le _) (Nat.zero_le _)
+  · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+  · change max (prim.C * E) (Sized.bits (a / b) + Sized.bits (a % b) + 0) ≤ 5 * (E + 1) + prim.C * E
+    omega
+
+/-- Cost of `ceilDivIntC`: one `divmod` and at most one `add`, time `2(C E²)`,
+space `5(E+1) + C E`, under `a, b` fitting in `E` bits. -/
+theorem detB_ceilDivIntC {a b : ℤ} {E : ℕ} (hb : b ≠ 0) (hE : 2 ≤ E)
+    (ha : a.natAbs < 2 ^ E) (hb' : b.natAbs < 2 ^ E) :
+    Comp.DetB (prim.ceilDivIntC a b hb) (a / b + (if a % b = 0 then 0 else 1))
+      (2 * (prim.C * E ^ 2)) (5 * (E + 1) + prim.C * E) := by
+  have h1 : (a / b).natAbs < 2 ^ E := lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs _ _) ha
+  have h2 : (a % b).natAbs < 2 ^ E := by
+    have he := Int.emod_lt a hb
+    have hn := Int.emod_nonneg a hb
+    have h2' : (a % b).natAbs < b.natAbs := by
+      have h2'' : ((a % b).natAbs : ℤ) = a % b := Int.natAbs_of_nonneg hn
+      have h2''' : ((a % b).natAbs : ℤ) < (b.natAbs : ℤ) := by rw [h2'']; exact he
+      exact_mod_cast h2'''
+    exact lt_of_lt_of_le h2' hb'.le
+  have b1 := LapCost.bits_int_le h1
+  have b2 := LapCost.bits_int_le h2
+  by_cases hz : (a / b, a % b).2 = 0
+  · have hdet : Comp.DetB (prim.ceilDivIntC a b hb) (a / b)
+        (2 * (prim.C * E ^ 2)) (5 * (E + 1) + prim.C * E) := by
+      unfold Primitives.ceilDivIntC
+      refine (prim.detB_divmod hb (by omega) ha hb').bind_le (t₂ := prim.C * E ^ 2) (s₂ := 0)
+        ?_ ?_ ?_
+      · dsimp only
+        rw [if_pos hz]
+        exact (Comp.detB_pure (a / b)).mono (Nat.zero_le _) (Nat.zero_le _)
+      · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+      · change max (prim.C * E) (Sized.bits (a / b) + Sized.bits (a % b) + 0)
+          ≤ 5 * (E + 1) + prim.C * E
+        omega
+    exact hdet.of_out (fun ω => out_ceilDivIntC prim a b hb ω)
+  · have hdet : Comp.DetB (prim.ceilDivIntC a b hb) (a / b + 1)
+        (2 * (prim.C * E ^ 2)) (5 * (E + 1) + prim.C * E) := by
+      unfold Primitives.ceilDivIntC
+      refine (prim.detB_divmod hb (by omega) ha hb').bind_le (t₂ := prim.C * E ^ 2)
+        (s₂ := 3 * (E + 1) + prim.C * E) ?_ ?_ ?_
+      · dsimp only
+        rw [if_neg hz]
+        refine (prim.detB_add (by omega) h1
+            (by simpa using Nat.one_lt_two_pow (show E ≠ 0 by omega))).bind_le
+          (t₂ := 0) (s₂ := E + 1)
+          ((Comp.detB_pure (a / b + 1)).mono (Nat.zero_le _) (Nat.zero_le _)) ?_ ?_
+        · exact (Nat.add_zero (prim.C * E ^ 2)).le
+        · have hb3 : Sized.bits (a / b + 1) ≤ 2 * E := by
+            show ((a / b + 1).natAbs).size + 1 ≤ 2 * E
+            have ha1 : (a / b + 1).natAbs ≤ (a / b).natAbs + 1 := Int.natAbs_add_le _ _
+            have hle : (a / b + 1).natAbs ≤ 2 ^ E := le_trans ha1 (by omega)
+            have ha2 : (a / b + 1).natAbs < 2 ^ (E + 1) :=
+              lt_of_le_of_lt hle (Nat.pow_lt_pow_right (by norm_num) (by omega))
+            have ha3 : ((a / b + 1).natAbs).size ≤ E + 1 := Nat.size_le.2 ha2
+            omega
+          change max (prim.C * E) (Sized.bits (a / b + 1) + (E + 1)) ≤ 3 * (E + 1) + prim.C * E
+          omega
+      · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
+      · change max (prim.C * E)
+          (Sized.bits (a / b) + Sized.bits (a % b) + (3 * (E + 1) + prim.C * E))
+            ≤ 5 * (E + 1) + prim.C * E
+        omega
+    exact hdet.of_out (fun ω => out_ceilDivIntC prim a b hb ω)
+
 /-! ### `ln̂ x` (the keystone): `P.lnh x = lnDyNum P_log x.num x.den / 2^{P_log}` -/
 
 /-- `ln̂ x` as the integer numerator `lnDyNum P_log x.num x.den` at scale `2^{P_log}`, by `lnDyC`
