@@ -1064,6 +1064,74 @@ theorem detB_lstarC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {u0 : ℤ} {tU sU :
     (detB_lnhC_coarse prim P (by exact_mod_cast hYk1) hukY huLY hvLY hLEY hbigY)
     (detB_kappa0C prim P hE hP hnum hden hm) hU hnumE hdenE hu0E hcE haE hbE
 
+/-- **`tunedC` at a coarse `E`**: the full assembly. Builds `u0C` and `lstarC` from their coarse
+wrappers and composes with the supplied `ygridC` fact `hYg` (which carries the `ℓ*=0` case split)
+via `detB_tunedC`. Value `P.tuned X k`. Scale/operand bit-bounds are the caller's obligations. -/
+theorem detB_tunedC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {tG sG : ℕ}
+    (hX1 : 1 ≤ X) (hYk1 : 1 ≤ P.Y k) (hP1 : 1 ≤ P.Plog) (hE : 2 ≤ E) (hP : P.Plog + 2 ≤ E)
+    (hκ : IsDyadic P.Plog P.κ0h) (hu0pos : 0 < P.u0raw X k)
+    (hukX : X.num.toNat < 2 ^ kX) (huLX : X.num.toNat < 2 ^ Lx) (hvLX : X.den < 2 ^ Lx)
+    (hLEX : Lx + 2 ≤ E)
+    (hbigX : (kX + 2) * (2 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 1) < E)
+    (hukY : ((P.Y k : ℚ)).num.toNat < 2 ^ kY) (huLY : ((P.Y k : ℚ)).num.toNat < 2 ^ Ly)
+    (hvLY : ((P.Y k : ℚ)).den < 2 ^ Ly) (hLEY : Ly + 2 ≤ E)
+    (hbigY : (kY + 2) * (2 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat
+      ((P.Y k : ℚ)).den + 1) < E)
+    (hnum : P.κ0h.num.natAbs < 2 ^ E) (hden : (P.κ0h.den : ℤ).natAbs < 2 ^ E)
+    (hm : (P.κ0h.num * 2 ^ P.Plog).natAbs < 2 ^ E)
+    (hD : (0 : ℤ) < 4 * (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+      - 2 ^ (P.Plog - 1)))
+    (haE : (FixedPoint.lnDyNum P.Plog X.num.toNat X.den).natAbs < 2 ^ E)
+    (hbE : (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den).natAbs < 2 ^ E)
+    (hdivE : (4 * (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+      - 2 ^ (P.Plog - 1))).natAbs < 2 ^ E)
+    (hnumE : (10 * (P.ucap : ℤ) * (4 * P.u0raw X k *
+      (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+        - P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ))
+      - FixedPoint.lnDyNum P.Plog X.num.toNat X.den)).natAbs < 2 ^ E)
+    (hdenE : (4 * P.u0raw X k * 2 ^ P.Plog).natAbs < 2 ^ E)
+    (hcE : (P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ)).natAbs < 2 ^ E)
+    (hYg : Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
+      ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG)
+    (hu0out : (P.u0raw X k).natAbs < 2 ^ E) (hlsout : (P.ℓstar X k).natAbs < 2 ^ E)
+    (hygout : ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ).natAbs < 2 ^ E) :
+    Comp.DetB (Tuned.tunedC prim P X k Lx Ly) (P.tuned X k)
+      ((3 * Lx + 16 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 16) * (prim.C * E ^ 2) +
+          ((3 * Ly + 16 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den + 16)
+                * (prim.C * E ^ 2) +
+            ((P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))) +
+        ((3 * Lx + 16 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 16) * (prim.C * E ^ 2) +
+            ((3 * Ly + 16 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den + 16)
+                  * (prim.C * E ^ 2) +
+              ((P.Plog + 3) * (prim.C * E ^ 2) +
+                ((3 * Lx + 16 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 16)
+                      * (prim.C * E ^ 2) +
+                    ((3 * Ly + 16 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat
+                          ((P.Y k : ℚ)).den + 16) * (prim.C * E ^ 2) +
+                      ((P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))) +
+                  (P.Plog * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))))) +
+          tG))
+      (max (max (23 * (E + 1) + prim.C * E)
+            (E + 1 + max (23 * (E + 1) + prim.C * E) (8 * (E + 1) + prim.C * E)))
+        (E + 1 +
+          max
+            (max (23 * (E + 1) + prim.C * E)
+              (E + 1 +
+                max (23 * (E + 1) + prim.C * E)
+                  (E + 1 +
+                    max (7 * (E + 1) + prim.C * E)
+                      (E + 1 +
+                        max
+                          (max (23 * (E + 1) + prim.C * E)
+                            (E + 1 + max (23 * (E + 1) + prim.C * E) (8 * (E + 1) + prim.C * E)))
+                          (7 * (E + 1) + prim.C * E)))))
+            (E + 1 + max sG (E + 1)))) := by
+  have hU := detB_u0C_coarse prim P hX1 hYk1 hP1 hE (by omega) hukX huLX hvLX hLEX hbigX
+    hukY huLY hvLY hLEY hbigY hD haE hbE hdivE
+  have hL := detB_lstarC_coarse prim P hX1 hYk1 hκ hu0pos hE hP hukX huLX hvLX hLEX hbigX
+    hukY huLY hvLY hLEY hbigY hnum hden hm hU hnumE hdenE hu0out hcE haE hbE
+  exact detB_tunedC prim P hU hL hYg hu0out hlsout hygout
+
 end Tuned
 
 end IntegerFactorization
