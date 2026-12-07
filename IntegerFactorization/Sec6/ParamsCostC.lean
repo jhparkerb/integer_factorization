@@ -745,7 +745,7 @@ theorem ceilDivZ_natAbs_lt {p D : ℤ} {k : ℕ} (hp : 0 ≤ p) (hD : 0 < D) (h 
   have h3 : p < ((2 ^ k : ℕ) : ℤ) := by push_cast; exact h
   omega
 
-theorem bits_nat_le_Bp' {v E : ℕ} (hE : 1 ≤ E) (h : v < 2 ^ BE E) : Sized.bits v ≤ Bp E := by
+theorem bits_nat_le_Bp_of_lt {v E : ℕ} (hE : 1 ≤ E) (h : v < 2 ^ BE E) : Sized.bits v ≤ Bp E := by
   have h1 : v.size ≤ BE E := Nat.size_le.2 h
   have h3 : 1 ≤ E ^ 3 := Nat.one_le_pow _ _ hE
   show v.size + 1 ≤ Bp E
@@ -1204,7 +1204,7 @@ theorem pb_paramMcfC {N E : ℕ} (h : BOK N E) :
   have hvw : v = (Params.ofN N).Mcf :=
     Option.some.inj ((hchain.out fun _ => false).symm.trans (prim.out_paramMcfC h.hN _))
   subst hvw
-  exact ⟨hchain, bits_nat_le_Bp' hE1 hvb⟩
+  exact ⟨hchain, bits_nat_le_Bp_of_lt hE1 hvb⟩
 
 theorem pb_paramWC {a b E : ℕ} (hE : 1 ≤ E) (ha : a < 2 ^ EX E) (hb : b < 2 ^ EX E) :
     prim.PB E (prim.paramWC (a : ℤ) (b : ℤ)) ((3 * a) / (6 * b)) ∧
@@ -1254,7 +1254,7 @@ theorem pb_paramWC {a b E : ℕ} (hE : 1 ≤ E) (ha : a < 2 ^ EX E) (hb : b < 2 
   refine ⟨?_, hWlt⟩
   have hv0 : 3 * a / (6 * b) < 2 ^ BE E :=
     lt_of_lt_of_le hWlt (Nat.pow_le_pow_right (by norm_num) hEXB)
-  have hbitsW := bits_nat_le_Bp' hE hv0
+  have hbitsW := bits_nat_le_Bp_of_lt hE hv0
   by_cases hb0 : b = 0
   · subst hb0
     have hden : (6 : ℤ) * ((0 : ℕ) : ℤ) = 0 := by simp
@@ -1328,7 +1328,7 @@ theorem pb_paramWcutC {N E : ℕ} (h : BOK N E) (hW : (Params.ofN N).W < 2 ^ EX 
   have hvw : v = (Params.ofN N).Wcut :=
     Option.some.inj ((hchain.out fun _ => false).symm.trans (prim.out_paramWcutC h.hN _))
   subst hvw
-  exact ⟨hchain, bits_nat_le_Bp' hE1 hvb⟩
+  exact ⟨hchain, bits_nat_le_Bp_of_lt hE1 hvb⟩
 
 /-! ### The prefix and the base pieces within budget -/
 
@@ -1532,7 +1532,7 @@ theorem pb_paramPlogC {N E : ℕ} (h : BOK N E) :
     unfold BE
     nlinarith [Nat.le_self_pow (by norm_num : (2 : ℕ) ≠ 0) E,
       Nat.pow_le_pow_right (show 0 < E by omega) (show 2 ≤ 3 by norm_num)]
-  refine ⟨?_, bits_nat_le_Bp' hE (nat_lt_two_pow_BE hPl)⟩
+  refine ⟨?_, bits_nat_le_Bp_of_lt hE (nat_lt_two_pow_BE hPl)⟩
   have hch : DetB (prim.paramPlogC (L2num N))
       (-((-(60 * (L2num N * L2num N) + 40 * (2 : ℤ) ^ 60)) / 2 ^ 60)).toNat
       (prim.Tp E) (prim.Sp E) := by
@@ -1811,17 +1811,11 @@ theorem pb_halfLn2DyC {N E : ℕ} (h : BOK N E) :
   have hs := prim.unitS (a := 23) (X := BE E) hE le_rfl (by norm_num)
   exact ⟨hd.mono hu hs, bits_le_Bp hE hnum⟩
 
-/-- A step of the telescope: the piece, then the rest, within the summed budgets. -/
-theorem pbStep {α β : Type} [Sized α] {E : ℕ} {c : Comp α} {f : α → Comp β} {v : α} {w : β}
-    {T S : ℕ} (hc : prim.PB E c v) (hf : DetB (f v) w T S) :
-    DetB (c >>=ᶜ f) w (prim.Tp E + T) (max (prim.Sp E) (Bp E + S)) :=
-  PB.bind prim hc hf
-
 /-- The telescope step with the summed budgets: `k` pieces left, then one more. -/
-theorem pbStep' {α β : Type} [Sized α] {E : ℕ} {c : Comp α} {f : α → Comp β} {v : α} {w : β}
+theorem pbStepSum {α β : Type} [Sized α] {E : ℕ} {c : Comp α} {f : α → Comp β} {v : α} {w : β}
     {k : ℕ} (hc : prim.PB E c v) (hf : DetB (f v) w (k * prim.Tp E) (prim.Sp E + k * Bp E)) :
     DetB (c >>=ᶜ f) w ((k + 1) * prim.Tp E) (prim.Sp E + (k + 1) * Bp E) :=
-  (prim.pbStep hc hf).mono (by rw [Nat.succ_mul]; omega) (by rw [Nat.succ_mul]; omega)
+  (PB.bind prim hc hf).mono (by rw [Nat.succ_mul]; omega) (by rw [Nat.succ_mul]; omega)
 
 open Classical in
 /-- **The tail within budget**: the 23 pieces after `R₁`, `R₂`, each within `Tp`/`Sp`, hold at
@@ -1836,29 +1830,29 @@ theorem detB_paramsTailC {N E : ℕ} (h : BOK N E) :
       (Params.ofN N).W := hW.1
   have hWcut := prim.pb_paramWcutC h (by exact hW.2)
   unfold paramsTailC
-  refine prim.pbStep' (k := 22) (prim.pb_paramL2hC h) ?_
-  refine prim.pbStep' (k := 21) (prim.pb_paramPlogC h) ?_
-  refine prim.pbStep' (k := 20) (prim.pb_paramL1hC h) ?_
-  refine prim.pbStep' (k := 19) (prim.pb_paramLam13C h) ?_
-  refine prim.pbStep' (k := 18) (prim.pb_paramLam23C h) ?_
-  refine prim.pbStep' (k := 17) (prim.pb_paramUpsC h) ?_
-  refine prim.pbStep' (k := 16) (prim.pb_paramL1qhC h) ?_
-  refine prim.pbStep' (k := 15) (prim.pb_halfLn2DyC h) ?_
-  refine prim.pbStep' (k := 14) (prim.pb_paramBC h).1 ?_
-  refine prim.pbStep' (k := 13) (prim.pb_paramGC h).1 ?_
-  refine prim.pbStep' (k := 12) hMpre.1 ?_
-  refine prim.pbStep' (k := 11) hKxi.1 ?_
-  refine prim.pbStep' (k := 10) (prim.pb_paramSskewC h).1 ?_
-  refine prim.pbStep' (k := 9) (prim.pb_paramMbinsC h).1 ?_
-  refine prim.pbStep' (k := 8) (prim.pb_paramMwedC h).1 ?_
-  refine prim.pbStep' (k := 7) (prim.pb_paramH0C h).1 ?_
-  refine prim.pbStep' (k := 6) (prim.pb_paramK0C h).1 ?_
-  refine prim.pbStep' (k := 5) (prim.pb_paramEgcdC h).1 ?_
-  refine prim.pbStep' (k := 4) (prim.pb_paramKchC h).1 ?_
-  refine prim.pbStep' (k := 3) (prim.pb_paramToutC h).1 ?_
-  refine prim.pbStep' (k := 2) (prim.pb_paramMcfC h) ?_
-  refine prim.pbStep' (k := 1) hW' ?_
-  refine prim.pbStep' (k := 0) hWcut ?_
+  refine prim.pbStepSum (k := 22) (prim.pb_paramL2hC h) ?_
+  refine prim.pbStepSum (k := 21) (prim.pb_paramPlogC h) ?_
+  refine prim.pbStepSum (k := 20) (prim.pb_paramL1hC h) ?_
+  refine prim.pbStepSum (k := 19) (prim.pb_paramLam13C h) ?_
+  refine prim.pbStepSum (k := 18) (prim.pb_paramLam23C h) ?_
+  refine prim.pbStepSum (k := 17) (prim.pb_paramUpsC h) ?_
+  refine prim.pbStepSum (k := 16) (prim.pb_paramL1qhC h) ?_
+  refine prim.pbStepSum (k := 15) (prim.pb_halfLn2DyC h) ?_
+  refine prim.pbStepSum (k := 14) (prim.pb_paramBC h).1 ?_
+  refine prim.pbStepSum (k := 13) (prim.pb_paramGC h).1 ?_
+  refine prim.pbStepSum (k := 12) hMpre.1 ?_
+  refine prim.pbStepSum (k := 11) hKxi.1 ?_
+  refine prim.pbStepSum (k := 10) (prim.pb_paramSskewC h).1 ?_
+  refine prim.pbStepSum (k := 9) (prim.pb_paramMbinsC h).1 ?_
+  refine prim.pbStepSum (k := 8) (prim.pb_paramMwedC h).1 ?_
+  refine prim.pbStepSum (k := 7) (prim.pb_paramH0C h).1 ?_
+  refine prim.pbStepSum (k := 6) (prim.pb_paramK0C h).1 ?_
+  refine prim.pbStepSum (k := 5) (prim.pb_paramEgcdC h).1 ?_
+  refine prim.pbStepSum (k := 4) (prim.pb_paramKchC h).1 ?_
+  refine prim.pbStepSum (k := 3) (prim.pb_paramToutC h).1 ?_
+  refine prim.pbStepSum (k := 2) (prim.pb_paramMcfC h) ?_
+  refine prim.pbStepSum (k := 1) hW' ?_
+  refine prim.pbStepSum (k := 0) hWcut ?_
   rw [assemble_ofN h.hN]
   exact DetB.pure_le _ _ _
 
@@ -1871,8 +1865,8 @@ theorem detB_paramsCoreC_exact {N E : ℕ} (h : BOK N E) :
     DetB (prim.paramsCoreC N) (Params.ofN N, decide (Params.ofN N).Valid)
       (25 * prim.Tp E) (prim.Sp E + 25 * Bp E) := by
   unfold paramsCoreC
-  refine prim.pbStep' (k := 24) (prim.pb_paramR1C h) ?_
-  refine prim.pbStep' (k := 23) (prim.pb_paramR2C h) ?_
+  refine prim.pbStepSum (k := 24) (prim.pb_paramR1C h) ?_
+  refine prim.pbStepSum (k := 23) (prim.pb_paramR2C h) ?_
   exact prim.detB_paramsTailC h
 
 open Classical in

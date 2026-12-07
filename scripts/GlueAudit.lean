@@ -3,8 +3,8 @@ import IntegerFactorization
 /-!
 Glue audit: the work `Factor` does outside its charges.
 
-A cost is charged only where the code says so: a `Comp.charge` (a `StatedCost` or a
-named `(ln N)^{O(1)}` charge), a `DetCost.run` of a §2.1 primitive, a coin, a sampler. Anything a
+A cost is charged only where the code says so: a `Comp.charge`, a `DetCost.run` of a §2.1
+primitive, a coin, a sampler. Anything a
 Lean term computes elsewhere (the value of a `Comp.pure`, the test of an `if`, an argument passed
 to the next call) is free. This audit walks every definition the code of `Factor` reaches and
 fails on any computation outside a charge that no allowlist entry covers, where each entry
@@ -29,7 +29,7 @@ prose from being stretched to an operation it does not describe while its text g
 Walk. From the roots (`Factor`, and `prim.sqrtC`, which `Factor` runs in the normal form
 `Phase.sqrtChargeC`), each project definition reached in a data position is walked: its body
 (the right side of `f.eq_def` for a recursive definition), with `let`s inlined. Proofs, types,
-prices (terms of type `ℕ∞`, `ℝ≥0∞` or `StatedCost _ _`), implicit arguments and instance
+prices (terms of type `ℕ∞` or `ℝ≥0∞`), implicit arguments and instance
 arguments are skipped, except instances of `Decidable _`, which are the free test of an `if` and
 are walked. An argument at a *ghost parameter* of a callee (one with no data occurrence: unused,
 or only setting a price, a type or a proof) is not walked: the algorithm never computes it.
@@ -172,7 +172,7 @@ def kernelNames : List Name :=
 
 open IntegerFactorization in
 /-- Constructors that build a cost by hand: a K-finding wherever a site builds one. -/
-def costCtors : List Name := [``DetCost.mk, ``DetPrim.mk, ``Cost.mk, ``StatedCost.mk]
+def costCtors : List Name := [``DetCost.mk, ``DetPrim.mk, ``Cost.mk]
 
 open IntegerFactorization in
 /-- The steps that read coins: the coin and the §2.1 samplers. -/
@@ -239,12 +239,11 @@ def bodyOf (c : Name) : MetaM (Option Expr) := do
     | some v => return some (← zetaReduce v)
     | none => return none
 
-/-- Whether a type is a price (`ℕ∞`, `ℝ≥0∞`, a `StatedCost`), possibly under binders. -/
+/-- Whether a type is a price (`ℕ∞`, `ℝ≥0∞`), possibly under binders. -/
 def isPriceTy (t : Expr) : MetaM Bool :=
   forallTelescope t fun _ r => do
     let r ← instantiateMVars r
-    return r.isConstOf ``ENat || r.isConstOf ``ENNReal ||
-      r.getAppFn.isConstOf ``IntegerFactorization.StatedCost
+    return r.isConstOf ``ENat || r.isConstOf ``ENNReal
 
 /-- Whether a type is a cost (`Cost`), possibly under binders: a cost rule. -/
 def isCostTy (t : Expr) : MetaM Bool :=
@@ -842,13 +841,19 @@ def rIndex : String := "index advance i + 1 (costs.md §A, index advance)"
 def rPrec : String :=
   "a working precision, scale, pass count or series length of the fixed-point chain of \
   Lemma 2.8, computed from the bit length of the input: P₀ = 2⌈log₂ lg N₂⌉ + 80 \
-  (ParamsVal.P0), the working precision 2P + ⌊log₂(u/v)⌋ + 10 of lnDyC, the rounding shifts \
-  W − P and W − P − 1 of roundDyC, the grid exponent s − 30k of rootDyC, the pass counts \
+  (ParamsVal.P0), the working precision 2P + ⌊log₂(u/v)⌋ + 10 of lnDyC and halfLn2DyC, the \
+  rounding shifts W − P and W − P − 1 of roundDyC, the grid exponent s − 30k of \
+  rootDyC, the pass counts \
   lg N₂, P₀ + lg N₂ + 3 and P₀ + 2 lg N₂ + 37 and the scale 3P₀ of the searches, and the \
   series length 2P_log + m + 8, the pow2C exponents P_log and P_log − 1 (the scale 2^{P_log} \
   and the half-scale 2^{P_log−1} of the tuned pair), and the series length m + w + 2 of the \
   grid exponential y_{k,ℓ}. Each is a pass count of pow2C or of an overwrite loop, or an \
   exponent, never an operand of a charged step (costs.md §A, precisions of the Lemma 2.8 chain)"
+def rAssemble : String :=
+  "the record of Definition 2.7 formed from the computed numerators: each dyadic field is the \
+  pair (numerator, scale 2^30 or 2^{P_log}) that the record stores (Params.storedBits counts the \
+  numerator), so the cast and the division by the power of two denote the dyadic and no \
+  arithmetic is performed on it (costs.md §A, stored parameters; costs.md §B, parameters row)"
 def rFuel : String :=
   "termination fuel of a loop that stops by its own test (costs.md §A, termination fuel)"
 def rHalve : String :=
@@ -926,7 +931,7 @@ def reasonKeys : List (Name × String) :=
     (`rSort, rSort), (`rQuot, rQuot), (`rBbit, rBbit), (`rFinal, rFinal), (`rK, rK),
     (`rRelShape, rRelShape), (`rFlist, rFlist), (`rExpArg, rExpArg),
     (`rLitMul, rLitMul), (`rParamRead, rParamRead), (`rTunedArg, rTunedArg),
-    (`rGuard, rGuard), (`rYgArg, rYgArg)]
+    (`rGuard, rGuard), (`rYgArg, rYgArg), (`rAssemble, rAssemble)]
 
 open IntegerFactorization in
 /-- The ops each reason's text names, by reason key: a `@[glue_allow op key]` whose `op` is not
@@ -988,6 +993,7 @@ def reasonScope : List (Name × List String) :=
     (`rTunedArg, [opAt ``HDiv.hDiv ``Rat, opAt ``HMul.hMul ``Nat, opAt ``Int.cast ``Rat, op ``lg,
       opAt ``Nat.cast ``Rat]),
     (`rGuard, [op ``Rat.instDecidableLe, opAt ``Max.max ``Nat]),
+    (`rAssemble, [op ``Params.assemble]),
     (`rYgArg, [op ``Tuned.ygT, opAt ``Neg.neg ``Rat])]
 
 open IntegerFactorization.AuditAttr in
@@ -1074,6 +1080,12 @@ def allowlist : List Entry := [
   .stored ``PolyCtx.d rStored,
   .stored ``Primitives.Tcz rStored,
   -- classical decisions, each with the theorem that settles it
+  .oracle ``Primitives.paramsTailC (op ``Classical.propDecidable) ``Primitives.out_paramsTailC
+    "the verdict `ParamsValid(N)` returned with the record is the classical decision of `Valid` \
+    on the computed record; its value is that of `Params.ofN N` (out_paramsTailC). No charged \
+    step computes it: the paper's test of ParamsValid is part of Lemma 2.8's (ln N)^{O(1)} \
+    computation (PDF p. 12), while here only the parameters are charged (paramsCoreC, costs.md \
+    §B, parameters row)",
   .oracle ``Primitives.lllC (op ``Classical.propDecidable) ``LatDraw.lllOk_entV
     "the test LLLOk of the basis entries holds for every 2 ≤ N, m < N (lllOk_entV), so lllC's \
     else branch is never taken in latSetup (PDF p. 30)",

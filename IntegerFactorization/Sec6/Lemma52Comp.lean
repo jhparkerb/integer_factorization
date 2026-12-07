@@ -3,7 +3,6 @@ module
 public import IntegerFactorization.Sec6.ZPolyInt
 public import IntegerFactorization.Sec6.GammaComp
 public import IntegerFactorization.Sec5.Lemma52Bounds
-public import IntegerFactorization.StatedCost
 import IntegerFactorization.AuditAttr
 
 @[expose] public section

@@ -15,11 +15,13 @@ tape `ω ∈ {0,1}^ℕ`. Because every split replaces `N₂` by proper divisors 
 `C₁ N (log₂ N)³` transitions for every `N ≥ 2`."
 
 All bounds hold on every coin sequence. Operands are below `2^E`, `E = lg N + 1`.
-* `time_singleSplitC_le`: `SingleSplit(N₂)` takes `≤ C E^C + 2 N₂ C E²`: the parameters
-  (`polyLogC`), then the fallback (`≤ N₂` §2.1 `divmod`s) or the race, whose time is
+* `time_singleSplitC_le`: `SingleSplit(N₂)` takes `≤ 2^69 C E^8 + 2 N₂ C E²`: the parameters
+  (`paramsCoreC`, `detB_paramsCoreC`), then the fallback (`≤ N₂` §2.1
+  `divmod`s) or the race, whose time is
   `2 · min(…) ≤ 2 ×` the background trial division (`RaceAdmissible`, PDF pp. 45, 49);
 * `time_findDivC_le`: the search for `d*` of an item `N₂` takes
-  `≤ 2^64 C E^8 + C E^C + 3 N₂ C E²` (the first term `B(N₂)`'s own computation, `detB_paramBCore`);
+  `≤ 2^64 C E^8 + 2^69 C E^8 + 3 N₂ C E²` (the first term `B(N₂)`'s own computation,
+  `detB_paramBCore`);
 * `procC_time_le`: the worklist on `N₁` takes `≤ (2Ω(N₁) − 1)(ownT E + K)`, `K` a bound on the
   search for `d*` (the count of popped items of `procC_expTime_le`, Step 4, PDF p. 48);
 * `factorC_time_le`: `T(Factor(N); ω) ≤ fQ E + 6 N C E³`, `fQ` a polynomial in `E`;

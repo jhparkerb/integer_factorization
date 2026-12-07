@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.TunedComp
+public import IntegerFactorization.Sec6.EqTtryComp
 import IntegerFactorization.AuditAttr
 
 @[expose] public section
@@ -10,7 +11,8 @@ import IntegerFactorization.AuditAttr
 
 `Sec6/ParamBComp.lean` computes `B(N₂)` and, on the way, `R₁ = ln̂ N₂`, `R₂ = ln̂ ln̂ N₂`,
 `L̂₂` and `Λ̂_{1/3}`. This file computes the other base quantities of the Definition 2.7 record
-that `StatedStepCosts.params` used to assert (`L̂₁`, `Λ̂_{2/3}`, `Υ̂`, `L̂₁^{1/4}`, `κ̂₀`), each
+that the stated-cost field `params` of v1 used to assert (`L̂₁`, `Λ̂_{2/3}`, `Υ̂`, `L̂₁^{1/4}`,
+`κ̂₀`), each
 as a `Comp` that takes `R₁` and `R₂` as arguments (so a caller shares the one evaluation of
 each), and proves that the integer it returns is the numerator of the field of `Params.ofN N₂`
 on the grid `2^{-30}ℤ` (`2^{-P_log}ℤ` for `κ̂₀`).
@@ -314,6 +316,7 @@ open ParamB
 
 /-- `L̂₁ = round_{2^{-30}}(ln̂ N₂)` from `R₁ = ln̂ N₂`'s numerator: the rounding `roundDyC 30 P₀`
 (the same step `paramBCore` applies to `R₂` for `L̂₂`). -/
+@[glue_allow ParamsVal.P0 rPrec]
 noncomputable def paramL1hC (N : ℕ) (R1 : ℤ) : Comp ℤ := prim.roundDyC 30 (P0 N) R1
 
 /-- The rounding returns `⌊(R + 2^{W−P−1})/2^{W−P}⌋` on every coin sequence. -/
@@ -536,37 +539,13 @@ variable (prim : Primitives)
 
 open FixedPoint ParamB
 
-/-- The pass of `expSumC` returns `expStep` on every coin sequence. -/
-theorem out_expPass (c d : ℤ) (u : Unit) (st : ℤ × ℤ × ℤ × ℤ) (ω : ℕ → Bool) :
-    (prim.expPass c d u st).out ω = some (expStep c d st) := by
-  unfold expPass expStep
-  by_cases h : st.2.1 = 0
-  · rw [dif_pos h, if_pos h]; rfl
-  · rw [dif_neg h, if_neg h, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
-      DetCost.out_run, Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some,
-      Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind, DetCost.out_run,
-      Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some]
-    rfl
-
-/-- `expSumC` returns `expSum W c d n` on every coin sequence (`1 ≤ d`). -/
-theorem out_expSumC (W c d n : ℕ) (hd : 1 ≤ d) (ω : ℕ → Bool) :
-    (prim.expSumC W (c : ℤ) (d : ℤ) n).out ω = some ((expSum W c d n : ℕ) : ℤ) := by
-  have h0 : ((2 : ℤ) ^ W, (1 : ℤ), (0 : ℤ), (0 : ℤ)) = expState W c d 0 := by
-    simp [expState, expSum]
-  unfold expSumC
-  rw [Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
-    Comp.out_iterate_foldl (step := prim.expPass (c : ℤ) (d : ℤ))
-      (fun _ st => expStep (c : ℤ) (d : ℤ) st) (fun x st ω => prim.out_expPass _ _ x st ω),
-    Option.bind_some, h0, foldl_expPass_state hd n]
-  rfl
-
 /-- `expCeilC` returns `⌈expSum W c d n/2^W⌉` on every coin sequence (`1 ≤ d`). -/
 theorem out_expCeilC (W c d n : ℕ) (hd : 1 ≤ d) (ω : ℕ → Bool) :
     (prim.expCeilC W (c : ℤ) (d : ℤ) n).out ω =
       some (-((-((expSum W c d n : ℕ) : ℤ)) / 2 ^ W)) := by
   have hD : ((2 : ℤ) ^ W) ≠ 0 := by positivity
   unfold expCeilC
-  rw [Comp.out_bind, prim.out_expSumC W c d n hd, Option.bind_some, Comp.out_bind,
+  rw [Comp.out_bind, EqTtry.FixedPoint.out_expSumC prim W c d n hd, Option.bind_some, Comp.out_bind,
     Primitives.out_pow2C prim, Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run,
     Option.bind_some]
   rfl
@@ -717,7 +696,7 @@ variable (prim : Primitives)
 
 open FixedPoint ParamB
 
-/-- `G` as `⌈exp t⌉` from the numerator `x` of its base (`MulC`). -/
+/-- `G` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpMulC`). -/
 noncomputable def paramGC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (3 : ℤ) 30 x
 
 theorem ok_paramGC (Pl : ℕ) (x : ℤ) : (prim.paramGC Pl x).Ok :=
@@ -737,7 +716,7 @@ theorem out_paramGC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramGC (Plog N) (((rt23 N : ℕ) : ℤ))).out ω = some (Params.ofN N).G := by
   rw [paramGC_eq hN, paramGC, prim.out_paramExpMulC _ _ _ _ (by norm_num) (by positivity)]
 
-/-- `Mpre` as `⌈exp t⌉` from the numerator `x` of its base (`MulC`). -/
+/-- `Mpre` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpMulC`). -/
 noncomputable def paramMpreC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (8 : ℤ) 30 x
 
 theorem ok_paramMpreC (Pl : ℕ) (x : ℤ) : (prim.paramMpreC Pl x).Ok :=
@@ -757,7 +736,7 @@ theorem out_paramMpreC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramMpreC (Plog N) (((rt23 N : ℕ) : ℤ))).out ω = some (Params.ofN N).Mpre := by
   rw [paramMpreC_eq hN, paramMpreC, prim.out_paramExpMulC _ _ _ _ (by norm_num) (by positivity)]
 
-/-- `Kξ` as `⌈exp t⌉` from the numerator `x` of its base (`SqC`). -/
+/-- `Kξ` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpSqC`). -/
 noncomputable def paramKxiC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpSqC Pl (30 : ℤ) x
 
 theorem ok_paramKxiC (Pl : ℕ) (x : ℤ) : (prim.paramKxiC Pl x).Ok :=
@@ -777,7 +756,7 @@ theorem out_paramKxiC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramKxiC (Plog N) (L2num N)).out ω = some (Params.ofN N).Kξ := by
   rw [paramKxiC_eq hN, paramKxiC, prim.out_paramExpSqC _ _ _ (by norm_num)]
 
-/-- `Sskew` as `⌈exp t⌉` from the numerator `x` of its base (`OverPowC`). -/
+/-- `Sskew` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpOverPowC`). -/
 noncomputable def paramSskewC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpOverPowC Pl x 31
 
 theorem ok_paramSskewC (Pl : ℕ) (x : ℤ) : (prim.paramSskewC Pl x).Ok :=
@@ -797,7 +776,7 @@ theorem out_paramSskewC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramSskewC (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).Sskew := by
   rw [paramSskewC_eq hN, paramSskewC, prim.out_paramExpOverPowC _ _ _ (by positivity)]
 
-/-- `Mbins` as `⌈exp t⌉` from the numerator `x` of its base (`FracC`). -/
+/-- `Mbins` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpFracC`). -/
 noncomputable def paramMbinsC (Pl : ℕ) (x : ℤ) : Comp ℕ :=
   prim.paramExpFracC Pl (19 : ℤ) (100 : ℤ) x
 
@@ -819,7 +798,7 @@ theorem out_paramMbinsC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
   rw [paramMbinsC_eq hN, paramMbinsC,
     prim.out_paramExpFracC _ _ _ _ (by norm_num) (by norm_num) (by positivity)]
 
-/-- `Mwed` as `⌈exp t⌉` from the numerator `x` of its base (`SqC`). -/
+/-- `Mwed` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpSqC`). -/
 noncomputable def paramMwedC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpSqC Pl (45 : ℤ) x
 
 theorem ok_paramMwedC (Pl : ℕ) (x : ℤ) : (prim.paramMwedC Pl x).Ok :=
@@ -839,7 +818,7 @@ theorem out_paramMwedC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramMwedC (Plog N) (L2num N)).out ω = some (Params.ofN N).Mwed := by
   rw [paramMwedC_eq hN, paramMwedC, prim.out_paramExpSqC _ _ _ (by norm_num)]
 
-/-- `H0` as `⌈exp t⌉` from the numerator `x` of its base (`FracC`). -/
+/-- `H0` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpFracC`). -/
 noncomputable def paramH0C (Pl : ℕ) (x : ℤ) : Comp ℕ :=
   prim.paramExpFracC Pl (21 : ℤ) (5 : ℤ) x
 
@@ -861,7 +840,7 @@ theorem out_paramH0C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
   rw [paramH0C_eq hN, paramH0C,
     prim.out_paramExpFracC _ _ _ _ (by norm_num) (by norm_num) (by positivity)]
 
-/-- `K0` as `⌈exp t⌉` from the numerator `x` of its base (`SqC`). -/
+/-- `K0` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpSqC`). -/
 noncomputable def paramK0C (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpSqC Pl (160 : ℤ) x
 
 theorem ok_paramK0C (Pl : ℕ) (x : ℤ) : (prim.paramK0C Pl x).Ok :=
@@ -881,7 +860,7 @@ theorem out_paramK0C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramK0C (Plog N) (L2num N)).out ω = some (Params.ofN N).K0 := by
   rw [paramK0C_eq hN, paramK0C, prim.out_paramExpSqC _ _ _ (by norm_num)]
 
-/-- `Egcd` as `⌈exp t⌉` from the numerator `x` of its base (`OverPowC`). -/
+/-- `Egcd` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpOverPowC`). -/
 noncomputable def paramEgcdC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpOverPowC Pl x 30
 
 theorem ok_paramEgcdC (Pl : ℕ) (x : ℤ) : (prim.paramEgcdC Pl x).Ok :=
@@ -899,7 +878,7 @@ theorem out_paramEgcdC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (prim.paramEgcdC (Plog N) (((rtL1q N : ℕ) : ℤ))).out ω = some (Params.ofN N).Egcd := by
   rw [paramEgcdC_eq hN, paramEgcdC, prim.out_paramExpOverPowC _ _ _ (by positivity)]
 
-/-- `Kch` as `⌈exp t⌉` from the numerator `x` of its base (`FracC`). -/
+/-- `Kch` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpFracC`). -/
 noncomputable def paramKchC (Pl : ℕ) (x : ℤ) : Comp ℕ :=
   prim.paramExpFracC Pl (8 : ℤ) (15 : ℤ) x
 
@@ -921,7 +900,7 @@ theorem out_paramKchC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
   rw [paramKchC_eq hN, paramKchC,
     prim.out_paramExpFracC _ _ _ _ (by norm_num) (by norm_num) (by positivity)]
 
-/-- `Tout` as `⌈exp t⌉` from the numerator `x` of its base (`MulC`). -/
+/-- `Tout` as `⌈exp t⌉` from the numerator `x` of its base (`paramExpMulC`). -/
 noncomputable def paramToutC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (2 : ℤ) 30 x
 
 theorem ok_paramToutC (Pl : ℕ) (x : ℤ) : (prim.paramToutC Pl x).Ok :=
@@ -1083,7 +1062,8 @@ theorem out_paramExpKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c) (h
   have hq : (((c : ℤ) : ℚ) / ((d : ℤ) : ℚ)) = ((c : ℕ) : ℚ) / ((d : ℕ) : ℚ) := by push_cast; ring
   have hD : ((2 : ℤ) ^ (2 * Pl + (-(-(2 * (c : ℤ)) / (d : ℤ))).toNat + 8)) ≠ 0 := by positivity
   rw [paramExpKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne, Comp.out_bind,
-    DetCost.out_run, Option.bind_some, Comp.out_bind, prim.out_expSumC _ c d _ hd1,
+    DetCost.out_run, Option.bind_some, Comp.out_bind,
+    EqTtry.FixedPoint.out_expSumC prim _ c d _ hd1,
     Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
     DetCost.out_run, Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run,
     Option.bind_some, hq]
@@ -1177,7 +1157,8 @@ theorem out_paramExpNegKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c)
     exact_mod_cast hSpos.ne'
   rw [paramExpNegKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne,
     Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
-    prim.out_expSumC _ c d _ hd1, Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim,
+    EqTtry.FixedPoint.out_expSumC prim _ c d _ hd1, Option.bind_some, Comp.out_bind,
+    Primitives.out_pow2C prim,
     Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some]
   dsimp only
   rw [← expM_ratio c d hd1]
@@ -1430,6 +1411,7 @@ variable (prim : Primitives)
 open FixedPoint ParamB
 
 /-- `L̂₂ = round_{2^{-30}}(R₂)`: the numerator, as for `paramL1hC`. -/
+@[glue_allow ParamsVal.P0 rPrec]
 noncomputable def paramL2hC (N : ℕ) (R2 : ℤ) : Comp ℤ := prim.roundDyC 30 (P0 N) R2
 
 theorem ok_paramL2hC (N : ℕ) (R2 : ℤ) : (prim.paramL2hC N R2).Ok := prim.ok_roundDyC _ _ _
@@ -1442,6 +1424,7 @@ open Classical in
 /-- Everything after `R₁`, `R₂`: the base quantities, the eleven `expCeil` fields, `M_cf`, then
 `W` and `W_cut`, assembled into the record; the second component is the (classical) validity
 verdict, which is not an algorithmic step. -/
+@[glue_allow Params.assemble rAssemble]
 noncomputable def paramsTailC (N : ℕ) (R1 R2 : ℤ) : Comp (Params × Bool) :=
   prim.paramL2hC N R2 >>=ᶜ fun L2 =>
   prim.paramPlogC L2 >>=ᶜ fun Pl =>

@@ -22,8 +22,8 @@ outcome of each branch, (iv) ranges (strict or not, floor or exact, `ℕ` or rea
   - `§A`: the paper charges the step nothing.
   - `§B`: the step is one charge whose value is fixed by definition and whose cost is the paper's
     stated cost: a §2.1 primitive or model rule (`prim.mul`, `capLoop`, `iterate`, …), or one of
-    the two stated-cost fields of `StatedStepCosts` (`params`, `tuned`; `E_q` with its `T_try`
-    window was a third field, now computed from the §2.1 primitives — §C).
+    the stated-cost fields of v1 (`params`, `tuned`, `E_q` with its `T_try` window), all now computed
+    from the §2.1 primitives — §C; v2 has no stated-cost field.
   - `§C`: the step is a composition of §2.1 primitives, charged what they cost, whether or not the
     paper states a cost for it (`docs/costs.md` §C, and the composition rows listed in §B:
     "Stated costs met by compositions of §2.1 primitives", `sqrtChargeC`, `yzComp`, `eH0C`).

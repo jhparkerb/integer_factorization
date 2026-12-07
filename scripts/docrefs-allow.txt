@@ -25,9 +25,9 @@ paper.txt -- a file
 lakefile.toml -- a file
 namingExceptions -- a definition of scripts/Audit.lean, which this check does not import
 hasPaperLabel -- a definition of scripts/Audit.lean, which this check does not import
-polyLogCharges -- a definition of scripts/Audit.lean, which this check does not import
-statedCostSites -- a definition of scripts/Audit.lean, which this check does not import
-auditStatedCosts -- a definition of scripts/Audit.lean, which this check does not import
+auditHypotheses -- a definition of scripts/Audit.lean, which this check does not import
+IntegerFactorization.StatedStepCosts -- the removed v1 hypothesis class, named in scripts/Audit.lean, whose `#audit_hypotheses` checks that it stays absent
+StatedStepCosts -- the removed v1 hypothesis class, named in the header of scripts/Audit.lean
 baseFree -- a definition of scripts/GlueAudit.lean, which this check does not import
 loopIndexFree -- a definition of scripts/GlueAudit.lean, which this check does not import
 opKey -- a definition of scripts/GlueAudit.lean, which this check does not import

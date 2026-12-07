@@ -35,13 +35,12 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
   - one proposal of the box sampler, "taking `O((ln N)²)` time and deterministic `O(ln N)` space
     per proposal" (Lemma 3.6(2), PDF p. 24): the two coordinate draws (the §2.1 capped uniform
     primitive), then `boxPtC` (`Sec3/Lemma362.lean`, `detB_boxPtC`);
-* steps whose cost the paper states without deriving it from primitives are charged a cost
-  within that bound, given by one field each of the hypothesis `StatedStepCosts`:
+* steps whose cost the paper states without deriving it from primitives are computed from the
+  §2.1 primitives:
   - "evaluating `E_q`, `e_{H₀}(p)`, and `(y*(X*, Y_k), u₀(X*, Y_k))` on demand … in
-    `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12): the named
-    charges `eqTtryC` (`E_q`, with `T_try`) and `tunedC`, each `polyLogC` of its own field
-    (`(ln N)^{O(1)}` read as `≤ C (lg N)^C`, with the one constant `C` of `Primitives`, as in
-    `Sec6/RadiusDraw.lean`); `e_{H₀}(p)` is computed by §2.1 multiplications ("Binary search and
+    `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space" (Lemma 2.8, PDF p. 12): `eqTtryC`
+    (`E_q`, with `T_try`) and `tunedC`, by the computations of `Sec6/EqTtryComp.lean` and
+    `Sec6/TunedComp.lean`; `e_{H₀}(p)` is computed by §2.1 multiplications ("Binary search and
     multiplication compute … `e_{H₀}(p)`", proof of Lemma 2.8, PDF p. 13): `eH0C`, at most `lg N`
     `mul` (`cst_eH0C`);
 * `w̃_{y₁,u₀}(n)` from the prime factorization of `n` (Lemma 3.5(1), PDF pp. 18–19) is computed
@@ -49,9 +48,8 @@ Every step is written as in the paper, over the cost-and-coins monad `Comp`:
   `Sec6/WeightComp.lean`);
   - `T_try(q)` (Definition 4.5, PDF p. 38) is the arithmetic expression
     `⌈8(L̂₁+1)³⌈E_q²/(31q)⌉/exp(κ Λ̂_{1/3})⌉` in `E_q` and Definition 2.7 quantities; the paper
-    states no separate cost for it. It is evaluated on demand together with `E_q` and charged
-    like it (`polyLogC`), with the computed value `Params.Ttry` (the window of `Params.Spec`).
-    **This is the one charge not stated by the paper; it is reported.**
+    states no separate cost for it. It is evaluated on demand together with `E_q`, from the
+    same primitives, with the computed value `Params.Ttry` (the window of `Params.Spec`).
 * the draws: `a ∼ Unif(Λ_{q,r_q} ∩ B_q)` by the exact rejection sampler of Lemma 3.6(2) (proof,
   PDF p. 25: "putting `K_i := ⌊2E_q/‖v_i‖₂⌋ ≥ 1` … Drawing `(x₁, x₂) ∼ Unif([−K₁, K₁] × [−K₂, K₂])`
   and accepting iff `x₁v₁ + x₂v₂ ∈ B_q` yields the exact rejection sampler", `(v₁, v₂)` the
@@ -340,23 +338,6 @@ end Comp
 namespace Primitives
 
 variable (prim : Primitives)
-
-/-- The one reading of the paper's "`(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-(Lemma 2.8, PDF p. 12): a step returning its value `v`, charged a cost
-`k` within `C (lg N)^C` time and space. It is used only by the three named charges, each one paper
-quantity from the paper's inputs and each with its own field of `StatedStepCosts` as `k`:
-`tunedC`, `eqTtryC` (this file) and `paramsC` (`Sec6/FactorC.lean`);
-`#audit_polylog` (`scripts/Audit.lean`) fails on any other use. -/
-@[glue_ledger "parameter"
-  "the (ln N)^{O(1)} charge wrapper; the charged values are its callers' ledger lines (costs.md \
-    §B)"]
-noncomputable def polyLogC {α : Type} {N : ℕ}
-    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) : Comp α :=
-  Comp.charge k.time k.space v
-
-theorem ok_polyLogC {α : Type} {N : ℕ}
-    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) :
-    (prim.polyLogC k v).Ok := Comp.ok_charge _ _ _
 
 /-- `p ∣ n`: `n mod p` by `divC`, then the (uncharged) zero test of the remainder. -/
 noncomputable def dvdC (p n : ℤ) : Comp Bool :=

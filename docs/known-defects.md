@@ -134,7 +134,7 @@ arithmetic: `ln` by the `atanh` series with `ln 2`, binary search on cubes and f
 rounding to `2^{−30}ℤ`, exponentials to relative error `2^{−P_log}` followed by an integer ceiling
 or floor. Definition 2.7 only asks for values in rounding windows (`Params.Spec`: `expWin`,
 dyadic errors `2^{−25}`, `2^{−20}`, `2^{−P_log}`). The code charged these quantities as single
-`(ln N)^{O(1)}` steps (`StatedStepCosts` fields `params`, `smoothnessBound`, `eqTtry`, `tuned`)
+`(ln N)^{O(1)}` steps (the v1 stated-cost fields `params`, `smoothnessBound`, `eqTtry`, `tuned`)
 whose values were exact roundings of real numbers: `Params.ofN` (Params/Exists.lean) took
 the floor-roundings `⌊x 2^k⌋/2^k` of `ln N`, `ln ln N`, `Λ_{1/3}`, … and `⌈exp x⌉`, `⌊exp x⌋` of real
 arguments, `Efun` (`E_q`) was `8⌈exp(·)⌉`, and `Tfun` was the exact `TtryLo`. An exact floor or
@@ -195,8 +195,8 @@ routines into the charged value, prove its cost, and remove the field. Per field
   4.5's `T_try`). The operand-size chain is a bit bound `E` for every operand, derived from
   `Params.Spec` via `EqTtry.Coarse`/`EqTtry.coarse_of_spec`; the step is charged `DescCtx.cst_eqTtryC`
   (time, from `EqTtry.detB_eqTtryC`) and `DescCtx.finB_eqTtryC` (space); the five cost and
-  space sites are rewired and the field is removed, so `StatedStepCosts` now has the two fields
-  `params` and `tuned`.
+  space sites are rewired and the field is removed, so the v1 stated-cost hypothesis then had the two fields
+  `params` and `tuned`; both were later computed from the §2.1 primitives (v2).
 - `tuned`. Reads `Params.ygrid`, hence `expDy` at a negative argument (the reciprocal branch of
   `FixedPoint.expDy`), which `Primitives.expScaleFloorC` now covers; `Params.Y k` for `k ≥ 2`
   also needs `Q₀` (a `Nat.findGreatest`, the binary search `rootFloorC` at `k = 2r₀`), `J` (a

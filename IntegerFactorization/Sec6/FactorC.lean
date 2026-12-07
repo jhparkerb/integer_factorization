@@ -1183,11 +1183,6 @@ theorem detFin_dvdC (p n : ℤ) : (prim.dvdC p n).DetFin :=
 theorem detFin_powC (a : ℤ) (k : ℕ) : (prim.powC a k).DetFin :=
   Comp.detFin_iterate (fun _ _ => Comp.DetCost.detFin_run _) _ _
 
-theorem detFin_polyLogC {α : Type} {N : ℕ}
-    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) :
-    (prim.polyLogC k v).DetFin :=
-  Comp.detFin_charge _ _ _
-
 theorem detFin_tdPass (n t : ℕ) (s : Option ℕ) : (prim.tdPass n t s).DetFin := by
   cases s with
   | some d => exact Comp.detFin_pure _

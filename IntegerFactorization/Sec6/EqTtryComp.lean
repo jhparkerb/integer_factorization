@@ -8,8 +8,8 @@ import IntegerFactorization.AuditAttr
 /-!
 # `E_q` and `T_try(q, κ)` from the §2.1 primitives (Lemma 2.8, PDF pp. 12–13)
 
-The step `eqTtryC` of the capped descent tree (`Sec6/DescentTreeComp.lean`) was charged through
-a field of `StatedStepCosts`. This file computes the two quantities from the stored parameter
+The step `eqTtryC` of the capped descent tree (`Sec6/DescentTreeComp.lean`) is computed from
+the §2.1 primitives. This file computes the two quantities from the stored parameter
 record `P` and the §2.1 primitives:
 
 * `E_q = 8⌈√q/8 · exp(2Λ̂_{1/3})⌉` (`P.Efun`): `√q` by the binary search on squares

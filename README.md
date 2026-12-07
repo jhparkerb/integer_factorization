@@ -29,32 +29,26 @@ theorems in the same file: `factor_halts` (`Factor(N)` halts on every coin seque
 `factor_halts_within` (on every coin sequence its time is `≤ C₁ N (log₂ N)³` for one constant
 `C₁`, Step 1 of the proof, PDF pp. 46–47).
 
-The theorem has three hypotheses, all stated plainly in Lean: `ClassicalInputs`
+The theorem has two hypotheses, all stated plainly in Lean: `ClassicalInputs`
 (`IntegerFactorization/ClassicalInputs.lean`, the classical results the paper cites; each field was
 checked against its source, except six taken on faith because no legal copy of the source was
 reached: C4 `landauPage`, C5 `largeSieve`, C7 `chebotarev`, C9 `quadZeta`, C12 `absDiscrPowLe` and C16
-`absDiscrLeOfSq`, marked TAKEN ON FAITH), `Primitives`
+`absDiscrLeOfSq`, marked TAKEN ON FAITH) and `Primitives`
 (`IntegerFactorization/CostModel.lean`, the §2.1 primitives with the costs the paper states for
-them) and `StatedStepCosts` (below). `Primitives` is inhabited: `nonempty_primitives`
+them). `Primitives` is inhabited: `nonempty_primitives`
 (`IntegerFactorization/PrimitivesInhabited.lean`). Its witness `primitivesWitness` takes the eight
 deterministic primitives from `detPrimitives` (`IntegerFactorization/Model/PrimitivesWitness.lean`)
 and the three samplers `uniform`, `bernoulli` and `irredF3` from
 `IntegerFactorization/Model/SamplerWitness.lean` and `IntegerFactorization/Model/IrredF3Witness.lean`,
 built from fair coins with `bitsDraw`, `capLoop`, `bind`, `pure` and one charge for the
-irreducibility test of `irredF3`. The same file applies `Theorem_1_1` to `primitivesWitness` and
-`StatedStepCosts.exact`, so the hypotheses `Primitives` and `StatedStepCosts` are satisfiable and
-`ClassicalInputs` is the one hypothesis left. `StatedStepCosts`
-(`IntegerFactorization/StatedStepCosts.lean`) holds the costs of the steps whose cost the paper
-states without deriving it from primitives: the two quantities of Lemma 2.8 that are left
-(the parameters of Definition 2.7 with `ParamsValid(N)`;
-`(y*(X*, Y_k), u₀(X*, Y_k))`; `docs/costs.md` §B), each a time and a space within the paper's
-stated bound; the theorem holds for every such choice. A step whose cost the paper states but which
-`Factor` performs by §2.1 primitives is charged those primitives, and its stated bound is a theorem:
-`E_q` with its window `T_try` (`DescCtx.cst_eqTtryC`, derived from the §2.1 arithmetic by
-`EqTtry.detB_eqTtryC`, Lemma 2.8), and the enumeration of the primes `p ≤ B` and of the factor
-bases of Step 2 (`PhaseC.enumC`), in time
-`≤ 136 C d B² (lg N)²` and space `≤ 100 (C + 1) d B lg N` (`PhaseC.detB_enumC`). It is inhabited for
-every constant: `StatedStepCosts.exact` charges each step exactly its bound. There is no `sorry` in
+irreducibility test of `irredF3`. The same file applies `Theorem_1_1` to `primitivesWitness`, so
+`ClassicalInputs` is the one hypothesis left. No cost of a step is a hypothesis: a step whose cost
+the paper states but which `Factor` performs by §2.1 primitives is charged those primitives, and
+its stated bound is a theorem. This covers the parameters of Definition 2.7 with `ParamsValid(N)`
+(`paramsCoreC`, `detB_paramsCoreC`: time `2^69 C E^8`, space `2^32 (C+1) E^3`, `E = lg N`),
+`(y*(X*, Y_k), u₀(X*, Y_k))`, `E_q` with its window `T_try` (`EqTtry.detB_eqTtryC`, Lemma 2.8),
+and the enumeration of the primes `p ≤ B` and of the factor bases of Step 2 (`PhaseC.enumC`), in
+time `≤ 136 C d B² (lg N)²` and space `≤ 100 (C + 1) d B lg N` (`PhaseC.detB_enumC`). There is no `sorry` in
 the repository, and `Theorem_1_1` depends only on the axioms `propext`, `Classical.choice` and
 `Quot.sound`.
 
@@ -92,11 +86,8 @@ there is any such declaration, if `Theorem_1_1` is not a `theorem`, if a file un
 proof uses is named by a paper number, is a version (`X'`, `X2`) of another name, or has the `Comp`
 suffix `C` without involving `Comp` (exceptions: `namingExceptions`), or if two theorems the proof
 uses have the same statement, or if one takes a classical input (`ClassicalInputs` or a field
-of it) that its proof does not use, or if a definition other than the four named
-`(ln N)^{O(1)}` charges uses `Primitives.polyLogC` (`#audit_polylog`), or if `Theorem_1_1` does
-not take the hypothesis `StatedStepCosts`, the class has an instance, or a field of it is read by
-anything but its one stated-cost site, the definition that carries `@[stated_cost field]`
-(`#audit_stated_costs`). `scripts/GlueAudit.lean` walks
+of it) that its proof does not use, or if the hypotheses of `Theorem_1_1` are anything but `Primitives` and `ClassicalInputs`
+(`#audit_hypotheses`). `scripts/GlueAudit.lean` walks
 the code of `Factor` and fails on any computation outside a charge that its allowlist does not
 justify by a `docs/costs.md` row, a paper page or a theorem (an entry for one op at one site is an
 attribute `@[glue_allow]` or `@[glue_ledger]` on the site, `IntegerFactorization/AuditAttr.lean`;

@@ -153,13 +153,6 @@ theorem cst_powC (h : prim.UnitOK B V) (a : ℤ) (k : ℕ) (hpow : ∀ j ≤ k, 
     · exact Nat.mul_le_mul_left _ h.time
     · have := h.space; omega
 
-/-- A step charged `(ln N)^{O(1)}` (Lemma 2.8, Lemma 3.5(1); `polyLogC`), at any cost `k` within
-`C (lg N)^C`. -/
-theorem cst_polyLogC {α : Type} (N : ℕ)
-    {k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)} (v : α)
-    (h : prim.C * lg N ^ prim.C ≤ V) : (prim.polyLogC k v).Cst V S₂ T 1 0 1 (· = v) :=
-  cst_charge _ _ _ (by have := k.time_le; omega) (by have := k.space_le; omega)
-
 /-- The capped Bernoulli coin (§2.1, PDF p. 8: expected time and deterministic space
 `O(log₂(Q+1))`). -/
 theorem cst_drawB (P Q T' : ℕ) (h : prim.C * lg Q ≤ V) :

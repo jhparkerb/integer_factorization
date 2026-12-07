@@ -1045,6 +1045,7 @@ theorem detB_lnDyC {P U V : ℕ} (hV : ((V : ℕ) : ℤ) ≠ 0) {L E : ℕ} (hv1
   exact hrnd.mono le_rfl (by omega)
 
 /-- **`κ̂₀ = ½ ln 2` at precision `P`** (Definition 2.7(1)), the same routine at `u/v = 2`. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec]
 noncomputable def halfLn2DyC (P : ℕ) : Comp ℤ :=
   prim.log2FloorC 2 1 one_ne_zero 2 >>=ᶜ fun mp =>
   prim.lnFixC (2 * P + mp.1.toNat + 10) 2 1 mp.1 mp.2 >>=ᶜ fun R =>

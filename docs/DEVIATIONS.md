@@ -149,7 +149,7 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   (evaluated to error `2^{−5P}`) to the nearest multiple of `2^{−4P}`" and states the cost of the
   binary search: "time `(ln N)^{O(1)}`, space `O(P)`". Through v1 the code defined `sTil` by
   rounding the exact rational `Ŝ(a)/Ẑ₁`, a value no step computed, and charged the search its
-  stated cost (through a field of `StatedStepCosts`). Now `sTil` is the value the
+  stated cost (through a stated-cost field of the v1 hypothesis). Now `sTil` is the value the
   algorithm computes (`radiusSearchC`, `sTilC`): `Ŝ(a)/Ẑ₁` as `A/B` at the scale `t = 2^{6P}`,
   from the paper's closed form for `Ŝ(a)` with the common factor `1 − ζ̂` cleared
   (`one_sub_mul_Shat`) and the powers `t ζ̂ᵐ` by square-and-multiply truncated at each step
@@ -159,7 +159,7 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   and the paper's `q̃ = (1 + O(W^{−2})) q̂` (`RadiusParams.qTil_near`) and `RadiusGood`
   (`S̃` strictly decreasing, from `qTil_near` by `RadiusParams.radiusGood`) hold as before. The
   search costs time `≤ 8 C (12P+8)² (P+4)²` and space `≤ 28(12P+9) + C(12P+8)`
-  (`Params.detB_radiusSearchC`), and `StatedStepCosts` no longer has a field for it. The paper does not say how
+  (`Params.detB_radiusSearchC`), and the v1 stated-cost hypothesis no longer has a field for it. The paper does not say how
   `Ŝ(a)/Ẑ₁` is evaluated; the fixed-point method is the code's choice.
 - **(r) `e_{H₀}(p)` by repeated multiplication (no deviation).** The proof of Lemma 2.8 (PDF
   p. 13) says "Binary search and multiplication compute `Q₀` and `e_{H₀}(p)` in `(ln N)^{O(1)}`
@@ -243,7 +243,7 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   each update the product `c_d a_ν`, `O(d)` unbalanced products and `O(d)` linear additions — and
   `Primitives.detB_gamListC` (Sec6/Lemma52Newton.lean) prices it from the §2.1 charges alone:
   time `≤ 100 C d³ B²_bit`, space `≤ (8d+3)(5B_bit+3) + 7 + C(5B_bit+2)`. The step is therefore no
-  longer a field of `StatedStepCosts` (the four that remain are all Lemma 2.8's), and
+  longer a stated-cost field of v1 (the four that remained were all Lemma 2.8's), and
   `docs/costs.md` moves its row from §B to §C.
 
   The time is of the stated shape; the space is not. The schedule holds `Θ(d)` coefficients of
@@ -300,7 +300,7 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   prices it from the §2.1 charges alone: value `(Params.ofN N₂).B` (`ParamB.BVal_eq`), time
   `≤ 2^64 (C E⁸)`, space `≤ 2^32 ((C+1) E³)`, the honest count being at most `206585 E²`
   primitive steps on operands below `2^{BE E}`, `BE E = 2^22 E³`. The step is therefore no longer
-  a field of `StatedStepCosts` (the three that remain are all Lemma 2.8's), and `docs/costs.md`
+  a stated-cost field of v1 (the three that remained were all Lemma 2.8's), and `docs/costs.md`
   moves its row from §B to §C.
 
   The bound is polylogarithmic in `N₂`, which is what `(ln N₂)^{O(1)}` asks. What fails is only

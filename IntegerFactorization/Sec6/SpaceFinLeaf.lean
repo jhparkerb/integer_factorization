@@ -61,15 +61,9 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.
 theorem finB_dvdC (p n : ℤ) : (prim.dvdC p n).FinB := by unfold dvdC; finB_tac
 theorem finB_gcdC (a b : ℤ) : (prim.gcdC a b).FinB := by unfold gcdC; finB_tac
 theorem finB_resC (a b : ℤ) (p : ℕ) : (prim.resC a b p).FinB := by unfold resC; finB_tac
-theorem finB_polyLogC {α : Type} {N : ℕ}
-    (k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)) (v : α) :
-    (prim.polyLogC k v).FinB :=
-  Comp.finB_charge _ _ _
-
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_dvdC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_gcdC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_resC _ _ _ _)
-macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_polyLogC _ _ _)
 
 theorem finB_prodC {γ : Type} {term : γ → Comp ℤ} (h : ∀ x, (term x).FinB) (l : List γ)
     (acc : ℤ) : (prim.prodC term l acc).FinB := by

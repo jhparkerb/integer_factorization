@@ -9,8 +9,8 @@ import IntegerFactorization.AuditAttr
 /-!
 # The tuned pair `(y*, u₀)` from the §2.1 primitives (Lemma 2.8, PDF pp. 11–13)
 
-The step `tunedC` of the capped descent tree (`Sec6/DescentTreeComp.lean`) is charged through the
-`tuned` field of `StatedStepCosts`. This file computes `(u₀(X*, Y_k), y*(X*, Y_k))`
+The step `tunedC` of the capped descent tree (`Sec6/DescentTreeComp.lean`) is computed from the §2.1
+primitives. This file computes `(u₀(X*, Y_k), y*(X*, Y_k))`
 (`Params.tuned`) from the stored parameter record `P` and the §2.1 primitives, so the field can be
 removed (as `EqTtryComp.lean` did for `E_q` / `T_try`).
 

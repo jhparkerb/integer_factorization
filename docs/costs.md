@@ -85,21 +85,18 @@ per bit of the returned value), `Statement.lean`. Both tapes of `Factor(N)` hold
 
 ## B. Steps whose cost the paper states — charged that cost
 
-The steps of this table that are neither §2.1 primitives nor model rules (`coin`, `bitsDraw`,
-`capLoop`, `iterate`, `race`) nor computed by §2.1 primitives (`yzComp` below; the steps of
-"Stated costs met by compositions of §2.1 primitives" after the table) are charged through one
-field each of the class `StatedStepCosts`
-(`IntegerFactorization/StatedStepCosts.lean`), which `Theorem_1_1` takes as its hypothesis `sc`.
-A field is a time and a space within the stated bound, in the parameters the paper states the
-bound in; the step's returned value does not depend on it. So the theorem holds for every cost of
-these steps within the stated bounds. `StatedStepCosts.exact` charges each step exactly its bound
-(the charges of v0; `StatedStepCostsExact.lean`). `#audit_stated_costs` (`scripts/Audit.lean`)
-checks that each field is read by its one site, the definition that carries `@[stated_cost field]`
-(`IntegerFactorization/AuditAttr.lean`), and that the class has no instance.
+Every step of this table is a §2.1 primitive, a model rule (`coin`, `bitsDraw`, `capLoop`,
+`iterate`, `race`) or computed by §2.1 primitives (`yzComp` below; the steps of "Stated costs met
+by compositions of §2.1 primitives" after the table). v1 charged the last quantities of Lemma 2.8
+(the parameters with `ParamsValid(N)`, and the tuned pair) through a hypothesis of
+`Theorem_1_1`; in v2 they are computed (`paramsCoreC`, with the cost `detB_paramsCoreC`:
+time `2^69 C E^8`, space `2^32 (C+1) E^3`, `E = lg N`, on operands below `2^{BE E}`), so
+`Theorem_1_1` assumes only `Primitives` and `ClassicalInputs`. `#audit_hypotheses`
+(`scripts/Audit.lean`) checks exactly that.
 
 **Thresholds: `N_alg` and `N₀`.** The charges of this table apply in every `SingleSplit(N₂)` with
-`N₂ > N_alg` that passes `ParamsValid(N₂)` (`singleSplitC`), and each field of `StatedStepCosts`
-is a cost within its bound for every `N`. One statement quoted is made only for `N ≥ N₀`, the
+`N₂ > N_alg` that passes `ParamsValid(N₂)` (`singleSplitC`); the parameters are computed only
+for `N > N_alg` (`findDivC` takes `min{t ≥ 3 : t ∣ N₂}` below it). One statement quoted is made only for `N ≥ N₀`, the
 paper's effective threshold: Lemma 5.2 (for `f_ι` satisfying Lemma 4.2(1), p. 43; its algorithm
 is charged the §2.1 primitives of §C, at every `N`). For `N_alg < N₂ ≤ N₀` the paper states no cost
 for these steps and prices the whole call by a constant: "calls to `SingleSplit(N₂)` with
@@ -168,7 +165,7 @@ machines. The three samplers are witnessed in `Model/SamplerWitness.lean` and
 ### Stated costs met by compositions of §2.1 primitives
 
 These steps have a cost the paper states, and the algorithm computes them by §2.1 primitives
-(combined by `bind` and the overwrite loop `iterate`), so no field of `StatedStepCosts` charges
+(combined by `bind` and the overwrite loop `iterate`), so no hypothesis charges
 them. The proved time and space are within the stated class; `C` is `prim.C`, `lg` the bit
 length.
 
@@ -182,7 +179,7 @@ length.
 
 Each row is a step the algorithm computes from §2.1 primitives (`mul`, `add`, `divmod`, `xgcd`,
 `modpow`, `subC`, `powC`, the overwrite loop `Comp.iterate`, …), so it is charged exactly what
-they cost and no field of `StatedStepCosts` charges it. The paper's own position differs by row:
+they cost and no hypothesis charges it. The paper's own position differs by row:
 
 - **The paper states a cost for the step**, and the code derives a bound from the primitives: the
   row quotes the statement (binary search, `A_adj`, `w̃_{y,u}`, the enumeration of `F_ι(B)`,

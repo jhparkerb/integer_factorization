@@ -20,8 +20,8 @@ parameters are *defined* from these fields, by the formulas of Definition 2.7; `
 (`Efun`, `Tfun`) by the computation of the proof of Lemma 2.8 (`eqEighth`, `ttryVal`,
 `Params/Values.lean`), whose windows `Spec.E_win`, `Spec.Ttry_win` follow from `Spec`.
 Lemma 2.8(1–4) hold for every `P` with `P.Spec`. Lemma 2.8(0) (computability) is charged within
-the bound the paper states, `(ln N)^{O(1)}` (`polyLogC` with a field of `StatedStepCosts`,
-Sec6/DescentTreeComp.lean).
+the bound the paper states, `(ln N)^{O(1)}` (`paramsCoreC`, Sec6/ParamBase.lean, with its cost
+`detB_paramsCoreC`, Sec6/ParamsCostC.lean).
 
 `EvParams Φ` means "for all sufficiently large `N`, every admissible parameter record for `N`
 satisfies `Φ`". It is the form of every "Let `N ≥ N₀`" in the paper.
