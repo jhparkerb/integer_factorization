@@ -6,10 +6,11 @@ value it never computed. Their fixes were deferred until the planned v1 work was
 finding was covered by a `knownDefect` entry of the glue audit's allowlist, whose reason cited its
 class here.
 
-**All V classes are fixed.** The glue audit reports 0 known defects, and its allowlist has no
-`knownDefect` entry. The class F1 (last section) is outside the glue audit's reach (it is about
-values inside charges, which the audit lists as ledger lines without auditing them) and is open
-in part. The mechanism stays: a new deferred v0 defect gets a section here with an
+**All V classes are fixed, and so is F1.** The glue audit reports 0 known defects, and its
+allowlist has no `knownDefect` entry. The class F1 (last section) is outside the glue audit's
+reach (it is about values inside charges, which the audit lists as ledger lines without auditing
+them); with `params` and `tuned` discharged in v2, it is now fixed as well. The mechanism stays:
+a new deferred v0 defect gets a section here with an
 HTML anchor `v-x` and `knownDefect` entries whose reasons cite it
 (`v0 defect V-X …; docs/known-defects.md#v-x`); the audit counts and lists them apart from the
 allowed findings, as a warning, on every run, and fails on an entry that covers nothing.
@@ -126,7 +127,7 @@ is not a projection, so the outcome types and the `match` reads of `NodeOut` and
 manual check (rows above).
 
 <a id="f1"></a>
-## Lemma 2.8 quantities charged as exact roundings of real numbers (F1), open in part
+## Lemma 2.8 quantities charged as exact roundings of real numbers (F1), fixed
 
 Lemma 2.8 (PDF p. 12) states that the quantities of Definition 2.7 are computable in
 `(ln N)^{O(1)}` bit operations and space, and its proof (pp. 12–13) computes them by fixed-point
@@ -181,31 +182,35 @@ Fixed so far:
   `Params.Efun` and `Params.Tfun` are derived from `P_log`, `L̂₁`, `Λ̂_{1/3}` by `eqEighth` and
   `ttryVal` (Params/Values.lean), and `Spec.E_win`, `Spec.Ttry_win` are theorems.
 
-Open: the charges `params` and `tuned`. Their values are now
-computable functions on integers and rationals, and the scalar routines they are built from are
-computations from the §2.1 primitives (above). What remains for each charge is to compose those
-routines into the charged value, prove its cost, and remove the field. Per field:
+Fixed in v2 — the remaining charges `E_q`/`T_try`, `params` and `tuned`:
 
-- `E_q`, `T_try`: resolved (the former `eqTtry` charge is gone). `DescCtx.eqTtryC` computes both
-  from the §2.1 primitives (`EqTtry.eqEighthC`, `EqTtry.ttryC`): `sqrtDy` is the binary search at
-  `k = 2` (`FixedPoint.rootFloor_two`, `FixedPoint.sqrtDy_eq_rootFloor`) and the scaled roundings
+- `E_q`, `T_try` (the former `eqTtry` charge, gone). `DescCtx.eqTtryC` computes both from the
+  §2.1 primitives (`EqTtry.eqEighthC`, `EqTtry.ttryC`): `sqrtDy` is the binary search at `k = 2`
+  (`FixedPoint.rootFloor_two`, `FixedPoint.sqrtDy_eq_rootFloor`) and the scaled roundings
   `⌈a·expDy P t⌉`, `⌊a·expDy P t⌋` for a rational `a ≥ 0` are `Primitives.expScaleCeilC`,
   `Primitives.expScaleFloorC`. `DescCtx.eqTtryC` takes the rational `2` or `11/4` and returns
   `Params.TtryQ` (`Params.Ttry_two`, `Params.Ttry_root` identify the two values with Definition
   4.5's `T_try`). The operand-size chain is a bit bound `E` for every operand, derived from
-  `Params.Spec` via `EqTtry.Coarse`/`EqTtry.coarse_of_spec`; the step is charged `DescCtx.cst_eqTtryC`
-  (time, from `EqTtry.detB_eqTtryC`) and `DescCtx.finB_eqTtryC` (space); the five cost and
-  space sites are rewired and the field is removed, so the v1 stated-cost hypothesis then had the two fields
-  `params` and `tuned`; both were later computed from the §2.1 primitives (v2).
-- `tuned`. Reads `Params.ygrid`, hence `expDy` at a negative argument (the reciprocal branch of
-  `FixedPoint.expDy`), which `Primitives.expScaleFloorC` now covers; `Params.Y k` for `k ≥ 2`
-  also needs `Q₀` (a `Nat.findGreatest`, the binary search `rootFloorC` at `k = 2r₀`), `J` (a
-  `Nat.find`, a search of its own) and the dyadic division of `u₀` and `ℓ*`, none of which the
-  routines cover yet.
-- `params`. The charged value is the whole record `Params.ofN N`, and three of its fields are
-  functions: `lnh : ℚ → ℚ`, `Yfun : ℕ → ℕ` and `ygrid : ℕ → ℕ → ℕ`. A computation in bit
-  operations cannot return a function, so this charge cannot be discharged by computing a tuple:
-  `paramsC` has to return the finite fields and let each use site compute `lnh`, `Yfun` and
-  `ygrid` on demand under its own charge (`Yfun` and `ygrid` have finite ranges — `j < J`,
-  `k ≤ J`, `ℓ ≤ Lgrid` — so a table is the other option; `lnh` does not).
+  `Params.Spec` via `EqTtry.Coarse`/`EqTtry.coarse_of_spec`; the step is charged
+  `DescCtx.cst_eqTtryC` (time, from `EqTtry.detB_eqTtryC`) and `DescCtx.finB_eqTtryC` (space).
+- `params`. `Primitives.paramsCoreC N` (Sec6/ParamBase.lean) computes the finite fields of the
+  record `Params.ofN N` from the §2.1 primitives, with the polylogarithmic cost `detB_paramsCoreC`
+  (Sec6/ParamsCostC.lean): time `2^69 (C E⁸)`, space `2^32 ((C+1) E³)` for `N < 2^E`. The three
+  function fields — `lnh : ℚ → ℚ`, `Yfun : ℕ → ℕ`, `ygrid : ℕ → ℕ → ℕ` — are not returned (a bit
+  computation cannot return a function); each use site evaluates them on demand under its own
+  charge, by `Tuned.lnhC` and `Tuned.ygridC` (Sec6/TunedComp.lean), with the space bounds
+  `finB_lnhC`, `finB_ygridC` (Sec6/SpaceFinDesc.lean). The classical `decide (Params.ofN N).Valid`
+  that `paramsCoreC` also returns rides free through a glue-audit oracle entry (`paramsTailC`,
+  cost `detB_paramsTailC`); that allowance lives in the glue-audit allowlist, not in this class.
+- `tuned`. `Tuned.tunedC` (Sec6/TunedComp.lean) computes `Params.tuned` — the pair `(u₀, ygrid)`
+  — from the §2.1 primitives (`Tuned.u0C`, `Tuned.lstarC`, `Tuned.ygridC`) inside its range
+  guards, with cost `detB_tunedC`. `Q₀` is `Tuned.Q0C` (the binary-search root `rootFloorC` at
+  `k = 2 r₀`, in place of the `Nat.findGreatest`), `J` is a finite field of the `paramsCoreC`
+  record, and the `ygrid` reciprocal branch (`expDy` at a negative argument) is covered by
+  `Primitives.expScaleFloorC`.
+
+With `params` and `tuned` discharged, the `StatedStepCosts` structure was removed, so
+`Theorem_1_1` takes only `Primitives` and `ClassicalInputs` (v2). Nothing of this class stays
+open: every Definition 2.7 / 4.5 quantity is computed from the §2.1 primitives with a proven
+polylogarithmic cost, returning an in-window value, not an exact rounding of a real.
 
