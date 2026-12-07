@@ -76,9 +76,27 @@
       num/den/`max 1 yk` in terms of `ℓ,ucap,P.Plog`), mirroring `detB_lnhC_coarse`.
     * **descent `num`/`den`/`k` bounds** at the 3 call-site shapes (root `k=2`, alg `k=min(j+2,J)`,
       rational `k=J`), feeding the bit bounds `haE`/`hbE`/`hcE`/`hu0E`/`hlsE`/`hygE`/`hnumE`/`hdenE`.
-    * **`ygrid` `ℓ=0` boundary**: `detB_ygridC` needs `0<ℓ`, but the guard allows `ℓ*=0`; need an
-      `ℓ=0` cost variant or a case split in the coarse `hYg`.
-    * κ0h dyadicity + `0<u0raw` (`10≤u0raw` in the good case) from `Spec`.
+    * **`ygrid` `ℓ=0` boundary — RESOLVED (recipe; lemma not yet written).** `detB_ygridC` needs
+      `0<ℓ` (its value identity uses `scaleFloor_neg`, which needs `t<0`), but the guard allows
+      `ℓ*=0`. At `ℓ=0`: `ygT P 0 = 0`, so `(-(ygT P 0)).num.toNat = 0`, `.den = 1`, `expM 0 = 0`, and
+      `expSum W 0 1 n = 2^W` (only the `i=0` Taylor term survives — prove via `Finset.sum_eq_single 0`
+      with `expTerm W 0 1 0 = 2^W`, `expTerm W 0 1 i = 0` for `i≠0` by `Nat.zero_pow`). Then
+      `detB_expScaleFloorC _ true` certifies value `(an·2^W)/(1·expSum) = (an·2^W)/(1·2^W) = an`
+      (`Int.mul_ediv_cancel`), and `ygridVal P yk 0 = ⌊an · expDy P 0⌋ = ⌊an · 1⌋ = an` (since
+      `expDy P 0 = 2^W/2^W = 1` via `expSumAt P 0 = 2^W`). So both equal `max 1 yk`. Build
+      `detB_ygridC_zero` (mirror `detB_ygridC`) + case-split on `ℓstar.toNat = 0` in the assembly.
+    * **Coarse `E` — DECIDED.** Reuse `eqTtry`'s `operandE (operandB C ℓ) = 2^30 (operandB+1)^2 ∼ ℓ^4`
+      (`ℓ = lg N`). Tuned's worst operand need is `(k+2)(2W+1) ∼ 4ℓ²` (scales `≤ N²` so `k ∼ 2ℓ`,
+      `W = lnPrec P.Plog ∼ ℓ` via `Plog_le_lg`), which fits. Keeps the `Cst`-wrapping shared with
+      `cst_eqTtryC` at the same descent step.
+    * κ0h dyadicity + `0<u0raw` (`10≤u0raw` in the good case) from `Spec`. (still TODO)
+    * **the `detB_tunedC_coarse` assembly itself** (still TODO): compose `detB_lnhC_coarse` (X and
+      `Y_k`), `detB_kappa0C`, `detB_u0C`, `detB_lstarC`, `detB_ygridC_coarse`/`_zero`, into
+      `detB_tunedC`, discharging each bit-bound operand hypothesis from a `Tuned.Coarse`-style bundle
+      of Num/Spec facts (reduced↔raw num/den: reduction only shrinks, so raw `num,den ≤ N²` give the
+      reduced bounds `detB_lnhC_coarse`/`detB_ygridC_coarse` want). The per-evaluator coarse wrappers
+      and both precision bounds are DONE; what remains is deriving the ~15 bit bounds at
+      `E = operandE(operandB C ℓ)` and plugging them in.
   - **Then:** `DescCtx.cst_tunedC` + `finB_tunedC`; rewire `DescCtx.tunedC` (`DescentTreeComp.lean:608`,
     currently `polyLogC (sc.tuned N) (P.tuned (num/den) k)`) to `Tuned.tunedC`, value via `out_tunedC`,
     discharge the 3 call-site operand conditions; **remove the `tuned` field**; four gates.
