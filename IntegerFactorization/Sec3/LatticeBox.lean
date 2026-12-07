@@ -326,7 +326,7 @@ theorem inLam_iff_inSpan (q rq : ℕ) (w : ℤ × ℤ) :
     dsimp only [Params.InLam, InLz] at h
     obtain ⟨k, hk⟩ := h
     unfold InSpan
-    refine ⟨k, w2, Prod.ext ?_ ?_⟩ <;> simp <;> linarith
+    refine ⟨k, w2, Prod.ext ?_ ?_⟩ <;> simp; linarith
   · rintro ⟨a, b, h⟩
     have h1 := congrArg Prod.fst h
     have h2 := congrArg Prod.snd h
@@ -396,7 +396,7 @@ theorem RedBasis.nsq_v₂_le {P : Params} {q rq : ℕ} (hq : 0 < q) {v₁ v₂ :
 theorem inLambda2_iff (q rq : ℕ) (a b : ℤ) :
     InLambda (n := 2) (q : ℤ) (-(rq : ℤ)) ![a, b] ↔ Params.InLam q rq (a, b) := by
   have e : ∑ s : Fin 2, (![a, b] : Fin 2 → ℤ) s * (-(rq : ℤ)) ^ (s : ℕ) = a - rq * b := by
-    rw [Fin.sum_univ_two]; simp <;> ring
+    rw [Fin.sum_univ_two]; simp; ring
   show (q : ℤ) ∣ ∑ s : Fin 2, (![a, b] : Fin 2 → ℤ) s * (-(rq : ℤ)) ^ (s : ℕ) ↔
     (q : ℤ) ∣ a - rq * b
   rw [e]
@@ -510,8 +510,7 @@ theorem latBox_tile_bounds {q rq : ℕ} (hq : 0 < q) {v₁ v₂ : ℤ × ℤ} (h
     · intro c hc; funext s; fin_cases s <;> rfl
     · intro w hw; rfl
   rw [hcard] at hlo hup
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.head_cons] at hlo hup
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hlo hup
   simp only [Int.cast_natCast] at hlo hup
   constructor
   · rw [div_le_iff₀ hq0]; linarith
@@ -676,7 +675,7 @@ theorem moebius_sq_hasSum :
     rcases eq_or_ne n 0 with rfl | hn
     · simp [LSeries.term]
     · first
-        | simp [LSeries.term_of_ne_zero hn, Complex.cpow_two]
+        | simp [LSeries.term_of_ne_zero hn]
         | simp [LSeries.term_of_ne_zero hn]
   rw [funext hterm] at h2'
   exact Complex.hasSum_ofReal.1 h2'
@@ -1575,7 +1574,7 @@ theorem skew_witness {P : Params} {p : ℕ} (hp : p.Prime) {a b : ℤ} (ha : 1 �
     (hns : ¬ P.NonSkewed p ((a : ZMod p) * (b : ZMod p)⁻¹).val) :
     ∃ w : ℤ × ℤ, w ≠ 0 ∧ (P.Sskew : ℝ) ^ 2 * (nsq w : ℝ) < p ∧
       (p : ℤ) ∣ w.1 * b - a * w.2 ∧ w.1 * b - a * w.2 ≠ 0 := by
-  haveI : Fact p.Prime := ⟨hp⟩
+  have : Fact p.Prime := ⟨hp⟩
   have hS1 : (1 : ℝ) ≤ P.Sskew := by exact_mod_cast hS
   have hS2 : (0 : ℝ) < (P.Sskew : ℝ) ^ 2 := by positivity
   unfold Params.NonSkewed at hns
@@ -2094,7 +2093,6 @@ theorem avg_wt_dvd_prime_le_sum_inv (hC : ClassicalInputs) : EvParams fun P =>
           (y₁ : ℝ) ^ ((3 : ℝ) / 10) * (y₁ : ℝ) ^ ((7 : ℝ) / 10) := by
         rw [mul_comm ((y₁ : ℝ) ^ ((3 : ℝ) / 10))]
         exact mul_lt_mul_of_pos_right h6 h4
-      push_cast
       linarith only [h1, h3, h7]
     exact_mod_cast h5'
   have hS' : ∀ p ∈ S, p.Prime ∧ Nat.gcd z₀ mAP < p ∧ p ≤ y₁ := by

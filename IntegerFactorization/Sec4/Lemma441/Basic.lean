@@ -814,13 +814,11 @@ theorem E2_transfer_gen {S0 S1 O0 O1 : Finset C.Vec} {ε : ℝ} (hε0 : 0 ≤ ε
   have u1 : C.E0 S1 (fun c => C.E0 O1 (C.evalFn w₁ w₂ G c)) ≤
       (1 + 2 * ε) * C.E0 S1 (fun c => C.E0 O0 (C.evalFn w₁ w₂ G c)) + 5 * ε :=
     C.E0_le_aff S1 (by linarith) fun c _ => by
-      beta_reduce
       have := (abs_le.1 (hpt c)).2
       linarith
   have l1 : (1 - 2 * ε) * C.E0 S1 (fun c => C.E0 O0 (C.evalFn w₁ w₂ G c)) - 5 * ε ≤
       C.E0 S1 (fun c => C.E0 O1 (C.evalFn w₁ w₂ G c)) :=
     C.E0_ge_aff S1 (by linarith) fun c _ => by
-      beta_reduce
       have := (abs_le.1 (hpt c)).1
       linarith
   rw [e1, e0]

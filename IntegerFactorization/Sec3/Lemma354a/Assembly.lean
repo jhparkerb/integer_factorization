@@ -263,7 +263,7 @@ theorem sum_norm_Qpoly_pow_le (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨hm, -, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
   have hy : x₀ ≤ (y₁ : ℝ) := hyge y₁ u₀ hA.1.1
   have hm' : 0 < m' z₀ mAP := m'_pos hm
-  haveI : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
+  have : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
   have hy4 : (4 : ℝ) ≤ y₁ := le_trans hx4 hy
   have hy1 : 1 ≤ y₁ := by
     have : (1 : ℝ) ≤ y₁ := by linarith
@@ -370,7 +370,7 @@ theorem card_pow_le {y₁ u₀ : ℕ} (hy0 : 0 < (y₁ : ℝ)) {C : ℝ}
 theorem card_X2_le (N : ℝ) (y₁ z₀ mAP : ℕ) (hm : 0 < mAP) :
     ((X2 N y₁ z₀ mAP).card : ℝ) ≤ Nat.totient (m' z₀ mAP) := by
   classical
-  haveI : NeZero (m' z₀ mAP) := ⟨(m'_pos hm).ne'⟩
+  have : NeZero (m' z₀ mAP) := ⟨(m'_pos hm).ne'⟩
   have h1 : (X2 N y₁ z₀ mAP).card ≤ Fintype.card (DirichletCharacter ℂ (m' z₀ mAP)) :=
     Finset.card_le_univ _
   have h2 : Fintype.card (DirichletCharacter ℂ (m' z₀ mAP)) = Nat.totient (m' z₀ mAP) := by
@@ -599,7 +599,7 @@ theorem rest_mellin_terms_le (hC : ClassicalInputs) : EvParams fun P =>
   have hyexp : (y₁ : ℝ) ^ (4 * u₀) = exp (4 * (u₀ : ℝ) * log (y₁ : ℝ)) := by
     have h := exp_nat_mul (log (y₁ : ℝ)) (4 * u₀)
     rw [exp_log hy0] at h
-    rw [← h]; congr 1; push_cast <;> ring
+    rw [← h]; congr 1; push_cast; ring
   -- `H` and `D`
   have hmAPg : (mAP : ℝ) = g z₀ mAP * m' z₀ mAP := by
     have h : mAP = g z₀ mAP * m' z₀ mAP := (Nat.mul_div_cancel' (Nat.gcd_dvd_right z₀ mAP)).symm

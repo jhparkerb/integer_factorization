@@ -113,7 +113,7 @@ theorem Params.tuned_Fbad_Sbad {P : Params} {X : ℚ} {k : ℕ} (hk : 2 ≤ k)
   unfold Params.tuned at hadm hy hf
   split_ifs at hadm hy hf with hc
   · obtain ⟨-, -, -, hkJ, -, -, h0, hLg⟩ := hc
-    try dsimp only at hadm hf
+    dsimp only at hadm hf
     have hu := hadm.2.2.2.1
     unfold Params.Sbad
     simp only [Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_range, Finset.mem_filter]
@@ -464,8 +464,8 @@ theorem PolyCtx.pair_window (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q
     have hM3 : (pairM w₁ w₂ : ℝ) = 3 * |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| := by
       unfold pairM
       rw [Nat.cast_mul, natAbs_cast_eq_abs]
-      (try push_cast)
-      (try ring)
+      push_cast
+      ring
     have hdet15 : 15 * (w₁.1 : ℝ) * w₂.1 ≤ 64 * (C.P.Mbins : ℝ) * pairM w₁ w₂ := by
       have h8 : (w₁.1 : ℝ) * w₂.1 ≤ 64 * ((w₁.2 : ℝ) * w₂.2) := by
         have := mul_le_mul hab1 hab2 ha2p.le (by linarith only [hb1p])

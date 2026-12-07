@@ -49,7 +49,7 @@ theorem col_class_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
       obtain ⟨hyb, hyd⟩ := Finset.mem_filter.1 hy
       refine Finset.mem_filter.2 ⟨hyb, ?_⟩
       obtain ⟨hxb, hxd⟩ := Finset.mem_filter.1 hx
-      haveI := Fact.mk hqp
+      have := Fact.mk hqp
       have h1 : (q : ℤ) ∣ w.1 * ((y : ℤ) - x) := by
         have e : w.1 * ((y : ℤ) - x) = (w.1 * y - w.2 * g0) - (w.1 * x - w.2 * g0) := by ring
         rw [e]; exact dvd_sub hyd hxd
@@ -1021,7 +1021,7 @@ theorem pair_AP_small (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loca
       _ ≤ (P.B : ℝ) ^ (0.99 * (3 / 10) : ℝ) :=
           Real.rpow_le_rpow (exp_pos _).le hqBe (by norm_num)
       _ = ((P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 10) := by
-          rw [← Real.rpow_mul hB0.le] <;> norm_num
+          rw [← Real.rpow_mul hB0.le]
       _ ≤ (y : ℝ) ^ ((3 : ℝ) / 10) :=
           Real.rpow_le_rpow (Real.rpow_nonneg hB0.le _) hy3 (by norm_num)
   have hgcd : (Nat.gcd z0 D : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10) :=

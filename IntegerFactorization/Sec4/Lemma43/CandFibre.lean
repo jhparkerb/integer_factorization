@@ -689,7 +689,7 @@ theorem col_split {P : Params} {q : ℕ} (hqp : q.Prime) {s : ℕ × ℕ} {w : �
     intro x hx
     obtain ⟨hxb, hxd⟩ := Finset.mem_filter.1 hx
     refine Finset.mem_filter.2 ⟨hxb, ?_⟩
-    haveI := Fact.mk hqp
+    have := Fact.mk hqp
     have h1 : (q : ℤ) ∣ w.1 * ((x : ℤ) - c) := by
       have e : w.1 * ((x : ℤ) - c) = (w.1 * x - w.2 * g0) - (w.1 * c - w.2 * g0) := by ring
       rw [e]; exact dvd_sub hxd hc

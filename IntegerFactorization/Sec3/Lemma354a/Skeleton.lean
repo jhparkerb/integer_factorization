@@ -196,7 +196,7 @@ theorem F_mul_avgW_eq_Sig : EvParams fun P =>
     have hGn : (G : ℝ) * (((Z' + M' * t).toNat : ℕ) : ℝ) = ((z₀ + mAP * t : ℤ) : ℝ) := by
       have : (G : ℤ) * (((Z' + M' * t).toNat : ℕ) : ℤ) = z₀ + mAP * t := by rw [hn]; exact hkey t
       exact_mod_cast this
-    simp only [Finset.mem_coe, Finset.mem_filter, win, Finset.mem_Icc, C]
+    simp only [Finset.mem_filter, win, Finset.mem_Icc, C]
     refine ⟨⟨⟨by omega, ?_⟩, ?_⟩, ?_, ?_⟩
     · -- `n ≤ 2 z₀`
       have h1 := (hpos t ht).2
@@ -211,7 +211,7 @@ theorem F_mul_avgW_eq_Sig : EvParams fun P =>
     · rw [hGn]; exact (hpos t ht).2
   · -- maps back
     intro n hn
-    simp only [Finset.mem_coe, Finset.mem_filter, win, Finset.mem_Icc, C] at hn
+    simp only [Finset.mem_filter, win, Finset.mem_Icc, C] at hn
     obtain ⟨⟨-, hmod⟩, hc1, hc2⟩ := hn
     rw [Nat.modEq_iff_dvd] at hmod
     obtain ⟨k, hk⟩ := hmod
@@ -225,7 +225,7 @@ theorem F_mul_avgW_eq_Sig : EvParams fun P =>
     rw [hX0'] at hc1
     rw [hXH] at hc2
     have hm' : (0 : ℝ) < mAP := by exact_mod_cast hm0
-    simp only [Finset.mem_coe, Finset.mem_Icc]
+    simp only [Finset.mem_Icc]
     constructor
     · have : (-(R : ℝ)) ≤ (-k : ℤ) := by push_cast; nlinarith
       exact_mod_cast this
@@ -235,7 +235,7 @@ theorem F_mul_avgW_eq_Sig : EvParams fun P =>
     have hp := hpos' t ht
     rw [Int.toNat_of_nonneg hp.le, add_sub_cancel_left, Int.mul_ediv_cancel_left _ hMz.ne']
   · intro n hn
-    simp only [Finset.mem_coe, Finset.mem_filter] at hn
+    simp only [Finset.mem_filter] at hn
     have hmod := hn.1.2
     rw [Nat.modEq_iff_dvd] at hmod
     obtain ⟨k, hk⟩ := hmod
@@ -508,7 +508,7 @@ theorem sum_indicator_Icc {y₁ g m : ℕ} {X0' : ℝ} (hX : 0 < X0') (hg : 0 < 
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [Set.indicator_apply, Pi.one_apply]
         exact if_congr (hiff k) rfl rfl
-    _ = _ := by rw [Finset.sum_boole] <;> rfl
+    _ = _ := by rw [Finset.sum_boole] ; rfl
 
 /-- The window length, rescaled: `max 0 (min (b/(gP)) (y₁/g) − max (a/(gP)) (y₁/(2g))) =
 max 0 (min b (y₁P) − max a (y₁P/2)) / (gP)`. -/
@@ -533,7 +533,7 @@ theorem Mψ_eq_tuples (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (hX : 0 < X0 z
         ψ ((g z₀ mAP : ℝ) * ((k * ∏ i, p i : ℕ) : ℝ) / X0 z₀ R mAP) := by
   classical
   have hm' : 0 < m' z₀ mAP := m'_pos hm
-  haveI : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
+  have : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
   have hM : (Mψ y₁ u₀ z₀ R mAP ψ : ℂ) = Sχ y₁ u₀ z₀ R mAP 1 ψ := by
     unfold Mψ Sχ; push_cast
     refine Finset.sum_congr rfl fun n _ => ?_

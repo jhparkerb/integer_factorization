@@ -526,7 +526,7 @@ theorem abs_E0_LNBt_sub_E0_Bt_Esk0_le : EvParams fun P => ∀ C : PolyCtx, C.P =
         (wt (C.tuned0 w).2 (C.tuned0 w).1 (C.f c w.1 w.2) : ℝ) else 0) =
         if C.Esk0 w c then C.X0a w c else 0
       rw [ite_eq_left h', ite_eq_left h]
-      try rfl
+      rfl
     · have h' : ¬ ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ C.f c w.1 w.2 := h
       show (if ∃ p ∈ C.P.Pbad w.1 w.2 1 (C.tuned0 w).2, (p : ℤ) ∣ C.f c w.1 w.2 then
         (wt (C.tuned0 w).2 (C.tuned0 w).1 (C.f c w.1 w.2) : ℝ) else 0) =

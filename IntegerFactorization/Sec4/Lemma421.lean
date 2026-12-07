@@ -140,7 +140,7 @@ theorem f_eq_f0 (c : C.Vec) (a b : ℤ) :
 /-- `N ∣ f_{c̃}(g₀, g₁)` on `L̃_N`. -/
 theorem N_dvd_f (hN : 2 ≤ C.N) (h3 : Nat.Coprime 3 C.N) (hg : Nat.Coprime (C.g₀ * C.g₁) C.N)
     (c : C.Vec) (hc : C.InLN c) : (C.N : ℤ) ∣ C.f c C.g₀ C.g₁ := by
-  haveI : NeZero C.N := ⟨by omega⟩
+  have : NeZero C.N := ⟨by omega⟩
   rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, f_eq_f0]
   have hg1 : Nat.Coprime C.g₁ C.N := Nat.Coprime.coprime_mul_left hg
   have hu1 : (C.g₁ : ZMod C.N) * (C.g₁ : ZMod C.N)⁻¹ = 1 := ZMod.coe_mul_inv_eq_one _ hg1

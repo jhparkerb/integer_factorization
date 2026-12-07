@@ -293,7 +293,7 @@ theorem decouple_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   subst hCP
   have hJd : C.P.J + 4 < C.P.d := hval.2.2.2.2.2.2.1
   obtain ⟨hd, hQ1, hN0, hcop, hW⟩ := hset C rfl hH V hV r hr
-  haveI : NeZero C.N := ⟨hN0⟩
+  have : NeZero C.N := ⟨hN0⟩
   have hdd : C.d = C.P.d := rfl
   have hV1 := hV.1
   have hnr := F.n_eq

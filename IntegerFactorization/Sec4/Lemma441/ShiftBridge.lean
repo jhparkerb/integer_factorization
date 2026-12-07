@@ -218,7 +218,7 @@ theorem badW0_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ D A,
   have hheq : (∏ s : Fin (D.r + 0), 2 * (Fin.append D.astar (fun i : Fin 0 => i.elim0) s).1 : ℤ) =
       ∏ t : Fin D.r, 2 * (D.astar t).1 := by
     rw [Fin.prod_univ_add]
-    simp [Fin.append_left]
+    simp
   rw [hheq] at hprodev
   have hGLint : ((D.GL1 (1, 0) C.d : ℕ) : ℤ) ≤ 1 + ∏ t : Fin D.r, 2 * (D.astar t).1 := by
     linarith

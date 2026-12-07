@@ -1341,7 +1341,7 @@ theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
   obtain ⟨hq', hqp, hq1, hq2, hqtop, hBq, -, -, -, -, hE0, hEq, hEpos,
       hq0⟩ := Params.adm_ctx hP hL hadm
   obtain ⟨hS, -, -⟩ := Params.skew_numerics hP hL hq'
-  haveI : Fact q.Prime := ⟨hqp⟩
+  have : Fact q.Prime := ⟨hqp⟩
   -- the non-skewed residues
   set NS := (Finset.range q).filter fun r => P.NonSkewed q r with hNS
   have hval : ∀ r : ℕ, r < q → ∀ w ∈ P.latBoxPrim q r,
@@ -1805,8 +1805,7 @@ theorem tuned_threshold {X X' : ℚ} {k : ℕ} (hY : (1 / 2 : ℚ) < P.lnh (P.Y 
       refine Finset.mem_union_right _ (Finset.mem_image.2 ⟨((P.u0raw X k).toNat, j.toNat), ?_, ?_⟩)
       · rw [Finset.mem_product, Finset.mem_range]
         exact ⟨hmemU _ hX10 hu1, show j.toNat < P.Lgrid + 1 by omega⟩
-      · try dsimp only
-        rw [natcast_toNat_rat (z := P.u0raw X k) (by omega), natcast_toNat_rat (z := j) hj0]
+      · rw [natcast_toNat_rat (z := P.u0raw X k) (by omega), natcast_toNat_rat (z := j) hj0]
     rcases lt_or_gt_of_ne hℓne with hlt | hlt
     · have key := thr_floor hUpos huq hl' hl hlt
       refine ⟨_, hmem (P.ℓstar X' k) hX0' hXL', ?_⟩
@@ -1823,7 +1822,6 @@ theorem tuned_threshold {X X' : ℚ} {k : ℕ} (hY : (1 / 2 : ℚ) < P.lnh (P.Y 
       intro z hz1 hz2
       unfold thresholds
       refine Finset.mem_union_left _ (Finset.mem_image.2 ⟨z.toNat, hmemU z hz1 hz2, ?_⟩)
-      try dsimp only
       rw [natcast_toNat_rat (z := z) (by omega)]
     rcases lt_or_gt_of_ne hueq with hlt | hlt
     · -- `u < u'`
@@ -2011,7 +2009,7 @@ theorem strip_count_log {q : ℕ} (hq0 : 0 < q) (hE0 : (0 : ℝ) < P.Efun q) {g0
     linarith
   have hdiff : (q : ℝ) * (exp (θ + δ) - exp (θ - δ)) ≤ 12 * P.Efun q * P.G * δ := by
     have e1 : exp (θ + δ) = exp θ * exp δ := exp_add _ _
-    have e2 : exp (θ - δ) = exp θ * exp (-δ) := by rw [← exp_add]; congr 1 <;> ring
+    have e2 : exp (θ - δ) = exp θ * exp (-δ) := by rw [← exp_add]; congr 1
     have h1 := exp_le_one_add_two hδ0 hδ1
     have h2 := one_sub_le_exp_neg δ
     have h3 : exp (θ + δ) - exp (θ - δ) ≤ exp θ * (3 * δ) := by

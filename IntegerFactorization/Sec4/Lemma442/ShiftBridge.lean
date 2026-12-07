@@ -157,7 +157,6 @@ theorem E0_Bt_avgBox_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.H
   have hEA : μ.sum (fun δ m => m * C.E0 C.Bt (fun c => Φ (c + δ))) =
       C.E0 C.Bt (C.avgBox n W₀ sh Φ) := by
     rw [hsumf _ (fun _ => by simp) (fun _ _ _ => by ring)]
-    beta_reduce
     rw [← Finset.mul_sum]
     have h2 := hsumE (fun v c => Φ (c + sh v))
     beta_reduce at h2

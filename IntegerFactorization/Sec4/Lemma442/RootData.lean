@@ -716,8 +716,8 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
     have hM : (pairM w₁ w₂ : ℝ) = 3 * |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| := by
       unfold pairM
       rw [Nat.cast_mul, natAbs_cast_eq_abs]
-      (try push_cast)
-      (try ring)
+      push_cast
+      ring
     rw [hM]
     have : |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| ≤ (w₁.1 : ℝ) * w₂.1 / 3 := by
       rw [abs_le]; constructor <;> nlinarith [mul_pos hb1p ha2p, mul_pos hb2p ha1p,
@@ -732,8 +732,8 @@ theorem PolyCtx.pair_t (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) {q₀ :
     have hM : (pairM w₁ w₂ : ℝ) = 3 * |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| := by
       unfold pairM
       rw [Nat.cast_mul, natAbs_cast_eq_abs]
-      (try push_cast)
-      (try ring)
+      push_cast
+      ring
     have hdb : |(w₂.2 : ℝ) * w₁.1 - w₂.1 * w₁.2| ≤ (w₁.1 : ℝ) * w₂.1 / 3 := by
       rw [abs_le]; constructor <;> nlinarith [mul_pos hb1p ha2p, mul_pos hb2p ha1p,
         mul_nonneg ha2p.le (sub_nonneg.2 hb1r), mul_nonneg ha1p.le (sub_nonneg.2 hb2r)]

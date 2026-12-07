@@ -527,7 +527,7 @@ theorem col_trivial_Bq {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s
       obtain ⟨hyb, hyd⟩ := Finset.mem_filter.1 hy
       refine Finset.mem_filter.2 ⟨hyb, ?_⟩
       obtain ⟨hxb, hxd⟩ := Finset.mem_filter.1 hx
-      haveI := Fact.mk hqp
+      have := Fact.mk hqp
       have h1 : (q : ℤ) ∣ w.1 * ((y : ℤ) - x) := by
         have e : w.1 * ((y : ℤ) - x) = (w.1 * y - w.2 * g0) - (w.1 * x - w.2 * g0) := by ring
         rw [e]; exact dvd_sub hyd hxd
@@ -622,12 +622,12 @@ theorem sum_range_AP (F : ℤ → ℝ) (z δ : ℤ) (R : ℕ) :
     · intro t ht
       simp only [Finset.mem_range] at ht
       simp only [Finset.mem_Icc]; omega
-    · intro a _ b _ h; (try simp only at h); omega
+    · intro a _ b _ h; omega
     · intro t' ht'
       simp only [Finset.mem_Icc] at ht'
       refine ⟨(R - t').toNat, ?_, ?_⟩
       · simp only [Finset.mem_range]; omega
-      · (try simp only); omega
+      · omega
     · intro t _; congr 1; ring
   · have habs : (δ.natAbs : ℤ) = -δ := Int.ofNat_natAbs_of_nonpos hδ.le
     rw [habs]
@@ -635,12 +635,12 @@ theorem sum_range_AP (F : ℤ → ℝ) (z δ : ℤ) (R : ℕ) :
     · intro t ht
       simp only [Finset.mem_range] at ht
       simp only [Finset.mem_Icc]; omega
-    · intro a _ b _ h; (try simp only at h); omega
+    · intro a _ b _ h; omega
     · intro t' ht'
       simp only [Finset.mem_Icc] at ht'
       refine ⟨(t' + R).toNat, ?_, ?_⟩
       · simp only [Finset.mem_range]; omega
-      · (try simp only); omega
+      · omega
     · intro t _; congr 1; ring
 
 open Classical in
@@ -1049,7 +1049,7 @@ theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetti
       _ ≤ (P.B : ℝ) ^ (0.99 * (3 / 10) : ℝ) :=
           Real.rpow_le_rpow (exp_pos _).le hqBe (by norm_num)
       _ = ((P.B : ℝ) ^ (0.99 : ℝ)) ^ ((3 : ℝ) / 10) := by
-          rw [← Real.rpow_mul hB0.le] <;> norm_num
+          rw [← Real.rpow_mul hB0.le]
       _ ≤ (y : ℝ) ^ ((3 : ℝ) / 10) :=
           Real.rpow_le_rpow (Real.rpow_nonneg hB0.le _) hy3 (by norm_num)
   have hgcd : (Nat.gcd z0 D : ℝ) ≤ (y : ℝ) ^ ((3 : ℝ) / 10) :=
@@ -1411,7 +1411,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
     intro x hx
     obtain ⟨hxb, hxd⟩ := Finset.mem_filter.1 hx
     refine Finset.mem_filter.2 ⟨hxb, ?_⟩
-    haveI := Fact.mk hqp
+    have := Fact.mk hqp
     have h1 : (q : ℤ) ∣ w.1 * ((x : ℤ) - c) := by
       have e : w.1 * ((x : ℤ) - c) = (w.1 * x - w.2 * g0) - (w.1 * c - w.2 * g0) := by ring
       rw [e]; exact dvd_sub hxd hc

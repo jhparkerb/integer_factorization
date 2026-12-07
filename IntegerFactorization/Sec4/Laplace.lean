@@ -185,7 +185,7 @@ end PolyCtx
 theorem sum_Icc_natAbs (f : ℕ → ℝ) (W : ℕ) :
     ∑ x ∈ Finset.Icc (-(W : ℤ)) W, f x.natAbs = 2 * ∑ k ∈ Finset.range (W + 1), f k - f 0 := by
   induction W with
-  | zero => simp <;> ring
+  | zero => simp; ring
   | succ W ih =>
     have hset : Finset.Icc (-((W + 1 : ℕ) : ℤ)) ((W + 1 : ℕ) : ℤ) =
         insert (-((W + 1 : ℕ) : ℤ)) (insert ((W + 1 : ℕ) : ℤ) (Finset.Icc (-(W : ℤ)) W)) := by
@@ -202,7 +202,7 @@ theorem sum_exp_Icc (a : ℝ) (W : ℕ) :
   refine (sum_Icc_natAbs (fun k : ℕ => exp (-a * (k : ℝ))) W).trans ?_
   have h : ∀ k : ℕ, exp (-a * (k : ℝ)) = exp (-a) ^ k := fun k => by
     rw [mul_comm, Real.exp_nat_mul]
-  simp only [h, Nat.cast_zero, mul_zero, exp_zero, pow_zero]
+  simp only [h, Nat.cast_zero, mul_zero, exp_zero]
 
 theorem geom_upper {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) (W : ℕ) :
     (∑ x ∈ Finset.Icc (-(W : ℤ)) W, exp (-a * (x.natAbs : ℝ))) * a ≤ 4 := by
@@ -737,7 +737,7 @@ theorem short_rep_polyHom (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (t : 
     ∃ v : C.Vec, C.polyHom v = t ∧ ∀ i, |(v i : ℝ)| ≤ C.P.etaR := by
   obtain ⟨⟨-, hGg0, hg0G, hGg1, hg1G, hcop01, hcopN⟩, hcop3, -, -⟩ := hH
   have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
-  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  have : NeZero C.N := ⟨hNpos.ne'⟩
   obtain ⟨-, -, hG0⟩ := Params.G_log hP hL
   have hG1 : 1 ≤ C.P.G := by exact_mod_cast hG0
   have hJ := Params.four_le_J hP hL
@@ -793,7 +793,7 @@ theorem LN_mass : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   classical
   have htail := htail C rfl hH
   have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
-  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  have : NeZero C.N := ⟨hNpos.ne'⟩
   have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
   choose v hv hvb using fun t : ZMod C.N => C.short_rep_polyHom hP hL hH ((C.rN : ZMod C.N) - t)
   have hη0 := C.P.etaR_nonneg
@@ -927,7 +927,7 @@ theorem LN_tails_all : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
   subst hCP
   classical
   have hNpos : 0 < C.P.N := by exact_mod_cast hL.N_pos
-  haveI : NeZero C.N := ⟨hNpos.ne'⟩
+  have : NeZero C.N := ⟨hNpos.ne'⟩
   have hNr : (0 : ℝ) < C.P.N := by exact_mod_cast hNpos
   choose v hv hvb using fun t : ZMod C.N => C.short_rep_polyHom hP hL hH ((C.rN : ZMod C.N) - t)
   have hη0 := C.P.etaR_nonneg

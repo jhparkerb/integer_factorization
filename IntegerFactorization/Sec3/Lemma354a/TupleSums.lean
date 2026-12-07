@@ -1973,7 +1973,7 @@ theorem norm_charSum_X2_le_mellin : EvParams fun P =>
   have hmt : mtail (TMel P.N) ψ = ∫ t in {t : ℝ | TMel P.N < |t|}, ‖mel ψ t‖ := rfl
   have h2π : (0 : ℝ) < 1 / (2 * π) := by positivity
   have hnorm2π : ‖(1 / (2 * (π : ℂ)))‖ = 1 / (2 * π) := by
-    rw [show (1 / (2 * (π : ℂ))) = ((1 / (2 * π) : ℝ) : ℂ) by push_cast; try ring,
+    rw [show (1 / (2 * (π : ℂ))) = ((1 / (2 * π) : ℝ) : ℂ) by push_cast; ring,
       Complex.norm_real, Real.norm_eq_abs, abs_of_pos h2π]
   have hΦ0 : 0 ≤ mnorm ψ := MeasureTheory.integral_nonneg fun t => norm_nonneg _
   have htail0 : 0 ≤ mtail (TMel P.N) ψ := MeasureTheory.integral_nonneg fun t => norm_nonneg _
@@ -2091,7 +2091,7 @@ theorem norm_charSum_X2_le_mellin : EvParams fun P =>
         _ = _ := by
             congr 1
             refine MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun t => ?_)
-            try dsimp only
+            dsimp only
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun χ _ => ?_
             have h := term_integrand y₁ u₀ z₀ R mAP hg hX χ ψ t
@@ -2180,7 +2180,7 @@ theorem norm_Qpoly_pow_le_θls (hC : ClassicalInputs) : EvParams fun P =>
   rintro P hP ⟨⟨hpar, hyge⟩, hL⟩ y₁ u₀ z₀ R mAP hA χ hχ t ht
   obtain ⟨hm, hX, -, -⟩ := hpar y₁ u₀ z₀ R mAP hA
   have hm' : 0 < m' z₀ mAP := m'_pos hm
-  haveI : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
+  have : NeZero (m' z₀ mAP) := ⟨hm'.ne'⟩
   have hy : x₀ ≤ (y₁ : ℝ) := hyge y₁ u₀ hA.1.1
   have hu1 : 1 ≤ u₀ := hA.one_le_u₀
   have hu0 : u₀ ≠ 0 := by omega

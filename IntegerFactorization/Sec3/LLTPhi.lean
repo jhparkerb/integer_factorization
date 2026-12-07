@@ -36,7 +36,7 @@ theorem exp_taylor3 {y : ℝ} (hy : |y| ≤ 1) :
   have e : ∑ m ∈ Finset.range 3, (Complex.I * (y : ℂ)) ^ m / (m.factorial : ℂ) =
       1 + Complex.I * (y : ℂ) - ((y ^ 2 / 2 : ℝ) : ℂ) := by
     simp [Finset.sum_range_succ, Nat.factorial, mul_pow]
-    push_cast; ring_nf
+    ring_nf
   rw [e, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs] at h
   refine h.trans (le_of_eq ?_)
   norm_num [Nat.factorial]; ring

@@ -312,7 +312,7 @@ theorem Sχ_eq_tuples (y₁ u₀ z₀ R mAP : ℕ) (hm : 0 < mAP) (hX : 0 < X0 z
     rw [redIntsCop, Finset.sum_filter]
     refine Finset.sum_congr rfl fun k _ => ?_
     by_cases hk : Nat.Coprime k (m' z₀ mAP)
-    · simp [hk, hF]
+    · simp [hF]
     · simp [hk]
   -- each term of the left side is the sum over its fibre
   have hfib : ∀ n ∈ win z₀, (w' y₁ u₀ z₀ mAP n : ℂ) * χ (n : ZMod (m' z₀ mAP)) *
@@ -604,7 +604,7 @@ theorem norm_Qpoly_le_Pchi (y₁ z₀ mAP : ℕ) (hm : 0 < mAP)
     (χ : DirichletCharacter ℂ (m' z₀ mAP)) (t : ℝ) :
     ‖Qpoly y₁ z₀ mAP χ t‖ ≤ ‖Pchi y₁ χ.primitiveCharacter t‖ + (omega mAP : ℝ) := by
   classical
-  haveI : NeZero (m' z₀ mAP) := ⟨(m'_pos hm).ne'⟩
+  have : NeZero (m' z₀ mAP) := ⟨(m'_pos hm).ne'⟩
   have hSD : redPrimes y₁ (m' z₀ mAP) ⊆ dyadicPrimes y₁ := Finset.filter_subset _ _
   have hterm : ∀ p ∈ redPrimes y₁ (m' z₀ mAP),
       χ (p : ZMod (m' z₀ mAP)) * (p : ℂ) ^ (-(Complex.I * t)) =

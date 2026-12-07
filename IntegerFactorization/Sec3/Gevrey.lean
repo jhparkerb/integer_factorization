@@ -311,7 +311,7 @@ theorem pow_mul_norm_fourier_le {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ)
       setIntegral_mono_on (hint k).norm.integrableOn
         (continuousOn_const.integrableOn_compact isCompact_Icc) measurableSet_Icc
         fun x _ => by rw [hD]; simpa using hM x
-    _ = 2 * M := by simp [Real.volume_Icc]; norm_num
+    _ = 2 * M := by simp; norm_num
 
 /-- The choice `k = ⌊√(τ/(20e²))⌋`: `20^k (k!)² ≤ e² exp(-√τ/10) τ^k`
 (PDF p. 15, using `k! ≤ k^k` and `2/√(20e²) > 1/10`). -/

@@ -620,7 +620,6 @@ theorem E0_boxAvg_bounds : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp 
   have hEA : μ.sum (fun δ' m => m * C.E0 U (fun c => Φ (c + δ'))) =
       C.E0 U (C.boxAvg n W₀ δ Φ) := by
     rw [hsumf _ (fun _ => by simp) (fun _ _ _ => by ring)]
-    beta_reduce
     rw [← Finset.mul_sum, ← C.E0_sum (boxZ n W₀) U (fun x c => Φ (c + δ x)),
       ← C.E0_const_mul]
     congr 1
@@ -697,7 +696,7 @@ theorem bx_hom_eval (P : Polynomial ℤ) {k : ℕ} (hk : P.natDegree ≤ k) (a b
   have h : (b : ℚ) ^ k = (b : ℚ) ^ (k - i) * (b : ℚ) ^ i := by
     rw [← pow_add, Nat.sub_add_cancel hi']
   rw [h, div_pow]
-  try simp only [eq_intCast]
+  simp only [eq_intCast]
   first | (field_simp; ring) | field_simp
 
 theorem bx_Ghat_eval (D : NodeData) (w₂ : ℤ × ℤ) (a b : ℤ) (hb : b ≠ 0) :

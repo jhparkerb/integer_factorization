@@ -550,7 +550,6 @@ theorem PolyCtx.root_point (C : PolyCtx) {q₀ : ℕ} {w : ℤ × ℤ} (hP : C.P
   have hyN : ((C.tuned0 w).2 : ℝ) ≤ C.P.N := by
     have h := hyQ.trans (Params.Q0_le_N (P := C.P))
     unfold PolyCtx.tuned0
-    push_cast at h ⊢
     exact_mod_cast h
   have key : |4 * ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).1 : ℝ) *
       (log ((C.P.tuned ((C.P.M : ℚ) * (w.1 : ℚ) ^ C.P.d) 2).2 : ℝ) - κ0) -

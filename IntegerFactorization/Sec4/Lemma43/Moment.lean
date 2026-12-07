@@ -387,7 +387,7 @@ theorem exists_window {S : Finset ℕ} {lo hi q : ℕ} (hS : S = Finset.Icc lo h
     (hqc : q ≤ S.card) {a b : ℤ} {g0 : ℕ} (ha : ¬ (q : ℤ) ∣ a) :
     ∃ c R : ℕ, (q : ℤ) ∣ a * c - b * g0 ∧ (∀ k ≤ 2 * R, c + q * k ∈ S) ∧
       S.card ≤ q * (2 * R + 1) + 2 * q := by
-  haveI := Fact.mk hq
+  have := Fact.mk hq
   have ha' : (a : ZMod q) ≠ 0 := by
     intro h; exact ha ((ZMod.intCast_zmod_eq_zero_iff_dvd a q).1 h)
   have hcard : S.card = hi + 1 - lo := by rw [hS]; simp
@@ -1949,7 +1949,7 @@ theorem prune_sum_pair_bound {y : ℕ} {a : ℤ} {q : ℝ} (hq : 0 < q) (hy : 0 
         have h2 : ((dyadicPrimes y).card : ℝ) * (4 / (y : ℝ) ^ 2) ≤ 4 / y := by
           calc ((dyadicPrimes y).card : ℝ) * (4 / (y : ℝ) ^ 2)
               ≤ (y : ℝ) * (4 / (y : ℝ) ^ 2) := mul_le_mul_of_nonneg_right hP (by positivity)
-            _ = 4 / y := by field_simp <;> ring
+            _ = 4 / y := by field_simp
         linarith
     _ = 2 / q * (2 * Wm + 4) / (y : ℝ) := by ring
 

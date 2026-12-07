@@ -698,14 +698,13 @@ theorem E2_Esk_Xa_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     rw [e] at ht
     have hnn : ∀ cS cO, 0 ≤ (fun cS cO => if C.Esk D w cS cO then C.Xa D w cS cO else 0) cS cO :=
       fun cS cO => by
-        try dsimp only
+        dsimp only
         split_ifs
         · exact C.Xa_nonneg D w cS cO
         · exact le_rfl
     have b1 := (C.E2_lap_bounds true _ hε0 hnn ht).1
     have hmem := C.E2_mem_Icc01 (U := C.US D true) (U' := C.UO D true)
       (Φ := fun cS cO => if C.Esk D w cS cO then C.Xa D w cS cO else 0) (fun cS cO => by
-        try dsimp only
         split_ifs
         · exact Icc01_mul (hgU _) (hgV _)
         · exact ⟨le_rfl, zero_le_one⟩)

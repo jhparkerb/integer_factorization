@@ -26,7 +26,7 @@ theorem primeCounting_eq_sum (N : ℕ) :
   classical
   have h : (Finset.Icc 0 N).filter Nat.Prime = Nat.primesLE N := by
     ext k
-    simp [Nat.primesLE_eq_filter_range, Finset.mem_Icc, Finset.mem_range, Nat.lt_succ_iff]
+    simp [Nat.primesLE_eq_filter_range, Finset.mem_Icc, Finset.mem_range]
   rw [Finset.sum_boole, h, Nat.primesLE_card_eq_primeCounting]
 
 theorem Li_hasDerivAt {t : ℝ} (ht : 2 ≤ t) : HasDerivAt Li (1 / log t) t := by
