@@ -242,6 +242,118 @@ theorem detB_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
   rw [hcnum]
   exact hmain
 
+/-! ### The coarse operand bound for `lnhC` at a scale `u/v < 2^k`
+
+`detB_lnhC` needs `LnFixBound` and the rounding headroom `hRh`. `ParamBComp` discharges these for
+the two fixed scales of the `B(N₂)` chain (`lnFixBound_one`/`two`, `lnFixRh_one`/`two`); the `tuned`
+step needs them for the descent scales `X* = num/den` and `Y_k`, so we prove them once, generically
+in the bit length `k` of the scale and the coarse exponent `E`. The single hypothesis
+`(k + 2)(2 W + 1) < E` (`W = lnPrec P u v`) dominates every operand of `lnFixC`: the worst is the
+denominator of the main `atanh`, `(2W+1)(u + 2^m v + 1)^{2W+1} < 2^{(k+2)(2W+1)}`. -/
+
+/-- **`LnFixBound` at a generic scale**: for `1 ≤ v ≤ u < 2^k` and a coarse `E` with
+`(k + 2)(2 lnPrec P u v + 1) < E`, every operand of `lnFixC (lnPrec P u v) u v` stays below `2^E`
+(so `detB_lnFixC`/`detB_lnhC` apply). -/
+theorem lnFixBound_gen {P u v k E : ℕ} (hv : 1 ≤ v) (hvu : v ≤ u) (hu : u < 2 ^ k)
+    (hE : (k + 2) * (2 * FixedPoint.lnPrec P u v + 1) < E) :
+    LnFixBound (FixedPoint.lnPrec P u v) u v E := by
+  set W := FixedPoint.lnPrec P u v with hWdef
+  set m := FixedPoint.log2Floor u v with hmdef
+  obtain ⟨hbu, htop⟩ := FixedPoint.log2Floor_spec hv hvu
+  rw [← hmdef] at hbu htop
+  have hu1 : 1 ≤ u := le_trans hv hvu
+  have hk1 : 1 ≤ k := by
+    rcases Nat.eq_zero_or_pos k with rfl | h
+    · exfalso; rw [pow_zero] at hu; omega
+    · exact h
+  have hW10 : 10 ≤ W := by rw [hWdef]; unfold FixedPoint.lnPrec; omega
+  have h2mu : 2 ^ m ≤ u := le_trans (Nat.le_mul_of_pos_right _ (by omega : 0 < v)) hbu
+  have hmk : m < k := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt h2mu hu)
+  -- the single dominating inequality, in the two omega atoms `k*(2W+1)` and `(2W+1)`
+  have hE2 : k * (2 * W + 1) + 2 * (2 * W + 1) < E := by
+    have he : (k + 2) * (2 * W + 1) = k * (2 * W + 1) + 2 * (2 * W + 1) := by ring
+    rw [he] at hE; exact hE
+  have hkA : k ≤ k * (2 * W + 1) := Nat.le_mul_of_pos_right _ (by omega)
+  have hSA : 2 * W + 1 ≤ k * (2 * W + 1) := Nat.le_mul_of_pos_left _ (by omega)
+  have h2kA : 2 * k ≤ k * (2 * W + 1) := by
+    have h := Nat.mul_le_mul (le_refl k) (show 2 ≤ 2 * W + 1 by omega); omega
+  have hk1S : (k + 1) * (2 * W + 1) = k * (2 * W + 1) + (2 * W + 1) := by ring
+  -- scale bounds on the main atanh operands `a = u - 2^m v`, `b = u + 2^m v`
+  have haLt : u - 2 ^ m * v < 2 ^ k := lt_of_le_of_lt (Nat.sub_le u _) hu
+  have h2k1 : (2 : ℕ) ^ (k + 1) = 2 * 2 ^ k := by rw [pow_succ]; ring
+  have hbLt : u + 2 ^ m * v < 2 ^ (k + 1) := by omega
+  have h4k : (2 : ℕ) ^ (k + 2) = 4 * 2 ^ k := by rw [pow_add]; ring
+  refine { hv := hv, hvu := hvu, hW := ?_, ops := ?_, one := ?_, main := ?_, sum := ?_ }
+  · omega
+  · refine lt_of_lt_of_le (show 2 ^ m * v + u + 1 < 2 ^ (k + 2) by omega)
+      (Nat.pow_le_pow_right (by norm_num) (by omega))
+  · refine { hb := by norm_num, hW := by omega, aE := ?_, bE := ?_, num := ?_, den := ?_ }
+    · exact lt_of_lt_of_le (show (1 : ℕ) * 1 + 1 < 2 ^ 2 by norm_num)
+        (Nat.pow_le_pow_right (by norm_num) (by omega))
+    · exact lt_of_lt_of_le (show (3 : ℕ) * 3 + 3 < 2 ^ 4 by norm_num)
+        (Nat.pow_le_pow_right (by norm_num) (by omega))
+    · exact mul_lt_two_pow₃ (le_refl (2 ^ W))
+        (pow_le_two_pow (show (1 : ℕ) + 1 ≤ 2 ^ 1 by norm_num) (2 * W + 1))
+        (le_two_pow (W + 1)) (by omega)
+    · exact mul_lt_two_pow₂ (le_two_pow (2 * W + 1))
+        (pow_le_two_pow (show (3 : ℕ) + 1 ≤ 2 ^ 2 by norm_num) (2 * W + 1)) (by omega)
+  · refine { hb := by omega, hW := by omega, aE := ?_, bE := ?_, num := ?_, den := ?_ }
+    · have he : (u - 2 ^ m * v) * (u - 2 ^ m * v) + (u - 2 ^ m * v)
+          = (u - 2 ^ m * v) * ((u - 2 ^ m * v) + 1) := by ring
+      rw [he]
+      exact mul_lt_two_pow₂ haLt.le (show u - 2 ^ m * v + 1 ≤ 2 ^ k by omega) (by omega)
+    · have he : (u + 2 ^ m * v) * (u + 2 ^ m * v) + (u + 2 ^ m * v)
+          = (u + 2 ^ m * v) * ((u + 2 ^ m * v) + 1) := by ring
+      rw [he]
+      exact mul_lt_two_pow₂ hbLt.le (show u + 2 ^ m * v + 1 ≤ 2 ^ (k + 1) by omega) (by omega)
+    · exact mul_lt_two_pow₃ (le_refl (2 ^ W))
+        (pow_le_two_pow (show u - 2 ^ m * v + 1 ≤ 2 ^ k by omega) (2 * W + 1))
+        (le_two_pow (W + 1)) (by omega)
+    · exact mul_lt_two_pow₂ (le_two_pow (2 * W + 1))
+        (pow_le_two_pow (show u + 2 ^ m * v + 1 ≤ 2 ^ (k + 1) by omega) (2 * W + 1))
+        (by rw [hk1S]; omega)
+  · exact mul_lt_two_pow₂ (le_refl (2 ^ (W + 1)))
+      (le_trans (show m + 1 ≤ k by omega) (le_two_pow k)) (by omega)
+
+/-- **The rounding headroom at a generic scale**: `lnFix (lnPrec P u v) u v + 2^{W-P-1}` stays
+below `2^E` under the same hypothesis as `lnFixBound_gen`. -/
+theorem lnFixRh_gen {P u v k E : ℕ} (hv : 1 ≤ v) (hvu : v ≤ u) (hu : u < 2 ^ k)
+    (hE : (k + 2) * (2 * FixedPoint.lnPrec P u v + 1) < E) :
+    (((FixedPoint.lnFix (FixedPoint.lnPrec P u v) u v : ℕ) : ℤ) +
+      2 ^ (FixedPoint.lnPrec P u v - P - 1)).natAbs < 2 ^ E := by
+  set W := FixedPoint.lnPrec P u v with hWdef
+  set m := FixedPoint.log2Floor u v with hmdef
+  obtain ⟨hbu, htop⟩ := FixedPoint.log2Floor_spec hv hvu
+  rw [← hmdef] at hbu htop
+  have hu1 : 1 ≤ u := le_trans hv hvu
+  have hk1 : 1 ≤ k := by
+    rcases Nat.eq_zero_or_pos k with rfl | h
+    · exfalso; rw [pow_zero] at hu; omega
+    · exact h
+  have hW10 : 10 ≤ W := by rw [hWdef]; unfold FixedPoint.lnPrec; omega
+  have h2mu : 2 ^ m ≤ u := le_trans (Nat.le_mul_of_pos_right _ (by omega : 0 < v)) hbu
+  have hmk : m < k := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt h2mu hu)
+  have hE2 : k * (2 * W + 1) + 2 * (2 * W + 1) < E := by
+    have he : (k + 2) * (2 * W + 1) = k * (2 * W + 1) + 2 * (2 * W + 1) := by ring
+    rw [he] at hE; exact hE
+  have hkA : k ≤ k * (2 * W + 1) := Nat.le_mul_of_pos_right _ (by omega)
+  -- `lnFix W u v ≤ 2^{W+1}(m+1) ≤ 2^{W+k+2}`, and `2^{W-P-1} ≤ 2^{W+k+2}`
+  have hfix : FixedPoint.lnFix W u v ≤ 2 ^ (W + 1) * (m + 1) := FixedPoint.lnFix_le hv hvu
+  have hm1 : m + 1 ≤ 2 ^ (k + 1) := le_trans (by omega : m + 1 ≤ k + 1) (le_two_pow (k + 1))
+  have h1 : 2 ^ (W + 1) * (m + 1) ≤ 2 ^ (W + 1) * 2 ^ (k + 1) :=
+    Nat.mul_le_mul_left _ hm1
+  have hcomb : 2 ^ (W + 1) * 2 ^ (k + 1) = 2 ^ (W + k + 2) := by rw [← pow_add]; congr 1; omega
+  have h2 : (2 : ℕ) ^ (W - P - 1) < 2 ^ (W + k + 2) :=
+    Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hi : 0 < (2 : ℕ) ^ (W + k + 2) := Nat.two_pow_pos _
+  have hsum : FixedPoint.lnFix W u v + 2 ^ (W - P - 1) < 2 ^ (W + k + 3) := by
+    have h5 : (2 : ℕ) ^ (W + k + 3) = 2 * 2 ^ (W + k + 2) := by rw [pow_succ]; ring
+    omega
+  have hcast : ((FixedPoint.lnFix W u v : ℕ) : ℤ) + 2 ^ (W - P - 1)
+      = ((FixedPoint.lnFix W u v + 2 ^ (W - P - 1) : ℕ) : ℤ) := by push_cast; ring
+  rw [hcast, Int.natAbs_natCast]
+  exact lt_of_lt_of_le hsum (Nat.pow_le_pow_right (by norm_num) (by omega))
+
 /-! ### `Q₀ = max{q : 4 q^{2 r₀} ≤ N}` by the integer root `rootFloorC (2 r₀) ⌊N/4⌋` -/
 
 /-- `Q₀` is the integer `2r₀`-th root of `⌊N/4⌋` (`4 q^{2r₀} ≤ N ⟺ q^{2r₀} ≤ ⌊N/4⌋`). -/
