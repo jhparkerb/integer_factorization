@@ -212,7 +212,6 @@ theorem lll_slack :
     have : exp 4 = exp 1 ^ 4 := by rw [← exp_nat_mul]; norm_num
     rw [this]; nlinarith [pow_le_pow_left₀ (by norm_num) h2 4]
   unfold L23
-  push_cast
   calc (16 * ((P.d : ℝ) + 1) *
         (⌈((P.d + 1 : ℝ) * 2 ^ (((P.d : ℝ) + 3) / 2) * P.G)⌉₊ : ℝ))
       ≤ 16 * exp U * (2 * exp (2 * U + 3 * m + 5)) := by

@@ -1251,10 +1251,10 @@ theorem body_symm (n : ℕ) (a b : ℤ) (W₀ : ℕ) (h : LinearFormEquidist n (
     intro f
     refine Finset.sum_nbij' (fun w => w ∘ Fin.rev) (fun w => w ∘ Fin.rev) ?_ ?_ ?_ ?_ ?_
     · intro w hw
-      simp only [Finset.mem_coe, Fintype.mem_piFinset] at hw ⊢
+      simp only [Fintype.mem_piFinset] at hw ⊢
       exact fun i => hw _
     · intro w hw
-      simp only [Finset.mem_coe, Fintype.mem_piFinset] at hw ⊢
+      simp only [Fintype.mem_piFinset] at hw ⊢
       exact fun i => hw _
     · intro w _; funext i; simp
     · intro w _; funext i; simp

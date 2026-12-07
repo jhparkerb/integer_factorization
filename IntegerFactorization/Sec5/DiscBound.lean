@@ -240,8 +240,7 @@ theorem ftil_coeff (k : ℕ) : F.ftil.coeff k =
     if k = F.d then 1 else if k < F.d then F.c k * F.cd ^ (F.d - 1 - k) else 0 := by
   unfold FormField.ftil
   rw [coeff_add, coeff_X_pow, finsetSum_coeff]
-  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_range]
+  simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
   by_cases h1 : k = F.d
   · subst h1; simp
   · by_cases h2 : k < F.d <;> simp [h1, h2]

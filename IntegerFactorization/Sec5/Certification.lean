@@ -42,7 +42,7 @@ open Lengths in
 theorem lenAt_eq_zero_of_not_mem {K : Type} [Field K] [NumberField K] {θ : 𝓞 K}
     (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsPrime)
     {x : monoOrder θ} (hx : x ∉ 𝔭) : lenAt 𝔭 h𝔭 x = 0 := by
-  haveI := h𝔭
+  have := h𝔭
   rw [Lengths.lenAt_eq_ord θ 𝔭 x]
   exact Ring.ord_of_isUnit
     ((IsLocalization.AtPrime.isUnit_to_map_iff (Localization.AtPrime 𝔭) 𝔭 x).2 hx)
@@ -147,8 +147,8 @@ theorem ftil_dvd_of_ψ (hF : F.Hyp) {β : ℤ[X]} (h : F.ψ β = 0) : F.ftil ∣
 theorem span_isMaximal (hF : F.Hyp) {p : ℕ} (hp : p.Prime) (s : ℕ)
     (hs : (p : ℤ) ∣ F.ftil.eval (s : ℤ)) :
     (Ideal.span {(p : monoOrder F.θ), F.θA - (s : monoOrder F.θ)}).IsMaximal := by
-  haveI := Fact.mk hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
   let φ0 : ℤ[X] →+* ZMod p := Polynomial.eval₂RingHom (Int.castRingHom (ZMod p)) (s : ZMod p)
   have hφ0 : ∀ q : ℤ[X], φ0 q = ((q.eval (s : ℤ) : ℤ) : ZMod p) := by
     intro q
@@ -239,7 +239,7 @@ theorem norm_γ (hF : F.Hyp) (a b : ℤ) :
     have e0 := F.F_ca hd1 a 0
     rw [hsum, add_zero] at e0
     rw [← e0]
-    simp [Matrix.det_smul, hn]
+    simp [hn]
   · have hbQ : ((b : ℤ) : ℚ) ≠ 0 := by exact_mod_cast hb
     have hbt : (b : ℚ) * (((F.cd * a : ℤ) : ℚ) / b) = ((F.cd * a : ℤ) : ℚ) := by
       field_simp
@@ -320,8 +320,8 @@ theorem not_dvd_b (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
 theorem sOf_root (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) :
     (p : ℤ) ∣ F.ftil.eval ((F.sOf p a b : ℕ) : ℤ) := by
-  haveI := Fact.mk hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hd1 : 1 ≤ F.d := by have := hF.2.2.2.1; omega
   have hb0 : ((b : ℤ) : ZMod p) ≠ 0 := fun h =>
     F.not_dvd_b a b hab hp hpc hpf ((ZMod.intCast_zmod_eq_zero_iff_dvd b p).1 h)
@@ -367,8 +367,8 @@ theorem γ_not_mem_of_ne (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : �
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b)
     (𝔭 : Ideal (monoOrder F.θ)) (h𝔭 : 𝔭.IsMaximal) (hpm : (p : monoOrder F.θ) ∈ 𝔭)
     (hne : 𝔭 ≠ F.pOf p a b) : F.γ a b ∉ 𝔭 := by
-  haveI := Fact.mk hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
   intro hγ
   apply hne
   have hmax := F.pOf_isMaximal hF a b hab hp hpc hpf
@@ -463,8 +463,8 @@ theorem fab_ne_zero (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) : F.fab a b
 theorem pOf_card_and_mem (hF : F.Hyp) (a b : ℤ) (hab : Int.gcd a b = 1) {p : ℕ} (hp : p.Prime)
     (hpc : ¬ (p : ℤ) ∣ F.cd) (hpf : (p : ℤ) ∣ F.fab a b) :
     Nat.card (monoOrder F.θ ⧸ F.pOf p a b) = p ∧ F.γ a b ∈ F.pOf p a b := by
-  haveI := Fact.mk hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hmax := F.pOf_isMaximal hF a b hab hp hpc hpf
   have hroot := F.sOf_root hF a b hab hp hpc hpf
   let φ0 : ℤ[X] →+* ZMod p :=
@@ -532,8 +532,8 @@ theorem len_pOf (hC : ClassicalInputs)
   rw [F.norm_γ hF a b] at hcardA
   obtain ⟨hcard, hγmem⟩ := F.pOf_card_and_mem hF a b hab hp hpc hpf
   have hne : (F.cd ^ (F.d - 1) * F.fab a b).natAbs ≠ 0 := by
-    simpa [hcd0, hf0] using And.intro (pow_ne_zero (F.d - 1) hcd0) hf0
-  haveI : Finite (monoOrder F.θ ⧸ Ideal.span {F.γ a b}) :=
+    simp [hcd0, hf0]
+  have : Finite (monoOrder F.θ ⧸ Ideal.span {F.γ a b}) :=
     Nat.finite_of_card_ne_zero (by rw [hcardA]; exact hne)
   obtain ⟨ℓ, c, hℓ, hcc, hpc'⟩ := len_eq_of_card (F.γ a b) (F.pOf p a b) hp hcard hγmem
     (fun 𝔪 h𝔪 hγ hne' hpm => F.γ_not_mem_of_ne hF a b hab hp hpc hpf 𝔪 h𝔪 hpm hne' hγ)
@@ -608,7 +608,7 @@ theorem VA'_card_bound (F : FormField) (hF : F.Hyp) :
   obtain ⟨hfin, hle⟩ := card_modSquares_VA_le F.θ hF.1 F.cd.toNat hc0
   -- Proposition 2.5(2)
   obtain ⟨-, hfinA, hdimA, -⟩ := prop_2_5_2 F.θ hF.1
-  haveI := hfinA
+  have := hfinA
   have hb := card_le_of_dimF2Sq_le _ hdimA
   refine ⟨hfin, ?_⟩
   have hd : Module.finrank ℚ F.K = F.d := hF.2.1
@@ -888,11 +888,11 @@ theorem lemma_5_1_2 (hC : ClassicalInputs) :
       (∀ i ≤ F.d, |F.c i| ≤ 2 * (P.M : ℤ)) → (dimF2Sq (F.VA' hF) : ℝ) ≤ log P.N ^ 2 := by
   refine ⟨fun F hF => ?_, ?_⟩
   · obtain ⟨hfin, hcard, hrel⟩ := card_modSquares_VA'_and_discr_le hC F hF
-    haveI := hfin
+    have := hfin
     exact ⟨hfin, dimF2Sq_le_of_card_le _ hcard, hrel⟩
   · obtain ⟨N₀, h⟩ := card_modSquares_VA'_le_two_pow_log_sq
     refine ⟨N₀, fun P hP hN F hF hd hc => ?_⟩
-    haveI := (card_modSquares_VA'_and_discr_le hC F hF).1
+    have := (card_modSquares_VA'_and_discr_le hC F hF).1
     exact dimF2Sq_le_of_card_le _ (h P hP hN F hF hd hc)
 
 /-! ### Adleman quadratic characters -/
@@ -958,7 +958,7 @@ theorem char_core (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch Q�
   have hnd' : ¬ (ℓ : ℤ) ∣ discTilde F.θ := fun h => hnd (Dvd.dvd.mul_left h _)
   have hs' : (ℓ : ℤ) ∣ (minpoly ℤ F.θ).eval (s : ℤ) := by rw [hF.2.2.2.2.2]; exact hs
   obtain ⟨Q, hQ, hQπ, -⟩ := dedekindKummer hC F.θ hF.1 ℓ s hp hnd' hs'
-  haveI : Fact ℓ.Prime := ⟨hp⟩
+  have : Fact ℓ.Prime := ⟨hp⟩
   have hQ' : Q.𝔏 = F.charIdeal ℓ s := hQ
   rw [← hQ']
   have hcd1 : 1 ≤ F.cd := hF.2.2.2.2.1
@@ -978,7 +978,7 @@ theorem char_core (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch Q�
       simp only [MulMemClass.coe_mul] at hg'
       have hne : Q.𝔏 ≠ ⊤ := by
         rw [Ne, Ideal.eq_top_iff_one, Q.mem_iff]; simp
-      refine not_mem_of_mul_eq_int Q.𝔏 hne hp Q.ℓ_mem ?_ _ (g : 𝓞 F.K) (by push_cast; exact hg')
+      refine not_mem_of_mul_eq_int Q.𝔏 hne hp Q.ℓ_mem ?_ _ (g : 𝓞 F.K) (by exact hg')
       intro hd
       have hpp : Prime (ℓ : ℤ) := Nat.prime_iff_prime_int.1 hp
       rcases hpp.dvd_or_dvd hd with h1 | h1

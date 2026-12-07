@@ -1683,7 +1683,7 @@ theorem qdata_exists (hC : ClassicalInputs) (F : FormField) (hF : F.Hyp) (N xch 
   have hdisc' := abs_discr_pow_le hC F'
   rw [hfin] at hdisc'
   have hmR : (m : ℝ) = |((discr F' : ℤ) : ℝ)| := by
-    rw [hmdisc]; push_cast; simp
+    rw [hmdisc]; simp
   have hDe : D ≤ exp (F.d * log N ^ 2) := by
     calc D = exp (log D) := (Real.exp_log hD0).symm
       _ ≤ _ := exp_le_exp.2 hnum2
@@ -2068,7 +2068,7 @@ theorem jointKernel_card_le_four_frac_ge (hC : ClassicalInputs) : EvParams fun P
         3 * (kerSet F hF (F.Ich P.N P.xch) q).card ≤ 2 * (F.Ich P.N P.xch).card := by
     intro F hF hH
     have hfin := ((lemma_5_1_2 hC).1 F hF).1
-    haveI := hfin
+    have := hfin
     refine ⟨hfin, card_le_of_dimF2Sq_le _ (hsize F hF hH.1 (fun i hi => hH.2.1 i (hH.1 ▸ hi))),
       ?_, fun q hq =>
       kerSet_card q _ (hup F hF hH) (hin F hF hH q hq)⟩

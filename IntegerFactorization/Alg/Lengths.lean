@@ -110,7 +110,6 @@ theorem lenK_eq {x : K} {a b : monoOrder θ} (ha : a ≠ 0) (hb : b ≠ 0)
     simp only [MulMemClass.coe_mul, map_mul]
     have := hx.symm.trans hx'
     rw [div_eq_div_iff (hK b hb) (hK b' hb')] at this
-    push_cast
     linear_combination this
   have e := congrArg (lenAt 𝔭 h𝔭) hcross
   rw [lenAt_mul θ 𝔭 hb', lenAt_mul θ 𝔭 hb] at e
@@ -133,13 +132,13 @@ theorem exists_den (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (x : K) :
     exact ⟨1, one_pos, ⟨θ, Algebra.subset_adjoin rfl⟩, by simp⟩
   | algebraMap q =>
     refine ⟨q.den, q.den_pos, (q.num : monoOrder θ), ?_⟩
-    simp only [map_intCast, eq_ratCast]
+    simp only [eq_ratCast]
     rw [← Rat.cast_natCast, ← Rat.cast_mul, mul_comm, Rat.mul_den_eq_num]; simp
   | add y z _ _ hy hz =>
     obtain ⟨d1, hd1, a1, ha1⟩ := hy
     obtain ⟨d2, hd2, a2, ha2⟩ := hz
     refine ⟨d1 * d2, Nat.mul_pos hd1 hd2, (d2 : monoOrder θ) * a1 + (d1 : monoOrder θ) * a2, ?_⟩
-    simp only [AddMemClass.coe_add, MulMemClass.coe_mul, map_add, map_mul, map_natCast, ha1, ha2]
+    simp only [AddMemClass.coe_add, MulMemClass.coe_mul, map_add, map_mul, ha1, ha2]
     push_cast; ring
   | mul y z _ _ hy hz =>
     obtain ⟨d1, hd1, a1, ha1⟩ := hy
@@ -180,7 +179,7 @@ theorem lenK_mul (θ : 𝓞 K) (hθ : Algebra.adjoin ℚ {(θ : K)} = ⊤) (𝔭
   obtain ⟨a', b', ha', hb', rfl⟩ := exists_rep θ hθ hy
   rw [lenK_eq θ 𝔭 ha hb rfl, lenK_eq θ 𝔭 ha' hb' rfl,
     lenK_eq θ 𝔭 (mul_ne_zero ha ha') (mul_ne_zero hb hb') (by
-      simp only [MulMemClass.coe_mul, map_mul]; push_cast; field_simp),
+      simp only [MulMemClass.coe_mul, map_mul]; field_simp),
     lenAt_mul θ 𝔭 ha', lenAt_mul θ 𝔭 hb',
     ENat.toNat_add (lenAt_ne_top θ 𝔭 ha) (lenAt_ne_top θ 𝔭 ha'),
     ENat.toNat_add (lenAt_ne_top θ 𝔭 hb) (lenAt_ne_top θ 𝔭 hb')]
@@ -525,7 +524,7 @@ theorem sqSub_le_VA_and_card_modSquares_le (θ : 𝓞 K) (hθ : Algebra.adjoin �
     rw [h, abs_zero, abs_nonpos_iff] at hDK
     exact NumberField.discr_ne_zero K hDK
   obtain ⟨hSfin, hScard⟩ := Sbad_card θ hD0
-  haveI : Finite (Sbad θ) := hSfin.to_subtype
+  have : Finite (Sbad θ) := hSfin.to_subtype
   set sq := sqSub Kˣ with hsq_def
   set VA1 := VA θ hθ 1 with hVA1
   set W1 : Subgroup Kˣ := VA1 ⊓ (parMap θ).ker with hW1

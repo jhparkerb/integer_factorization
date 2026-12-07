@@ -159,7 +159,6 @@ theorem qchar_mul {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
       rw [neg_add, zpow_add₀ hl, mul_mul_mul_comm, this]
       ring
   rw [Q.qchar_eq hxy, Q.qchar_eq h, Q.qchar_eq h', ← map_mul]
-  congr 1
   simp only [map_mul]; ring
 
 theorem qchar_pm {x : K} (hx : x ≠ 0) : qchar ℓ Q.𝔏 x = 1 ∨ qchar ℓ Q.𝔏 x = -1 := by

@@ -218,7 +218,7 @@ theorem lenAt_eq_length_quot (γ : A) (𝔭 : Ideal A) [h𝔭 : 𝔭.IsMaximal] 
       exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _ (Ideal.subset_span rfl))
     · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker, hφ]
       exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_sup_left (Ideal.subset_span rfl))
-  letI : Algebra L (A ⧸ J) := φ.toAlgebra
+  let : Algebra L (A ⧸ J) := φ.toAlgebra
   let f : L →ₐ[L] A ⧸ J := Algebra.ofId L (A ⧸ J)
   have hf : Function.Surjective f := hφs
   have hkerf : RingHom.ker f = Ideal.span {algebraMap A L γ} := hkerφ

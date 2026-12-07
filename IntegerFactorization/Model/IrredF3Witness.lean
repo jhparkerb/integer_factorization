@@ -399,7 +399,7 @@ theorem irredRaw_support (Ci d : ℕ) :
 /-- A proposal accepts only a monic irreducible of degree `d`, on every coin sequence. -/
 theorem irredProp_support (Ci d : ℕ) :
     (irredProp Ci d).AllOut fun o => ∀ a, o = some (some a) → a ∈ IrredF3 d :=
-  allOut_bind (allOut_capLoop (irredRaw_support Ci d) 3) fun o ho =>
+  allOut_bind (allOut_capLoop (irredRaw_support Ci d) 3) fun _o ho =>
     allOut_pure fun a ha => ho a (Option.some.inj ha)
 
 /-- **The capped sampler returns only monic irreducibles of degree `d`**, on every coin

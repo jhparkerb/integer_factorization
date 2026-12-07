@@ -380,7 +380,7 @@ theorem splitEvent_prob_ge (hN : Odd N)
     rw [← card_muTwo hN]
     apply card_nbij' (fun t => t * t₀⁻¹) (fun ε => ε * t₀)
     · intro t ht
-      simp only [coe_filter, Set.mem_ofPred_eq, mem_filter, mem_univ, true_and] at ht ⊢
+      simp only [coe_filter, Set.mem_ofPred_eq, mem_univ, true_and] at ht ⊢
       simp only [muTwo, coe_filter, Set.mem_ofPred_eq, mem_univ, true_and]
       have : t ^ 2 = t₀ ^ 2 := by rw [ht₀, ← ht]; group
       rw [mul_pow, this, inv_pow, mul_inv_cancel]

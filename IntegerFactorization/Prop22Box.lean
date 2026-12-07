@@ -197,7 +197,7 @@ theorem real_li_of_lattice_basis (N m : ℤ) (hN : 0 < N) (hn : 0 < n) (B : Fin 
 /-- `Λₙ` has rank `n`. -/
 theorem finrank_lambda (N m : ℤ) (hN : 0 < N) (hn : 0 < n) :
     Module.finrank ℤ (LinearMap.ker (polyFormLin (n := n) N m)) = n := by
-  haveI : NeZero N.toNat := ⟨by omega⟩
+  have : NeZero N.toNat := ⟨by omega⟩
   have hfin : Finite ((Fin n → ℤ) ⧸ LinearMap.ker (polyFormLin (n := n) N m)) :=
     Finite.of_equiv (ZMod N.toNat) ((polyFormLin (n := n) N m).quotKerEquivOfSurjective
       (polyForm_surjective N m hn)).symm.toEquiv

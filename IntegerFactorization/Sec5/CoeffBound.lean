@@ -118,7 +118,7 @@ theorem cb_coeff_ftil {i : ℕ} (hi : i < F.d) :
 theorem cb_eval_map (σ : F.K →+* ℂ) (q : ℤ[X]) :
     σ (aeval (F.θ : F.K) q) = eval (σ (F.θ : F.K)) (q.map (Int.castRingHom ℂ)) := by
   rw [aeval_def, eval_map, hom_eval₂]
-  congr 1 <;> exact RingHom.ext_int _ _
+  congr 1; exact RingHom.ext_int _ _
 
 theorem cb_eval_map_ringOfIntegers (σ : F.K →+* ℂ) (q : ℤ[X]) :
     σ ((aeval F.θ q : 𝓞 F.K) : F.K) =
@@ -165,7 +165,7 @@ theorem cb_nodal (hF : F.Hyp) :
     have hroot : aeval F.θ F.ftil = 0 := by
       rw [← hF.2.2.2.2.2]; exact minpoly.aeval ℤ F.θ
     rw [← F.cb_eval_map_ringOfIntegers σ, hroot, Lagrange.eval_nodal]
-    simp only [ZeroMemClass.coe_zero, map_zero]
+    simp only [map_zero]
     exact (Finset.prod_eq_zero (Finset.mem_univ σ) (sub_self _)).symm
 
 theorem cb_coeff_abs_le {M : ℕ} (hM : 1 ≤ M) (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))
