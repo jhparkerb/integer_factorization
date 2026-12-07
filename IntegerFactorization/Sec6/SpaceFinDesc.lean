@@ -2,6 +2,7 @@ module
 
 public import IntegerFactorization.Sec6.SpaceFinLeaf
 public import IntegerFactorization.Sec6.EqTtryComp
+public import IntegerFactorization.Sec6.TunedComp
 
 @[expose] public section
 
@@ -263,5 +264,119 @@ theorem finB_descentTreeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) 
     _ _ fun p r => X.finB_algNodeC prim hfac s _ _ _ _ _ _) fun _ => Comp.finB_pure _
 
 end DescCtx
+
+/-! ### The tuned pair `(u₀, y*)` (`Tuned.tunedC`) -/
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+theorem finB_l2Pass (u : Unit) (s : ℤ × ℤ × ℤ) : (prim.l2Pass u s).FinB := by
+  unfold l2Pass; finB_tac
+
+theorem finB_log2FloorC (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : (prim.log2FloorC u v hv L).FinB := by
+  unfold log2FloorC
+  exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind
+    (Comp.finB_iterate (fun u s => prim.finB_l2Pass u s) _ _) fun _ => Comp.finB_pure _
+
+theorem finB_atanhPass (a2 b2 : ℤ) (u : Unit) (s : ℤ × ℤ × ℤ × ℤ) :
+    (prim.atanhPass a2 b2 u s).FinB := by
+  unfold atanhPass; finB_tac
+
+theorem finB_atanhSumC (W : ℕ) (a b : ℤ) (n : ℕ) : (prim.atanhSumC W a b n).FinB := by
+  unfold atanhSumC
+  exact Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind_pure (Comp.finB_iterate (fun u s => prim.finB_atanhPass _ _ u s) _ _) _
+
+theorem finB_lnFixC (W : ℕ) (u v m p : ℤ) : (prim.lnFixC W u v m p).FinB := by
+  unfold lnFixC
+  refine Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind
+    (prim.finB_atanhSumC _ _ _ _) fun _ => Comp.finB_bind (prim.finB_atanhSumC _ _ _ _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => DetCost.finB_run _
+
+theorem finB_roundDyC (P W : ℕ) (R : ℤ) : (prim.roundDyC P W R).FinB := by
+  unfold roundDyC
+  refine Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => ?_
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_lnDyC (P : ℕ) (u v : ℤ) (hv : v ≠ 0) (L : ℕ) : (prim.lnDyC P u v hv L).FinB := by
+  unfold lnDyC
+  exact Comp.finB_bind (prim.finB_log2FloorC _ _ _ _) fun _ => Comp.finB_bind
+    (prim.finB_lnFixC _ _ _ _ _) fun _ => prim.finB_roundDyC _ _ _
+
+theorem finB_expScaleFloorC (W : ℕ) (c d : ℤ) (n : ℕ) (an ad : ℤ) (neg : Bool) :
+    (prim.expScaleFloorC W c d n an ad neg).FinB := by
+  unfold expScaleFloorC
+  refine Comp.finB_bind (DescCtx.finB_expSumC prim _ _ _ _) fun _ =>
+    Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => ?_
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_floorDivIntC (a b : ℤ) (hb : b ≠ 0) : (prim.floorDivIntC a b hb).FinB := by
+  unfold floorDivIntC
+  exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) : (prim.ceilDivIntC a b hb).FinB := by
+  unfold ceilDivIntC
+  refine Comp.finB_bind (DetCost.finB_run _) fun _ => ?_
+  split
+  · exact Comp.finB_pure _
+  · exact Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+end Primitives
+
+namespace Tuned
+
+variable (prim : Primitives) (P : Params)
+
+theorem finB_lnhC (x : ℚ) (L : ℕ) : (Tuned.lnhC prim P x L).FinB := by
+  unfold lnhC; exact prim.finB_lnDyC _ _ _ _ _
+
+theorem finB_kappa0C : (Tuned.kappa0C prim P).FinB := by
+  unfold kappa0C
+  exact Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind (DetCost.finB_run _)
+    fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_pure _
+
+theorem finB_u0C (X : ℚ) (yk Lx Ly : ℕ) : (Tuned.u0C prim P X yk Lx Ly).FinB := by
+  unfold u0C
+  refine Comp.finB_bind (finB_lnhC prim P _ _) fun _ => Comp.finB_bind (finB_lnhC prim P _ _)
+    fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => ?_
+  split
+  · exact prim.finB_ceilDivIntC _ _ _
+  · exact Comp.finB_pure _
+
+theorem finB_lstarC (X : ℚ) (yk Lx Ly : ℕ) : (Tuned.lstarC prim P X yk Lx Ly).FinB := by
+  unfold lstarC
+  refine Comp.finB_bind (finB_lnhC prim P _ _) fun _ => Comp.finB_bind (finB_lnhC prim P _ _)
+    fun _ => Comp.finB_bind (finB_kappa0C prim P) fun _ => Comp.finB_bind
+    (finB_u0C prim P _ _ _ _) fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => ?_
+  split
+  · exact prim.finB_floorDivIntC _ _ _
+  · exact Comp.finB_pure _
+
+theorem finB_ygridC (yk ℓ : ℕ) : (Tuned.ygridC prim P yk ℓ).FinB := by
+  unfold ygridC; exact prim.finB_expScaleFloorC _ _ _ _ _ _ _
+
+/-- The tuned pair `(u₀, y*)` has bounded space and finitely many outputs. -/
+theorem finB_tunedC (X : ℚ) (k Lx Ly : ℕ) : (Tuned.tunedC prim P X k Lx Ly).FinB := by
+  unfold tunedC
+  split
+  · refine Comp.finB_bind (finB_u0C prim P _ _ _ _) fun _ => Comp.finB_bind
+      (finB_lstarC prim P _ _ _ _) fun _ => ?_
+    split
+    · exact Comp.finB_bind (finB_ygridC prim P _ _) fun _ => Comp.finB_pure _
+    · exact Comp.finB_pure _
+  · exact Comp.finB_pure _
+
+end Tuned
+
 
 end IntegerFactorization
