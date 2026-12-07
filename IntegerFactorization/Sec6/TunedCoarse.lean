@@ -532,6 +532,14 @@ theorem detB_tunedC_ctx (hC : 1 ≤ prim.C) (h : Coarse P ℓ) (X : ℚ) (k : �
     rw [if_neg hin, tuned_eq, if_neg hin]
     exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
 
+/-- The time of `tunedC` in units `V`: `2^74 (ℓ+1)² (B+1)²` for `B = (C+3)·16ℓ²`. -/
+noncomputable def unitTime (C ℓ : ℕ) : ℕ :=
+  2 ^ 74 * (ℓ + 1) ^ 2 * ((C + 3) * (16 * ℓ ^ 2) + 1) ^ 2
+
+/-- The space of `tunedC` in units `V`: `100·E` for `E = 2^30 (B+1)²`, `B = (C+3)·16ℓ²`. -/
+noncomputable def unitSpace (C ℓ : ℕ) : ℕ :=
+  100 * operandE (operandB C ℓ)
+
 end Tuned
 
 end IntegerFactorization

@@ -828,6 +828,67 @@ theorem cst_eqTtryC_root (hS : X.Sz prim B V) (hX : X.Num) (q : ℕ) (hq : q ≠
   (cst_eqTtryC hS hX q 2.75 hq hqN (Or.inr (by norm_num)) hEN (by simpa using hTN)).weaken
     fun x hx => by rw [hx]; norm_num
 
+/-- The tuned pair `(u₀, y*)` step (Lemma 2.8): `Tuned.tunedC` at the scale `Xr` (denominator at
+most `N`) is charged `Tuned.unitTime C (lg N)` units of `V` in time and `Tuned.unitSpace C (lg N)`
+units in space, and returns `Params.tuned Xr k`. -/
+theorem cst_tunedC (hS : X.Sz prim B V) (hX : X.Num) (Xr : ℚ) (k : ℕ) (hXd : Xr.den ≤ X.C.N) :
+    (Tuned.tunedC prim X.C.P Xr k (2 * lg X.C.N) (lg X.C.N)).Cst V S₂ T
+      (Tuned.unitTime prim.C (lg X.C.N)) 0 (Tuned.unitSpace prim.C (lg X.C.N))
+      (· = X.C.P.tuned Xr k) := by
+  have hC := prim.one_le_C
+  have hdet := Tuned.detB_tunedC_ctx prim hC hX.tuned_coarse Xr k hXd
+  have hU := hS.unit
+  have hbig := hS.big
+  set ℓ := lg X.C.N with hℓ
+  have hℓ1 : 1 ≤ ℓ := one_le_lg _
+  set b := EqTtry.operandB prim.C ℓ with hb
+  have hb1 : 1 ≤ b := by
+    rw [hb]; unfold EqTtry.operandB
+    have : 1 ≤ 16 * ℓ ^ 2 := by nlinarith
+    nlinarith
+  have hbB : b ≤ B := hbig
+  have hB1 := hU.one_le
+  have hCD : prim.C * (b + 1) ^ 2 ≤ 4 * V := by
+    have h2 : b + 1 ≤ 2 * B := by omega
+    calc prim.C * (b + 1) ^ 2 ≤ prim.C * (2 * B) ^ 2 :=
+          Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h2 2)
+      _ = 4 * (prim.C * B ^ 2) := by ring
+      _ ≤ 4 * V := Nat.mul_le_mul_left _ hU.time
+  have hCV : prim.C ≤ V := by
+    have : prim.C ≤ prim.C * B ^ 2 := Nat.le_mul_of_pos_right _ (pow_pos hB1 2)
+    exact this.trans hU.time
+  have hV1 : 1 ≤ V := hC.trans hCV
+  have hEo : EqTtry.operandE b = 2 ^ 30 * (b + 1) ^ 2 := rfl
+  have hEo1 : 1 ≤ EqTtry.operandE b := by
+    rw [hEo]; exact Nat.one_le_iff_ne_zero.2 (by positivity)
+  have ht : 2300 * (ℓ + 1) ^ 2 * (prim.C * (EqTtry.operandE b) ^ 2) ≤
+      Tuned.unitTime prim.C ℓ * V := by
+    set D := (b + 1) ^ 2 with hD
+    have h1 : 2300 * (ℓ + 1) ^ 2 * (prim.C * (EqTtry.operandE b) ^ 2) =
+        2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (prim.C * D)) := by rw [hEo]; ring
+    have h3 : (ℓ + 1) ^ 2 * D * (prim.C * D) ≤ (ℓ + 1) ^ 2 * D * (4 * V) :=
+      Nat.mul_le_mul_left _ hCD
+    have h4 : Tuned.unitTime prim.C ℓ * V = 2 ^ 74 * ((ℓ + 1) ^ 2 * D * V) := by
+      unfold Tuned.unitTime; rw [hD, hb]; unfold EqTtry.operandB; ring
+    rw [h1, h4]
+    calc 2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (prim.C * D))
+        ≤ 2300 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * (4 * V)) := Nat.mul_le_mul_left _ h3
+      _ = 9200 * 2 ^ 60 * ((ℓ + 1) ^ 2 * D * V) := by ring
+      _ ≤ 2 ^ 74 * ((ℓ + 1) ^ 2 * D * V) := Nat.mul_le_mul_right _ (by norm_num)
+  have hs : 42 * (EqTtry.operandE b + 1) + 2 * (prim.C * EqTtry.operandE b) ≤
+      Tuned.unitSpace prim.C ℓ * V := by
+    unfold Tuned.unitSpace
+    rw [← hb]
+    set Eo := EqTtry.operandE b
+    have h1 : Eo * 1 ≤ Eo * V := Nat.mul_le_mul_left _ hV1
+    have h2 : prim.C * Eo ≤ Eo * V := by
+      rw [Nat.mul_comm Eo V]; exact Nat.mul_le_mul_right _ hCV
+    have e : 100 * Eo * V = 100 * (Eo * V) := by ring
+    omega
+  have hm : (Tuned.tunedC prim X.C.P Xr k (2 * ℓ) ℓ).Meas :=
+    (Tuned.ok_tunedC prim X.C.P Xr k (2 * ℓ) ℓ).meas
+  exact (DetB.cst hm hdet ht hs).weaken fun x hx => by rw [hx]
+
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
 theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
