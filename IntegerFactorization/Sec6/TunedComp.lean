@@ -247,6 +247,53 @@ theorem detB_ygridC {yk ℓ E : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
   simp only [if_true]
   rw [hgrid, Int.toNat_of_nonneg (by apply Int.ediv_nonneg (by positivity); positivity)]
 
+/-! ### `κ̂₀` read off the stored dyadic field `κ0h` as a scaled integer -/
+
+/-- A dyadic rational `q` (at scale `Q`) recovered from the scaled integer
+`q.num·2^Q / q.den`: `q.den ∣ 2^Q`, so the division is exact and dividing by `2^Q` returns `q`. -/
+theorem dyadic_scale_eq {Q : ℕ} {q : ℚ} (h : IsDyadic Q q) :
+    (((q.num * 2 ^ Q) / (q.den : ℤ) : ℤ) : ℚ) / 2 ^ Q = q := by
+  have hdvdP : (q.den : ℤ) ∣ (2 : ℤ) ^ Q := by
+    have hqa : ((q * 2 ^ Q).num : ℚ) = q * 2 ^ Q := Rat.intCast_num_of_den_eq_one h
+    have hq : q = Rat.divInt (q * 2 ^ Q).num ((2 : ℤ) ^ Q) := by
+      rw [Rat.divInt_eq_div]; push_cast; rw [hqa]; field_simp
+    have hdv := Rat.den_dvd (q * 2 ^ Q).num ((2 : ℤ) ^ Q)
+    rwa [← hq] at hdv
+  obtain ⟨m, hm⟩ : (q.den : ℤ) ∣ q.num * 2 ^ Q := Dvd.dvd.mul_left hdvdP q.num
+  have hden0 : (q.den : ℤ) ≠ 0 := by exact_mod_cast q.den_nz
+  rw [hm, Int.mul_ediv_cancel_left _ hden0]
+  have h2 : (2 : ℚ) ^ Q ≠ 0 := by positivity
+  have hmq : (q.num : ℚ) * 2 ^ Q = (q.den : ℚ) * (m : ℚ) := by exact_mod_cast hm
+  have hdq : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_nz
+  rw [div_eq_iff h2, ← Rat.num_div_den q]
+  field_simp
+  linear_combination -hmq
+
+/-- `κ̂₀` as the scaled integer `κ0h.num·2^{Plog} / κ0h.den`: `pow2C`, one `mul`, one `divmod`. -/
+noncomputable def kappa0C : Comp ℤ :=
+  prim.pow2C P.Plog >>=ᶜ fun D =>
+  (prim.mul P.κ0h.num D).run >>=ᶜ fun m =>
+  (prim.divmod m (P.κ0h.den : ℤ) (by exact_mod_cast P.κ0h.den_nz)).run >>=ᶜ fun qr =>
+  Comp.pure qr.1
+
+theorem ok_kappa0C : (Tuned.kappa0C prim P).Ok := by
+  unfold kappa0C
+  exact Comp.ok_bind (prim.ok_pow2C _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+theorem out_kappa0C (ω : ℕ → Bool) :
+    (Tuned.kappa0C prim P).out ω = some ((P.κ0h.num * 2 ^ P.Plog) / (P.κ0h.den : ℤ)) := by
+  unfold kappa0C
+  rw [Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some,
+    Comp.out_bind, DetCost.out_run, Option.bind_some,
+    Comp.out_bind, DetCost.out_run, Option.bind_some]
+  rfl
+
+/-- The scaled integer `kappa0C` returns, divided by `2^{Plog}`, is `κ0h` (under its dyadicity). -/
+theorem kappa0C_eq (h : IsDyadic P.Plog P.κ0h) :
+    (((P.κ0h.num * 2 ^ P.Plog) / (P.κ0h.den : ℤ) : ℤ) : ℚ) / 2 ^ P.Plog = P.κ0h :=
+  dyadic_scale_eq h
+
 end Tuned
 
 end IntegerFactorization
