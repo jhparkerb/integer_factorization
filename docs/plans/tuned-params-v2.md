@@ -12,7 +12,26 @@
   (`FixedPoint.lnDy` / `expFloor` / `expDy` at `P_log`); their windows are the theorems
   `Spec.lnh_spec` / `Spec.Y_win` / `Spec.ygrid_win` (same names → call sites unchanged).
   `Params.ofN` staging collapsed. Build 0/0; Audit, DocRefs, GlueAudit, FactorMap all green.
-- **Phase T (discharge `tuned`): in progress on `v2-tuned`.**
+- **Phase T (discharge `tuned`): in progress on `v2-tuned`.** Evaluator value/cost layer under way
+  in `Sec6/TunedComp.lean` (builds green). Committed so far:
+  - `ceilDivIntC` / `floorDivIntC` (+ `out`, `ok`, `ceilDivInt_val = ⌈a/b⌉`, `ediv_eq_rat_floor`).
+  - `lnhC`: `lnhC_eq` (value bridge `P.lnh x = lnDyNum/2^Plog`), `detB_lnhC` (cost from `detB_lnDyC`
+    under `LnFixBound` + `hRh`).
+  - `Q0C`: `Q0_eq_rootFloor` (`Q0 = rootFloor (2r₀) ⌊N/4⌋`), `out_Q0C` (under root fuel `hAL`).
+  - `ygridC`: `detB_ygridC` (value `= ygridVal = P.ygrid` via `scaleFloor_neg`; cost from
+    `detB_expScaleFloorC`) under `ScaleBound`, `ℓ > 0`, `u_cap > 0`.
+  - `kappa0C`: reads the stored field `κ0h` as scaled integer `κ0h.num·2^Plog/κ0h.den`
+    (`dyadic_scale_eq`, `kappa0C_eq`). **Wrinkle:** for a general `Spec` `P`, `κ0h` is only
+    *window*-dyadic (`κ0h_spec`), not `= halfLn2Dy`, so it must be read, not recomputed.
+  - Design wrinkles resolved: `(max 1 _ : ℚ)` in `Params.ygrid` elaborates as `max` in ℚ (use
+    `Nat.cast_max`); floor exp variants have no pure `out` lemma, values come via
+    `detB_expScaleFloorC`/`detB_expFloorC` + `scaleFloor_*`; `ygrid` needs an `ℓ = 0` / `t = 0`
+    guard (handled by requiring `ℓ > 0` in `detB_ygridC`).
+  - **Remaining in Phase T:** `out_lnhC`, `u0C`/`lstarC` (scale arithmetic via the div wrappers +
+    `kappa0C`), `YfunC`/`YC` (`expFloorC`, branch on `J`), `JC` (bounded `mul` loop + `Nat.find`
+    identification), `tunedC` (`out_tunedC` value `= P.tuned` in range; `detB_tunedC`; `finB`),
+    then **`Tuned.Coarse` + `coarse_of_spec` (the hard ~70%)**, the `DescCtx.tunedC` rewiring +
+    field removal, and the four gates.
 - **Phase P (discharge `params`): not started.**
 
 ## Locked design — the value machinery (verified)
