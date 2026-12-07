@@ -472,7 +472,7 @@ theorem out_eH0C (p : ℕ) (ω : ℕ → Bool) : (X.eH0C prim p).out ω = some (
           split
           · simp [Comp.out, Comp.pure]
           · next h =>
-            simp only [h, Bool.false_eq_true, ↓reduceIte, Comp.out_bind, DetCost.out_run,
+            simp only [Comp.out_bind, DetCost.out_run,
               Option.bind_some]
             split <;> rfl), Option.bind_some, X.foldl_eH0Pass hp]
     have hsz : X.C.P.eH0 p ≤ X.C.P.H0.size := by

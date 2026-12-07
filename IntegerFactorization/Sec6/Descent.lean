@@ -281,7 +281,7 @@ end IntegerFactorization
 
 namespace IntegerFactorization
 
-open Dist
+open _root_.IntegerFactorization.Dist
 
 theorem DOut.valid_bindD {α β : Type} {d : Dist (DOut α)} {f : α → Dist (DOut β)}
     (hd : d.Valid) (hf : ∀ a, (f a).Valid) : (DOut.bindD d f).Valid := by

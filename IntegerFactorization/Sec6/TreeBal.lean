@@ -122,8 +122,8 @@ theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.
         then 1 else 0)) % 2 =
       if s = ι ∧ p = q ∧ ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
         then 1 else 0 := by
-  haveI : Fact p.Prime := ⟨hp⟩
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have : Fact p.Prime := ⟨hp⟩
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hcast : ((childRes p w : ℕ) : ZMod p) = (w.1 : ZMod p) * (w.2 : ZMod p)⁻¹ :=
     ZMod.natCast_zmod_val _
   have hCne : ∀ s, (X.Cside ι q w s).natAbs ≠ 0 := fun s => by
@@ -353,8 +353,8 @@ theorem bal_root (w : ℤ × ℤ) (yc B : ℕ) (hpos : 0 < X.fs .one w)
       (if p ∈ childPrimes (X.fs .one w) B yc (X.cds .one) ∧
         ((t : ℤ) : ZMod p) = ((X.cds .one : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
         then 1 else 0)) % 2 = 0 := by
-  haveI : Fact p.Prime := ⟨hp⟩
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have : Fact p.Prime := ⟨hp⟩
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hcast : ((childRes p w : ℕ) : ZMod p) = (w.1 : ZMod p) * (w.2 : ZMod p)⁻¹ :=
     ZMod.natCast_zmod_val _
   have hne : (X.fs .one w).natAbs ≠ 0 := by omega

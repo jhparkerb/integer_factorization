@@ -80,7 +80,7 @@ theorem eval_deriv_ftil (c : C.Vec) (x : ℤ) :
   · rw [derivative_sum, eval_finsetSum]
     refine Finset.sum_congr rfl fun i _ => ?_
     split_ifs with h
-    · rw [derivative_C_mul_X_pow]; simp only [eval_mul, eval_C, eval_pow, eval_X]; push_cast; ring
+    · rw [derivative_C_mul_X_pow]; simp only [eval_mul, eval_C, eval_pow, eval_X]; ring
     · simp
 
 
@@ -123,7 +123,7 @@ theorem latHom_single (i : Fin (C.d + 1)) (a : ℤ) :
   simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
   rw [Finset.sum_eq_single i]
   · simp
-  · intro b _ hb; simp [Pi.single_apply, hb]
+  · intro b _ hb; simp [hb]
   · simp
 
 theorem latHom_vecSh (i j : Fin (C.d + 1)) :

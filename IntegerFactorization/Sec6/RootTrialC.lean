@@ -131,7 +131,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   unfold rootF
   -- `gcd(a₀, b₀) = 1`
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
-  try dsimp only
   by_cases h1 : Int.gcd w.1 w.2 = 1
   swap
   · rw [if_neg h1, if_pos h1]; exact TrialLE.pure_skip _ _ _
@@ -141,7 +140,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_subC _ _)) (prim.out_subC _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
-  try dsimp only
   unfold Comp.gateC
   set g := Int.gcd (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) (X.C.P.N : ℤ) with hg'
   by_cases h2 : 1 < g ∧ g < X.C.P.N
@@ -152,21 +150,18 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   rw [if_neg h3, if_neg h3]
   -- `n_rat = (a₀g₁ − b₀g₀)/q₀ ∈ ℤ`: the remainder is `0` on the lattice
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_divC _ _)) (prim.out_divC _ _) ?_
-  try dsimp only
   rw [if_pos (Int.emod_eq_zero_of_dvd (dvd_rat_of_latBox hq hg hw))]
   set nr : ℤ := (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / q₀ with hnr
   -- `n_alg`, `n′_alg` and the range checks
   refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
-  try dsimp only
   by_cases h6 : 1 ≤ nr ∧ nr ≤ s
   swap
   · rw [decide_eq_false h6, if_neg Bool.false_ne_true, if_pos (fun h => h6 ⟨h.1, h.2.1⟩)]
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h6, if_pos rfl]
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
-  try dsimp only
   by_cases h6' : 1 ≤ X.fs .one w ∧ X.fs .one w ≤ s
   swap
   · rw [decide_eq_false h6', if_neg Bool.false_ne_true,
@@ -174,7 +169,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
     exact TrialLE.pure_skip _ _ _
   rw [decide_eq_true h6', if_pos rfl]
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
-  try dsimp only
   by_cases h6'' : 1 ≤ X.fs .two w ∧ X.fs .two w ≤ s
   swap
   · rw [decide_eq_false h6'', if_neg Bool.false_ne_true,
@@ -199,7 +193,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
       rw [X.out_tunedC prim hP hL _ _ _ one_pos (by exact_mod_cast hN.le)]
       simp only [PolyCtx.tuned0]
       congr 3; push_cast; ring) ?_
-  try dsimp only
   by_cases h7 : (2 : ℤ) ^ 100 ≤ ((X.C.P.tuned (nr : ℚ) X.C.P.J).2 : ℤ) ∧
       (2 : ℤ) ^ 100 ≤ ((X.C.tuned0 w).2 : ℤ)
   swap
@@ -213,7 +206,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   -- `w̃_{y_r,u_r}(n_rat) > 0` and `v_p(n_rat) ≤ 1` on `P(y_r)`
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_wtC _ _ _))
     (prim.out_wtC_facList hy1 (X.C.P.ten_le_tuned_fst _ _) h6.1) ?_
-  try dsimp only
   have hw0 := wt_nonneg (X.C.P.tuned (nr : ℚ) X.C.P.J).2 (X.C.P.tuned (nr : ℚ) X.C.P.J).1 nr
   by_cases h8 : 0 < wt (X.C.P.tuned (nr : ℚ) X.C.P.J).2 (X.C.P.tuned (nr : ℚ) X.C.P.J).1 nr
   swap
@@ -221,7 +213,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
     exact TrialLE.pure_skip _ _ _
   rw [if_pos ((rat_num_toNat_pos hw0).2 h8)]
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_sqfreeDyC _ _)) (fun ω => rfl) ?_
-  try dsimp only
   have hsq := sqfreeDy_iff (X.C.P.tuned (nr : ℚ) X.C.P.J).2 nr.toNat
   by_cases h9 : ∀ p ∈ dyadicPrimes (X.C.P.tuned (nr : ℚ) X.C.P.J).2, nr.toNat.factorization p ≤ 1
   swap
@@ -232,7 +223,6 @@ theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   -- `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact coin
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_wtC _ _ _))
     (prim.out_wtC_facList hy2 (X.C.P.ten_le_tuned_fst _ _) h6'.1) ?_
-  try dsimp only
   obtain ⟨hPQ, hQ, hr⟩ := rat_frac
     (wt_nonneg (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w))
     (wt_le_one hy2 (X.C.P.ten_le_tuned_fst _ _) _)

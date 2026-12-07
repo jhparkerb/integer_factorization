@@ -496,7 +496,7 @@ theorem space_trialDivC_le (prim : Primitives) {n : ℕ} {ts : List ℕ} (hts : 
     | none =>
       intro d hd
       simp only [tdVal] at hd
-      split_ifs at hd <;> simp_all
+      split_ifs at hd; simp_all
   · intro t s ht hs ω
     have hb : Sized.bits s ≤ n.size + 2 := by
       cases s with

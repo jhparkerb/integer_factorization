@@ -357,7 +357,7 @@ theorem ebnd_drawZTail {L : ℕ} (hL : lg P.N ≤ L) :
         exact lt_pow_mono (nat_lt_of_bits (show Sized.bits u ≤ prim.C * lg (P.N - 1) by omega))
           hCL
       have hu' : ((u : ℕ) : ℤ).natAbs < 2 ^ E := by simpa using lt_pow_mono hu (by omega)
-      have h1 : ((1 : ℤ)).natAbs < 2 ^ E := by simpa using Nat.one_lt_two_pow (by omega)
+      have h1 : ((1 : ℤ)).natAbs < 2 ^ E := by simp
       refine (Bnd.bind_le (b := prim.C * E) (t₂ := 0) (s₂ := 0) (prim.bnd_add hE1 hu' h1)
         (fun x hx => ⟨hx.2, bnd_pure ?_⟩) (by omega) le_rfl (by omega)).ebnd
         (Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _).1
@@ -2140,7 +2140,7 @@ theorem trialHyp_ofN (prim : Primitives) {N : ℕ}
     unfold DescCtx.cf
     split
     · exact lt_of_le_of_lt (hD.coeff_le ι _) hNL
-    · simpa using Nat.one_le_two_pow
+    · simp
   have hcd : ∀ ι, (Phase.cdS D.1 ι).natAbs < 2 ^ lg N := fun ι =>
     lt_of_le_of_lt (hD.coeff_le ι _) hNL
   have hch : ∀ ι j, (Phase.chars D.1 ι j).1 < 2 ^ ((Params.ofN N).Kch + 1) ∧

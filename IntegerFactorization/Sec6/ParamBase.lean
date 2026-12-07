@@ -1016,7 +1016,7 @@ theorem out_paramWC (Mpre Kxi : ℕ) (ω : ℕ → Bool) :
     Option.bind_some]
   by_cases hK : Kxi = 0
   · subst hK
-    simp only [Nat.cast_zero, mul_zero, dif_pos, Nat.mul_zero, Nat.div_zero]
+    simp only [Nat.cast_zero, mul_zero, dif_pos, Nat.div_zero]
     rfl
   · have hne : (6 * (Kxi : ℤ)) ≠ 0 := by
       have : (0 : ℤ) < Kxi := by exact_mod_cast Nat.pos_of_ne_zero hK

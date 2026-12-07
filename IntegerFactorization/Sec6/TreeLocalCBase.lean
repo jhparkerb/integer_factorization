@@ -358,11 +358,9 @@ theorem allOut_boxDrawC {q rq : ℕ} {v₁ v₂ : ℤ × ℤ}
   refine Comp.allOut_bind_any fun o₁ => ?_
   rcases o₁ with _ | u₁
   · exact Comp.allOut_pure (by intro a ha; cases ha)
-  try dsimp only
   refine Comp.allOut_bind_any fun o₂ => ?_
   rcases o₂ with _ | u₂
   · exact Comp.allOut_pure (by intro a ha; cases ha)
-  try dsimp only
   intro ω o ho a ha
   rw [out_boxPtC prim] at ho
   cases ho
@@ -392,7 +390,6 @@ theorem allOut_nodeTrialC (hfac : FacSpec fac X.C.N) {s : ℤ}
   rcases o with _ | w
   · exact Comp.allOut_pure (by intro a ha; cases ha)
   have hw := ho w rfl
-  try dsimp only
   refine Comp.allOut_det_bind (prim.out_gcdC _ _) ?_
   refine Comp.allOut_ite (fun h1 => ?_) (fun _ => Comp.allOut_pure (by intro a ha; cases ha))
   refine Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>
@@ -448,7 +445,6 @@ theorem allOut_rootTrialC (hfac : FacSpec fac X.C.N) {s : ℤ}
   rcases o with _ | w
   · exact Comp.allOut_pure (by intro a ha; cases ha)
   have hw := ho w rfl
-  try dsimp only
   refine Comp.allOut_det_bind (prim.out_gcdC _ _) ?_
   refine Comp.allOut_ite (fun h1 => ?_) (fun _ => Comp.allOut_pure (by intro a ha; cases ha))
   refine Comp.allOut_det_bind (DetCost.out_run _) ?_
@@ -528,12 +524,10 @@ theorem fail_kidsC_le {β : Type} [Sized β] {y : ℕ} (hyN : y < X.C.N) (s' : S
       exact Int.natCast_dvd_natCast.2 this
     rw [Comp.outProb_det (X.ok_childOkC prim _ _ _).1 (X.out_childOkC prim _ _ _)
       (by
-        try dsimp only
         split
         · exact (X.ok_childGateC prim _ _
             (Comp.ok_bind (prim.ok_resC _ _ _) fun _ => hcall _ _)).1
         · exact Comp.meas_pure _)]
-    try dsimp only
     by_cases hok : ((X.C.P.B : ℤ) < (pe.1 : ℤ) ∧ (pe.1 : ℤ) ≤ (y : ℤ)) ∧
         ¬ (pe.1 : ℤ) ∣ X.cds s' ∧ pe.2 % 2 = 1
     · rw [decide_eq_true hok, if_pos rfl]
@@ -551,7 +545,6 @@ theorem fail_kidsC_le {β : Type} [Sized β] {y : ℕ} (hyN : y < X.C.N) (s' : S
           split
           · exact Comp.ok_pure _
           · exact Comp.ok_bind (prim.ok_resC _ _ _) fun _ => hcall _ _)).1]
-      try dsimp only
       have hg : Int.gcd (pe.1 : ℤ) (X.C.N : ℤ) = Nat.gcd pe.1 X.C.N := Int.gcd_natCast_natCast _ _
       rw [hg]
       unfold Comp.gateC
@@ -566,11 +559,9 @@ theorem fail_kidsC_le {β : Type} [Sized β] {y : ℕ} (hyN : y < X.C.N) (s' : S
       rw [if_neg h1, if_neg hgN]
       rw [Comp.outProb_det (prim.ok_dvdC _ _).1 (prim.out_dvdC _ _)
         (by
-          try dsimp only
           split
           · exact Comp.meas_pure _
           · exact (Comp.ok_bind (prim.ok_resC _ _ _) fun _ => hcall _ _).1)]
-      try dsimp only
       rw [decide_eq_false hb, if_neg Bool.false_ne_true]
       rw [Comp.outProb_det (prim.ok_resC _ _ _).1 (prim.out_resC hpp _ _ hb) (hcall _ _).1]
       exact hrec pe.1 hmem

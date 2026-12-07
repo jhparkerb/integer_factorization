@@ -372,9 +372,9 @@ theorem pot_filter : ∀ l : List (Finset (ZMod p)),
   | S :: l => by
     have ih := pot_filter l
     by_cases h2 : 2 ≤ S.card
-    · simp [List.filter_cons, h2, ih]
+    · simp [h2, ih]
     · have : S.card - 1 = 0 := by omega
-      simp [List.filter_cons, h2, ih, this]
+      simp [h2, ih, this]
 
 /-- A list of one-element sets is a list of singletons. -/
 theorem exists_singletons : ∀ l : List (Finset (ZMod p)), (∀ S ∈ l, S.card = 1) →
@@ -575,7 +575,7 @@ theorem czFinishC_out (R : Finset (ZMod p)) (st : CZState) (hI : CZInv R st) (ω
       simp only [List.map_map]
       refine List.map_congr_left fun a _ => ?_
       exact root_of_singleton a
-    simp only [List.map_nil, if_pos rfl]
+    simp only [List.map_nil]
     simp only [czFinishC]
     rw [hheads]
     refine Comp.DetVal.out ?_ ω
@@ -984,8 +984,8 @@ theorem czPot_init_le (R : Finset (ZMod p)) : czPot (czPlace [prl R] ([], [])) �
   simp only [List.map_nil, List.map_cons, List.nil_append] at h
   rw [h, czPot_prl]
   by_cases h2 : 2 ≤ R.card
-  · simp [List.filter_cons, h2]
-  · simp [List.filter_cons, h2]
+  · simp [h2]
+  · simp [h2]
 
 /-- **Timeout of Cantor–Zassenhaus root finding** (PDF pp. 41–42, 45): with the splits capped at
 `Tcz` and each draw at `T ≥ 2` attempts, `czRootsC` on `∏_{s ∈ R}(X − s)` (`ℓ > 9`) times out

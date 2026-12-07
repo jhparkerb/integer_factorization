@@ -80,7 +80,7 @@ theorem pi {ι : Type*} [Finite ι] {β : ι → Type*} {f : (i : ι) → X → 
     have : (fun i => f i x) = v := funext hx
     rw [this]; exact hv
   rw [e]
-  haveI := Fintype.ofFinite ι
+  have := Fintype.ofFinite ι
   exact MeasurableSet.biUnion (hc.mono Set.inter_subset_left) fun v _ =>
     MeasurableSet.iInter fun i => (h i).2 {v i}
 

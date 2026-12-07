@@ -41,7 +41,7 @@ theorem latHom_cstar : C.latHom C.cstar = (C.rN : ZMod C.N) := by
   simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk]
   rw [Finset.sum_eq_single (0 : Fin (C.d + 1))]
   · simp
-  · intro b _ hb; simp [Pi.single_apply, hb]
+  · intro b _ hb; simp [hb]
   · simp
 
 open Classical in
@@ -178,7 +178,6 @@ theorem shift_core : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     exact Finset.sum_congr rfl fun c _ => by rw [Finset.mul_sum]
   have hrhs : μ.sum (fun δ m => m * C.E0 C.LNBt (fun c => Φ (c + δ))) ≤ K / m := by
     rw [hsumf _ (fun _ => by simp) (fun _ _ _ => by ring)]
-    beta_reduce
     rw [← Finset.mul_sum]
     have h2 := hsumE (fun u c => Φ (c + u • v))
     beta_reduce at h2

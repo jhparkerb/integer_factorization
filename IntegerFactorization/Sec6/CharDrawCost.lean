@@ -213,10 +213,10 @@ theorem detB_chBoundsC (P : Params) :
     · simp
     · exact hpow
   have h1 : ((1 : ℤ)).natAbs < 2 ^ E := by
-    simpa using Nat.one_lt_two_pow (show E ≠ 0 by omega)
+    simp
   have hsum : ((if P.Kch = 0 then 0 else (2 : ℤ) ^ (P.Kch - 1)) + 1).natAbs < 2 ^ E := by
     split_ifs
-    · simpa using Nat.one_lt_two_pow (show E ≠ 0 by omega)
+    · simp
     · have h2 : (2 : ℕ) ^ (P.Kch - 1) + 1 < 2 ^ E := by
         have : 2 ^ E = 4 * 2 ^ P.Kch := by rw [hE]; ring
         have h3 : 2 ^ (P.Kch - 1) ≤ 2 ^ P.Kch := Nat.pow_le_pow_right (by norm_num) (by omega)
@@ -295,7 +295,7 @@ theorem ebnd_chDraw (P : Params) (f : ℤ[X]) (hf : f.Monic) (hdeg : 0 < f.natDe
     have hsum : ((if P.Kch = 0 then (0 : ℤ) else 2 ^ (P.Kch - 1)) + 1).natAbs <
         2 ^ (P.Kch + 2) := by
       split_ifs
-      · simpa using Nat.one_lt_two_pow (show P.Kch + 2 ≠ 0 by omega)
+      · simp
       · have h3 : 2 ^ (P.Kch - 1) ≤ 2 ^ P.Kch := Nat.pow_le_pow_right (by norm_num) (by omega)
         have h4 : 1 ≤ 2 ^ P.Kch := Nat.one_le_two_pow
         have h5 : ((2 : ℤ) ^ (P.Kch - 1) + 1) = (((2 ^ (P.Kch - 1) + 1 : ℕ)) : ℤ) := by

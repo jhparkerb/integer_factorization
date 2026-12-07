@@ -15,7 +15,7 @@ namespace IntegerFactorization
 
 namespace EqTtry
 
-open Primitives FixedPoint
+open Primitives _root_.IntegerFactorization.EqTtry.FixedPoint
 open Real
 
 variable (prim : Primitives)

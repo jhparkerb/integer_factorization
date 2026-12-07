@@ -337,7 +337,7 @@ theorem pairC_ge_real (g : ℕ × ℕ) (h : Polynomial (ZMod 3))
   unfold PolyCtx.pcap
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_toReal (hne c₁), ENNReal.ofReal_toReal (hne c₂)]
-  split_ifs <;> simp <;> rfl
+  split_ifs <;> simp; rfl
 
 /-! ### The `G_box` draw -/
 

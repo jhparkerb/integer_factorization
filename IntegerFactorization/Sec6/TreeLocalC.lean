@@ -182,7 +182,6 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
       then 1 else 0 := by split_ifs <;> norm_num
   rw [algNodeC]
   refine (Comp.toReal_det_le (prim.out_gcdC _ _) _ _).trans ?_
-  try dsimp only
   rw [Int.gcd_natCast_natCast]
   unfold Comp.gateC
   by_cases h1 : 1 < Nat.gcd v.q X.C.P.N ∧ Nat.gcd v.q X.C.P.N < X.C.P.N
@@ -192,7 +191,6 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
   · rw [if_pos h2, pf_pure_fail, if_pos (Or.inl h2)]; linarith
   rw [if_neg h2]
   refine (Comp.toReal_det_le (X.out_nonSkewC prim v.q v.rq) _ _).trans ?_
-  try dsimp only
   by_cases h3 : X.C.P.NonSkewed v.q v.rq
   swap
   · rw [decide_eq_false h3, if_neg Bool.false_ne_true, pf_pure_fail,
@@ -202,7 +200,6 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
   refine (Comp.toReal_det_le
     (Comp.out_anyC (fun e => decide ((v.q : ℤ) ∣ hyS v.ι.other e)) v.H
       (fun x _ ω => prim.out_dvdC _ _ ω)) _ _).trans ?_
-  try dsimp only
   by_cases h4 : ∃ e ∈ v.H, (v.q : ℤ) ∣ hy v.ι.other e
   · have : v.H.any (fun e => decide ((v.q : ℤ) ∣ hyS v.ι.other e)) = true := by
       rw [List.any_eq_true]
@@ -222,7 +219,6 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
       (fun x _ y _ ω => by
         rw [Comp.out_bind, out_crossC, Option.bind_some, Comp.out_bind, Comp.out_absC,
           Option.bind_some, prim.out_dvdC])) _ _).trans ?_
-  try dsimp only
   by_cases h5 : ∃ t₁ t₂ : Fin v.H.length, t₁ < t₂ ∧
       (v.q : ℤ) ∣ ((v.H[t₁]).1.2 * (v.H[t₂]).1.1 - (v.H[t₁]).1.1 * (v.H[t₂]).1.2)
   · have : pairAny (fun e₁ e₂ => decide ((v.q : ℤ) ∣
@@ -280,7 +276,6 @@ theorem nodeContC_fail (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
   have hsum0 : 0 ≤ ((X.kids v w).map Ψ).sum := DescCtx.list_sum_map_nonneg hΨ0 _
   have hne : v.ι.other ≠ v.ι := by cases v.ι <;> decide
   unfold nodeContC
-  try dsimp only
   by_cases hj : X.C.P.bucket v.q + 3 ≤ X.C.P.J
   swap
   · rw [if_neg hj, pf_pure_ne (by simp)]; exact hsum0
@@ -509,14 +504,11 @@ theorem descentTreeC_stage (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     ENNReal.toReal_nonneg
   unfold descentTreeC
   refine (Comp.toReal_det_le (X.out_sqrtHalfC prim) _ _).trans ?_
-  try dsimp only
   have hg' : ¬ (q₀ : ℤ) ∣ (X.C.g₁ : ℤ) := fun h => hg (Int.natCast_dvd_natCast.1 h)
   refine (Comp.toReal_det_le (prim.out_resC hq _ _ hg') _ _).trans ?_
-  try dsimp only
   rw [resC_rrat]
   refine (Comp.toReal_det_le (X.out_nonSkewC prim q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)) _
     _).trans ?_
-  try dsimp only
   by_cases hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
   · rw [decide_eq_true hns, if_pos rfl, if_pos hns, zero_add]
     refine (Comp.toReal_det_le (c := X.eqTtryC prim q₀ 2.75)
@@ -546,9 +538,7 @@ theorem rootContC_fail (hfac : FacSpec fac X.C.N)
   simp only at hgcd h1 h2 hC1 hC2 h3 Hrec ⊢
   subst h1 h2 h3
   unfold rootContC
-  try dsimp only
   refine (Comp.toReal_det_le (out_factorPosC hfac hC2.1 (lt_of_le_of_lt hC2.2 hsN)) _ _).trans ?_
-  try dsimp only
   refine (Comp.fail_bindDC_le_const
     (X.ok_kidsC prim _ _ _ _ fun p r => X.ok_algNodeC prim hfacOk _ _ _ _ _ _ _).1
     (fun _ => Comp.meas_pure _) le_rfl fun _ => by rw [pf_pure_ne (by simp)]).trans ?_

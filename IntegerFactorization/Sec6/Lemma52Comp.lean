@@ -511,7 +511,7 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
     rw [show (4 * (d : ℤ) * d * d) = ((4 * d ^ 3 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
   have hXabs : (2 * (d : ℤ) * M).natAbs = 2 * d * M := by simp [Int.natAbs_mul]
   have s6 := prim.detB_powSqC_le (x := 2 * d * M) (e := (4 * (d : ℤ) * d * d).toNat)
-    (by push_cast; nlinarith) (by rw [hXabs]; omega) (by rw [hXabs, he3]; omega) hE
+    (by nlinarith) (by rw [hXabs]; omega) (by rw [hXabs, he3]; omega) hE
   have s7 : DetB (if m = 0 then Comp.pure 1 else (prim.mul 2 N).run >>=ᶜ fun N2 => prim.powSqC N2 m)
       ((2 * (N : ℤ)) ^ m) (17 * (prim.C * E ^ 2)) (8 * E + 3 + 3 * (prim.C * E)) := by
     by_cases hm : m = 0
@@ -523,7 +523,7 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
       have hNabs : (2 * (N : ℤ)).natAbs = 2 * N := by simp [Int.natAbs_mul]
       have t1 := prim.detB_prim2_mul_of_natAbs_le (a := 2) (b := N) hE hQE (by simp; omega)
           (by simp; omega)
-      have t2 := prim.detB_powSqC_le (x := 2 * N) (e := m) (by push_cast; omega)
+      have t2 := prim.detB_powSqC_le (x := 2 * N) (e := m) (by omega)
         (by rw [hNabs]; omega) (by rw [hNabs]; omega) hE
       have hb := bits_le_of_fits (fits_of_le hQE (by rw [hNabs]; exact hNQ))
       exact (t1.bind t2).mono (by nlinarith) (max_le (by nlinarith) (by omega))
@@ -535,7 +535,7 @@ theorem detB_bbitC {d M N m : ℕ} (hd : 2 ≤ d) (hM : 1 ≤ M) (hN : m = 0 ∨
     rw [show ((d : ℤ) * m) = ((d * m : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
   have hMabs : (2 * (M : ℤ)).natAbs = 2 * M := by simp [Int.natAbs_mul]
   have s10 := prim.detB_powSqC_le (x := 2 * M) (e := ((d : ℤ) * m).toNat)
-    (by push_cast; omega) (by rw [hMabs]; omega) (by rw [hMabs, hdmt]; omega) hE
+    (by omega) (by rw [hMabs]; omega) (by rw [hMabs, hdmt]; omega) hE
   set A : ℤ := (2 * d * M) ^ (4 * (d : ℤ) * d * d).toNat with hAdef
   set Bn : ℤ := (2 * (N : ℤ)) ^ m with hBndef
   set Cm : ℤ := (2 * (M : ℤ)) ^ ((d : ℤ) * m).toNat with hCmdef

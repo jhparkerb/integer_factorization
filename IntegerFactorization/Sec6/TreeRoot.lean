@@ -1178,7 +1178,7 @@ theorem rootTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   have hq1 : C.P.Q0 < 2 * q₀ := by omega
   have hq2 : q₀ ≤ C.P.Q0 := hqI'.2
   obtain ⟨hBq, -, -⟩ := Params.top_range hP hL hq1 hq2
-  haveI : NeZero q₀ := ⟨hqp.ne_zero⟩
+  have : NeZero q₀ := ⟨hqp.ne_zero⟩
   have hrlt : Params.rrat C.g₀ C.g₁ q₀ < q₀ := by
     unfold Params.rrat; exact ZMod.val_lt _
   have hcard : (box.card : ℝ) ≤ (C.P.Efun q₀ : ℝ) ^ 2 / (31 * q₀) :=

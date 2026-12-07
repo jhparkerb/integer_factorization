@@ -1148,7 +1148,7 @@ theorem B_le_two_B {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤
   set Λ₂ : ℝ := ((Params.ofN N2).Λ13h : ℝ)
   have e2 : (2 : ℝ)⁻¹ ^ 20 ≤ 1 / 1000000 := by norm_num
   have hΛ₂ : Λ₂ ≤ Λ₁ + 2 * 2⁻¹ ^ 20 := by
-    simp only [Λ₁, Λ₂]; push_cast at hd1 hd2 ⊢; linarith
+    simp only [Λ₁, Λ₂]; linarith
   -- `e^{18 Λ̂(N₂)} ≤ e^{18·2^{−19}} e^{18 Λ̂(N)}`, `e^{18·2^{−19}} ≤ 1 + 36·2^{−19}`
   set X : ℝ := exp (18 * Λ₁)
   have hX : exp (18 * Λ₂) ≤ exp (18 * (2 * 2⁻¹ ^ 20)) * X := by
@@ -1164,7 +1164,7 @@ theorem B_le_two_B {N2 N : ℕ} (hN2 : Nalg < N2) (hL : LargeN N2) (hle : N2 ≤
     norm_num at this ⊢; linarith
   have hX4 : 4 ≤ X := by
     have : (2 : ℝ) ≤ 18 * Λ₁ := by
-      simp only [Λ₁]; push_cast at hd1; linarith
+      simp only [Λ₁]; linarith
     calc (4 : ℝ) ≤ 1 + 2 + 2 ^ 2 / 2 := by norm_num
       _ ≤ exp 2 := by
           have := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 2 by norm_num)

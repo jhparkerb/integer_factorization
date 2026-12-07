@@ -1034,7 +1034,7 @@ theorem setupC_tb_of (hF : SetupFacts prim P) (hN : SetupNums prim P)
         136 * prim.C * P.d * P.B ^ 2 * lg P.N ^ 2 + capT prim.C P : ℕ) : ℝ)) +
       (ENNReal.ofReal (L13 P.N 7 / 2) + ENNReal.ofReal (L13 P.N 7 / 2)) := by
     rw [ENNReal.ofReal_natCast]
-    simp only [ENat.toENNReal_coe, add_zero]
+    simp only [add_zero]
     push_cast
     ring
   rw [e, ← ENNReal.ofReal_add hx hx, ← ENNReal.ofReal_add (Nat.cast_nonneg _) (by linarith)]

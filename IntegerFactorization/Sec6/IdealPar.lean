@@ -23,7 +23,7 @@ section IdealPar
 theorem exists_prime_mem {K : Type} [Field K] [NumberField K] (θ : 𝓞 K)
     (𝔭 : Ideal (monoOrder θ)) (h𝔭 : 𝔭.IsMaximal) :
     ∃ p : ℕ, p.Prime ∧ (p : monoOrder θ) ∈ 𝔭 := by
-  haveI : Algebra.IsIntegral ℤ (monoOrder θ) := inferInstance
+  have : Algebra.IsIntegral ℤ (monoOrder θ) := inferInstance
   have hm : (𝔭.comap (algebraMap ℤ (monoOrder θ))).IsMaximal :=
     Ideal.isMaximal_comap_of_isIntegral_of_isMaximal _
       (fun x => Algebra.IsIntegral.isIntegral x) 𝔭
@@ -58,7 +58,7 @@ theorem exists_prime_mem {K : Type} [Field K] [NumberField K] (θ : 𝓞 K)
 theorem lenK_coe {K : Type} [Field K] [NumberField K] (θ : 𝓞 K) (𝔭 : Ideal (monoOrder θ))
     (h𝔭 : 𝔭.IsPrime) {a : monoOrder θ} (ha : a ≠ 0) :
     lenK θ 𝔭 h𝔭 ((a : 𝓞 K) : K) = ((lenAt 𝔭 h𝔭 a).toNat : ℤ) := by
-  haveI := h𝔭
+  have := h𝔭
   have h := Lengths.lenK_eq θ 𝔭 (x := ((a : 𝓞 K) : K)) (a := a) (b := 1) ha one_ne_zero (by simp)
   rw [h, Lengths.lenAt_one]
   simp
@@ -102,8 +102,8 @@ noncomputable def lvF (p t : ℕ) (a b : ℤ) : ℕ :=
 theorem pOf_inj {p : ℕ} (hp : p.Prime) (a b a' b' : ℤ)
     (hmax : (F.pOf p a b).IsMaximal) (h : F.pOf p a b = F.pOf p a' b') :
     F.sOf p a b = F.sOf p a' b' := by
-  haveI := Fact.mk hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hs1 : F.θA - ((F.sOf p a b : ℕ) : monoOrder F.θ) ∈ F.pOf p a b :=
     Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _))
   have hs2 : F.θA - ((F.sOf p a' b' : ℕ) : monoOrder F.θ) ∈ F.pOf p a b := by
@@ -189,8 +189,8 @@ theorem lenK_parity (hC : ClassicalInputs)
       Even (lenK F.θ 𝔭 h𝔭.isPrime (ents.map fun e => F.γK e.1.1 e.1.2 ^ e.2).prod -
         ((ents.map fun e => F.lvF p t e.1.1 e.1.2).sum : ℕ)) := by
   classical
-  haveI := Fact.mk hp
-  haveI : NeZero p := ⟨hp.ne_zero⟩
+  have := Fact.mk hp
+  have : NeZero p := ⟨hp.ne_zero⟩
   have hne : ∀ e ∈ ents, F.fab e.1.1 e.1.2 ≠ 0 := fun e he => (hpos e he).ne'
   have hlp := lenK_prod_zpow F.θ hF.1 𝔭 h𝔭 ents (fun e => F.γK e.1.1 e.1.2)
     (fun e he => F.γK_ne_zero hF _ _ (hne e he)) hsg

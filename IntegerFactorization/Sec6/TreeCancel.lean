@@ -137,7 +137,7 @@ theorem E2_tower {β : Type} [DecidableEq β] (U U' : Finset C.Vec) (g : C.Vec �
       have hfib : (U ×ˢ U').filter (fun q => (g q.1, g q.2) = (g p.1, g p.2)) =
           (U.filter fun d => g d = g p.1) ×ˢ (U'.filter fun d => g d = g p.2) := by
         rw [← Finset.filter_product]
-        congr 1; funext q; simp only [Prod.mk.injEq, eq_iff_iff]
+        congr 1; funext q; simp only [Prod.mk.injEq]
       rw [hfib, Finset.sum_product, Finset.sum_product]
       have hE := hM p.1 (Finset.mem_product.1 hp).1 p.2 (Finset.mem_product.1 hp).2
       unfold E2 at hE

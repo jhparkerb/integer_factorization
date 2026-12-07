@@ -35,7 +35,7 @@ theorem out_capsC (np n₁ n₂ : ℕ) (ω : ℕ → Bool) :
       some (3 + np + n₁ + n₂ + 2 * Lch P + 3, (3 + np + n₁ + n₂ + 2 * Lch P + 3) * P.Mcf) := by
   simp only [capsC, Comp.out_bind, DetCost.out_run, Option.bind_some]
   show some (_, _) = _
-  congr 2 <;> omega
+  congr 2
 
 /-- A deterministic first step: if `c` returns `v` on every coin sequence, `(c >>= f)` satisfies
 `Q` as `f v` does. -/
@@ -167,7 +167,7 @@ theorem step2C_ge (hC : ClassicalInputs) : EvParams fun P =>
   change ENNReal.ofReal ((charsC prim P (C.ftil c₁)).outProb (· = some t)).toReal *
     ENNReal.ofReal ((charsC prim P (C.ftil c₂)).outProb (· = some u)).toReal * _ = _
   rw [ENNReal.ofReal_toReal (hne _ t), ENNReal.ofReal_toReal (hne _ u)]
-  split_ifs <;> simp <;> rfl
+  split_ifs <;> simp; rfl
 
 /-- **One outer phase splits `N` with probability `> 1/3`, modulo Steps 3–5** (proof of Theorem
 1.1, Step 3, PDF pp. 47–48): Step 1 (`step1C_ge`, `≥ 3/4`) and Step 2 (`step2C_ge`, `≥ 98/100`)
