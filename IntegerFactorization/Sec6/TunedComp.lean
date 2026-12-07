@@ -546,6 +546,28 @@ theorem detB_ygridC {yk ℓ E : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
   simp only [if_true]
   rw [hgrid, Int.toNat_of_nonneg (by apply Int.ediv_nonneg (by positivity); positivity)]
 
+/-- **`ygridC` at a coarse `E`** (the `ℓ > 0` branch): packages `scaleBound_gen` into `detB_ygridC`.
+Derives `1 ≤ den`, `1 ≤ n`, and the `ad = 1` data internally; the scale bit-bounds on `expW`,
+the reduced `num.toNat`/`den` of `ygT`, `n` and `max 1 yk` are the caller's obligations (discharged
+by `Coarse` from `ℓ`, `u_cap`, `P_log`). -/
+theorem detB_ygridC_coarse {yk ℓ E nB kc kd kn ka : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
+    (hc : (-(ygT P ℓ)).num.toNat + 1 ≤ 2 ^ kc) (hd : (-(ygT P ℓ)).den + 1 ≤ 2 ^ kd)
+    (hn : expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2 ≤ nB)
+    (hn1 : expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2 + 1 ≤ 2 ^ kn)
+    (han : max 1 yk + 1 ≤ 2 ^ ka) (hWE : expW P.Plog (ygT P ℓ) + 2 ≤ E)
+    (hcE : kc ≤ E) (hdE : kd ≤ E) (hanE : ka ≤ E) (h1E : 1 ≤ E)
+    (hnumE : expW P.Plog (ygT P ℓ) + kc * nB + kn < E)
+    (hdenE : kd * nB + kn * nB + kn < E)
+    (hsnumE : ka + 1 + (expW P.Plog (ygT P ℓ) + kc * nB + kn) < E)
+    (hsdenE : 1 + 1 + (expW P.Plog (ygT P ℓ) + kc * nB + kn) < E) :
+    DetB (Tuned.ygridC prim P yk ℓ) ((ygridVal P yk ℓ : ℕ) : ℤ)
+      ((2 * expW P.Plog (ygT P ℓ) + 6 * (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) + 3)
+        * (prim.C * E ^ 2)) (12 * (E + 1) + prim.C * E) :=
+  detB_ygridC prim P hℓ huc
+    (scaleBound_gen (d := (-(ygT P ℓ)).den) (ad := 1) (kad := 1)
+      (Nat.one_le_iff_ne_zero.mpr (-(ygT P ℓ)).den_nz) (by omega) le_rfl hWE
+      hc hd hn hn1 han (by norm_num) hcE hdE hanE h1E hnumE hdenE hsnumE hsdenE)
+
 /-! ### `κ̂₀` read off the stored dyadic field `κ0h` as a scaled integer -/
 
 /-- A dyadic rational `q` (at scale `Q`) recovered from the scaled integer
