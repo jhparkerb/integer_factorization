@@ -930,71 +930,91 @@ theorem detB_lstarC {X : ℚ} {yk Lx Ly E : ℕ} {u0 : ℤ} {tX sX tY sY tK sK t
 
 /-! ### The tuned pair `(u₀, y*)` of Definition 2.7(3) -/
 
-/-- `tunedC`: evaluate `u₀`, `ℓ*` and the grid point `y* = y_{k, ℓ*}` from the primitives, then
-return `((u₀).toNat, y*)` inside the in-range guard of `Params.tuned` (the sentinel `(10, 0)`
-otherwise). The guard compares against the parameters `P.J`, `P.Y k`, `P.N`, `P.Lgrid` directly
-(free comparisons / loop control, not charged work). -/
+/-- The range guard of `Params.tuned` on its inputs: `2 ≤ X ≤ N`, `2 ≤ k ≤ J`, `4 ≤ Y_k`
+(free comparisons of the input and stored parameters). -/
+abbrev TunedIn (X : ℚ) (k : ℕ) : Prop :=
+  2 ≤ X ∧ X ≤ (P.N : ℚ) ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k
+
+/-- The range guard of `Params.tuned` on the computed `u₀`, `ℓ*`: `10 ≤ u₀`, `0 ≤ ℓ* ≤ L_grid`
+(free comparisons of computed integers with stored parameters). -/
+abbrev TunedOut (u0 ls : ℤ) : Prop := (10 : ℤ) ≤ u0 ∧ (0 : ℤ) ≤ ls ∧ ls ≤ (P.Lgrid : ℤ)
+
+/-- `Params.tuned` split along the two guards. -/
+theorem tuned_eq (X : ℚ) (k : ℕ) :
+    P.tuned X k = if TunedIn P X k then
+      (if TunedOut P (P.u0raw X k) (P.ℓstar X k) then
+        ((P.u0raw X k).toNat, P.ygrid k (P.ℓstar X k).toNat) else (10, 0)) else (10, 0) := by
+  classical
+  unfold Params.tuned
+  by_cases h0 : TunedIn P X k
+  · by_cases h1 : TunedOut P (P.u0raw X k) (P.ℓstar X k)
+    · rw [if_pos h0, if_pos h1, if_pos]
+      exact ⟨h0.1, h0.2.1, h0.2.2.1, h0.2.2.2.1, h0.2.2.2.2, h1⟩
+    · rw [if_pos h0, if_neg h1, if_neg]
+      rintro ⟨a, b, c, d, e, f, g, h⟩
+      exact h1 ⟨f, g, h⟩
+  · rw [if_neg h0, if_neg]
+    rintro ⟨a, b, c, d, e, -⟩
+    exact h0 ⟨a, b, c, d, e⟩
+
+/-- `tunedC`: outside the range guard `TunedIn` the sentinel `(10, 0)` (nothing is evaluated);
+inside, evaluate `u₀` and `ℓ*` from the primitives and, only if they are in range (`TunedOut`),
+the grid point `y* = y_{k, ℓ*}`, returning `((u₀).toNat, y*)` (else the sentinel `(10, 0)`).
+The guards compare against the parameters `P.J`, `P.Y k`, `P.N`, `P.Lgrid` directly (free
+comparisons / loop control, not charged work); evaluating `y_{k,ℓ}` only for `ℓ ≤ L_grid` keeps
+its series length polylogarithmic. -/
 noncomputable def tunedC (X : ℚ) (k Lx Ly : ℕ) : Comp (ℕ × ℕ) :=
-  Tuned.u0C prim P X (P.Y k) Lx Ly >>=ᶜ fun u0 =>
-  Tuned.lstarC prim P X (P.Y k) Lx Ly >>=ᶜ fun ls =>
-  Tuned.ygridC prim P (P.Y k) ls.toNat >>=ᶜ fun yg =>
-  if 2 ≤ X ∧ X ≤ (P.N : ℚ) ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ (10 : ℤ) ≤ u0 ∧ (0 : ℤ) ≤ ls
-      ∧ ls ≤ (P.Lgrid : ℤ) then
-    Comp.pure (u0.toNat, yg.toNat)
+  if TunedIn P X k then
+    Tuned.u0C prim P X (P.Y k) Lx Ly >>=ᶜ fun u0 =>
+    Tuned.lstarC prim P X (P.Y k) Lx Ly >>=ᶜ fun ls =>
+    if TunedOut P u0 ls then
+      Tuned.ygridC prim P (P.Y k) ls.toNat >>=ᶜ fun yg => Comp.pure (u0.toNat, yg.toNat)
+    else Comp.pure (10, 0)
   else Comp.pure (10, 0)
 
 theorem ok_tunedC (X : ℚ) (k Lx Ly : ℕ) : (Tuned.tunedC prim P X k Lx Ly).Ok := by
   unfold tunedC
-  refine Comp.ok_bind (ok_u0C prim P _ _ _ _) fun _ => Comp.ok_bind (ok_lstarC prim P _ _ _ _)
-    fun _ => Comp.ok_bind (ok_ygridC prim P _ _) fun _ => ?_
-  split <;> exact Comp.ok_pure _
+  split
+  · refine Comp.ok_bind (ok_u0C prim P _ _ _ _) fun _ => Comp.ok_bind (ok_lstarC prim P _ _ _ _)
+      fun _ => ?_
+    split
+    · exact Comp.ok_bind (ok_ygridC prim P _ _) fun _ => Comp.ok_pure _
+    · exact Comp.ok_pure _
+  · exact Comp.ok_pure _
 
-/-- `tunedC` returns `P.tuned X k`, given the three evaluators' values at `Y_k`. -/
-theorem out_tunedC (X : ℚ) (k Lx Ly : ℕ)
-    (hu0 : ∀ ω, (Tuned.u0C prim P X (P.Y k) Lx Ly).out ω = some (P.u0raw X k))
-    (hls : ∀ ω, (Tuned.lstarC prim P X (P.Y k) Lx Ly).out ω = some (P.ℓstar X k))
-    (hyg : ∀ ω, (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat).out ω
-      = some ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ)) (ω : ℕ → Bool) :
-    (Tuned.tunedC prim P X k Lx Ly).out ω = some (P.tuned X k) := by
-  unfold tunedC
-  rw [Comp.out_bind, hu0, Option.bind_some, Comp.out_bind, hls, Option.bind_some,
-    Comp.out_bind, hyg, Option.bind_some, Params.tuned]
-  split_ifs with h
-  · simp only [Int.toNat_natCast]; rfl
-  · rfl
-
-/-- Cost of `tunedC`: one `u0C`, one `lstarC`, one `ygridC` (all as `DetB` facts), then a free
-guard. Time `tU + tL + tG`, space telescoped. -/
-theorem detB_tunedC {X : ℚ} {k Lx Ly E : ℕ} {tU sU tL sL tG sG : ℕ}
+/-- Cost of `tunedC` inside the range guard: one `u0C`, one `lstarC` (as `DetB` facts) and, if
+`ℓ*` is in range, one `ygridC` (the `DetB` fact `hYg` is needed only then), then a free guard.
+Time `tU + tL + tG`, space telescoped. The value is `Params.tuned`. -/
+theorem detB_tunedC {X : ℚ} {k Lx Ly E : ℕ} {tU sU tL sL tG sG : ℕ} (hin : TunedIn P X k)
     (hU : Comp.DetB (Tuned.u0C prim P X (P.Y k) Lx Ly) (P.u0raw X k) tU sU)
     (hL : Comp.DetB (Tuned.lstarC prim P X (P.Y k) Lx Ly) (P.ℓstar X k) tL sL)
-    (hYg : Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
-      ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG)
+    (hYg : TunedOut P (P.u0raw X k) (P.ℓstar X k) →
+      Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
+        ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG)
     (hu0E : (P.u0raw X k).natAbs < 2 ^ E) (hlsE : (P.ℓstar X k).natAbs < 2 ^ E)
-    (hygE : ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ).natAbs < 2 ^ E) :
+    (hygE : TunedOut P (P.u0raw X k) (P.ℓstar X k) →
+      ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ).natAbs < 2 ^ E) :
     Comp.DetB (Tuned.tunedC prim P X k Lx Ly) (P.tuned X k)
       (tU + (tL + tG))
       (max sU ((E + 1) + max sL ((E + 1) + max sG (E + 1)))) := by
   have bu := LapCost.bits_int_le hu0E
   have bl := LapCost.bits_int_le hlsE
-  have bg := LapCost.bits_int_le hygE
-  have hdet : Comp.DetB (Tuned.tunedC prim P X k Lx Ly)
-      (if 2 ≤ X ∧ X ≤ (P.N : ℚ) ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ (10 : ℤ) ≤ P.u0raw X k
-          ∧ (0 : ℤ) ≤ P.ℓstar X k ∧ P.ℓstar X k ≤ (P.Lgrid : ℤ) then
-        ((P.u0raw X k).toNat, (((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ)).toNat)
-      else (10, 0))
-      (tU + (tL + tG))
-      (max sU ((E + 1) + max sL ((E + 1) + max sG (E + 1)))) := by
-    unfold tunedC
-    refine hU.bind_le (t₂ := tL + tG) (s₂ := max sL ((E + 1) + max sG (E + 1)))
-      ?_ (by omega) (max_le_max (le_refl _) (by omega))
-    refine hL.bind_le (t₂ := tG) (s₂ := max sG (E + 1)) ?_ (by omega)
-      (max_le_max (le_refl _) (by omega))
-    refine hYg.bind_le (t₂ := 0) (s₂ := 0) ?_ (by omega) ?_
-    · split <;> exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+  rw [tuned_eq, if_pos hin]
+  unfold tunedC
+  rw [if_pos hin]
+  refine hU.bind_le (t₂ := tL + tG) (s₂ := max sL ((E + 1) + max sG (E + 1)))
+    ?_ (by omega) (max_le_max (le_refl _) (by omega))
+  refine hL.bind_le (t₂ := tG) (s₂ := max sG (E + 1)) ?_ (by omega)
+    (max_le_max (le_refl _) (by omega))
+  by_cases hg : TunedOut P (P.u0raw X k) (P.ℓstar X k)
+  · rw [if_pos hg, if_pos hg]
+    have bg := LapCost.bits_int_le (hygE hg)
+    refine (hYg hg).bind_le (t₂ := 0) (s₂ := 0) ?_ (by omega) ?_
+    · exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
     · change max sG (Sized.bits ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) + 0) ≤ max sG (E + 1)
       exact max_le_max (le_refl _) (by omega)
-  exact hdet.of_out (fun ω => out_tunedC prim P X k Lx Ly hU.out hL.out hYg.out ω)
+  · rw [if_neg hg, if_neg hg]
+    exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
 
 /-! ### Coarse assembly: `u₀`, `ℓ*`, `tuned` at a single operand bound `E` -/
 
@@ -1067,7 +1087,7 @@ theorem detB_lstarC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {u0 : ℤ} {tU sU :
 /-- **`tunedC` at a coarse `E`**: the full assembly. Builds `u0C` and `lstarC` from their coarse
 wrappers and composes with the supplied `ygridC` fact `hYg` (which carries the `ℓ*=0` case split)
 via `detB_tunedC`. Value `P.tuned X k`. Scale/operand bit-bounds are the caller's obligations. -/
-theorem detB_tunedC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {tG sG : ℕ}
+theorem detB_tunedC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {tG sG : ℕ} (hin : TunedIn P X k)
     (hX1 : 1 ≤ X) (hYk1 : 1 ≤ P.Y k) (hP1 : 1 ≤ P.Plog) (hE : 2 ≤ E) (hP : P.Plog + 2 ≤ E)
     (hκ : IsDyadic P.Plog P.κ0h) (hu0pos : 0 < P.u0raw X k)
     (hukX : X.num.toNat < 2 ^ kX) (huLX : X.num.toNat < 2 ^ Lx) (hvLX : X.den < 2 ^ Lx)
@@ -1091,10 +1111,12 @@ theorem detB_tunedC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {tG sG : ℕ}
       - FixedPoint.lnDyNum P.Plog X.num.toNat X.den)).natAbs < 2 ^ E)
     (hdenE : (4 * P.u0raw X k * 2 ^ P.Plog).natAbs < 2 ^ E)
     (hcE : (P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ)).natAbs < 2 ^ E)
-    (hYg : Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
-      ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG)
+    (hYg : TunedOut P (P.u0raw X k) (P.ℓstar X k) →
+      Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
+        ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG)
     (hu0out : (P.u0raw X k).natAbs < 2 ^ E) (hlsout : (P.ℓstar X k).natAbs < 2 ^ E)
-    (hygout : ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ).natAbs < 2 ^ E) :
+    (hygout : TunedOut P (P.u0raw X k) (P.ℓstar X k) →
+      ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ).natAbs < 2 ^ E) :
     Comp.DetB (Tuned.tunedC prim P X k Lx Ly) (P.tuned X k)
       ((3 * Lx + 16 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 16) * (prim.C * E ^ 2) +
           ((3 * Ly + 16 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den + 16)
@@ -1130,7 +1152,7 @@ theorem detB_tunedC_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ} {tG sG : ℕ}
     hukY huLY hvLY hLEY hbigY hD haE hbE hdivE
   have hL := detB_lstarC_coarse prim P hX1 hYk1 hκ hu0pos hE hP hukX huLX hvLX hLEX hbigX
     hukY huLY hvLY hLEY hbigY hnum hden hm hU hnumE hdenE hu0out hcE haE hbE
-  exact detB_tunedC prim P hU hL hYg hu0out hlsout hygout
+  exact detB_tunedC prim P hin hU hL hYg hu0out hlsout hygout
 
 end Tuned
 
