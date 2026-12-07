@@ -372,6 +372,166 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
   · have := space_aux E (prim.C * E) sG
     omega
 
+/-- Every cubic bit count `a ℓ³ + b ℓ² + c ℓ + d` with small coefficients is below `E`. -/
+theorem cubic_lt_operandE {C ℓ : ℕ} (hC : 1 ≤ C) (hℓ : 1 ≤ ℓ) {a b c d : ℕ}
+    (ha : a ≤ 10 ^ 6) (hb : b ≤ 10 ^ 6) (hc : c ≤ 10 ^ 6) (hd : d ≤ 10 ^ 6) :
+    a * ℓ ^ 3 + b * ℓ ^ 2 + c * ℓ + d < operandE (operandB C ℓ) := by
+  have h1 : ℓ ≤ ℓ ^ 4 := by simpa using (Nat.pow_le_pow_right hℓ (by norm_num : 1 ≤ 4))
+  have h2 : ℓ ^ 2 ≤ ℓ ^ 4 := by simpa using (Nat.pow_le_pow_right hℓ (by norm_num : 2 ≤ 4))
+  have h3 : ℓ ^ 3 ≤ ℓ ^ 4 := by simpa using (Nat.pow_le_pow_right hℓ (by norm_num : 3 ≤ 4))
+  have h0 : 1 ≤ ℓ ^ 4 := Nat.one_le_pow _ _ hℓ
+  have h4 : a * ℓ ^ 3 + b * ℓ ^ 2 + c * ℓ + d ≤ (a + b + c + d) * ℓ ^ 4 := by
+    nlinarith [Nat.mul_le_mul_left a h3, Nat.mul_le_mul_left b h2, Nat.mul_le_mul_left c h1,
+      Nat.mul_le_mul_left d h0]
+  have h5 : (a + b + c + d) * ℓ ^ 4 < 2 ^ 42 * ℓ ^ 4 :=
+    Nat.mul_lt_mul_of_pos_right (by norm_num at *; omega) (pow_pos (by omega) 4)
+  exact h4.trans_lt (h5.trans_le (operandE_ge hC))
+
+/-- The series length of `ygridC` is at most the grid index (`u_cap ≥ 1`). -/
+theorem expM_ygT_le {ℓ' : ℕ} (hucap0 : 0 < P.ucap) : expM (ygT P ℓ') ≤ ℓ' := by
+  unfold expM
+  apply Nat.ceil_le.2
+  have hu : (1 : ℚ) ≤ P.ucap := by exact_mod_cast hucap0
+  have hl : (0 : ℚ) ≤ ℓ' := by positivity
+  have : |ygT P ℓ'| = (ℓ' : ℚ) / (10 * P.ucap) := by
+    unfold ygT; rw [abs_neg, abs_of_nonneg (by positivity)]
+  rw [this, mul_div_assoc', div_le_iff₀ (by positivity)]
+  have := mul_le_mul_of_nonneg_left hu hl
+  linarith
+
+/-- The time coefficient of `ygridC` at a grid index `ℓ' ≤ L_grid` is at most `1000 ℓ²`. -/
+theorem ygrid_coeff_le (h : Coarse P ℓ) {ℓ' : ℕ} (hℓ' : ℓ' ≤ P.Lgrid) :
+    2 * expW P.Plog (ygT P ℓ') + 6 * (expM (ygT P ℓ') + expW P.Plog (ygT P ℓ') + 2) + 3
+      ≤ 1000 * ℓ ^ 2 := by
+  have hM : expM (ygT P ℓ') ≤ ℓ' := expM_ygT_le h.hucap0
+  have hLg : ℓ' ≤ 61 * ℓ ^ 2 := hℓ'.trans h.hLgrid
+  have hPl := h.hPlog
+  have hℓ1 := h.hℓ
+  have : ℓ ≤ ℓ ^ 2 := by nlinarith
+  have : 1 ≤ ℓ ^ 2 := Nat.one_le_pow _ _ hℓ1
+  unfold expW
+  omega
+
+/-- The scaling series of `ygridC` fits in `E` bits for every grid index `ℓ' ≤ L_grid`. -/
+theorem ygrid_scale (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {yk ℓ' : ℕ} (hyk : yk ≤ P.N)
+    (hℓ' : ℓ' ≤ P.Lgrid) :
+    ScaleBound (expW P.Plog (ygT P ℓ')) (-(ygT P ℓ')).num.toNat (-(ygT P ℓ')).den
+      (expM (ygT P ℓ') + expW P.Plog (ygT P ℓ') + 2) (operandE (operandB prim.C ℓ))
+      (max 1 yk) 1 := by
+  set E := operandE (operandB prim.C ℓ) with hE
+  have hlin : ∀ a b : ℕ, a ≤ 10 ^ 5 → b ≤ 10 ^ 5 → a * ℓ + b < E := fun a b ha hb =>
+    linear_lt_operandE hC h.hℓ ha hb
+  have hquad : ∀ a b c : ℕ, a ≤ 500 → b ≤ 700 → c ≤ 1500 → a * ℓ ^ 2 + b * ℓ + c < E :=
+    fun a b c ha hb hc => quartic_lt_operandE hC h.hℓ ha hb hc
+  have hcub : ∀ a b c d : ℕ, a ≤ 10 ^ 6 → b ≤ 10 ^ 6 → c ≤ 10 ^ 6 → d ≤ 10 ^ 6 →
+      a * ℓ ^ 3 + b * ℓ ^ 2 + c * ℓ + d < E := fun a b c d ha hb hc hd =>
+    cubic_lt_operandE hC h.hℓ ha hb hc hd
+  have hℓ1 := h.hℓ
+  have hPl := h.hPlog
+  have hucap0 := h.hucap0
+  have hℓlt : ℓ < 2 ^ ℓ := Nat.lt_two_pow_self
+  have hℓ2 : ℓ ^ 2 < 2 ^ (2 * ℓ) := by
+    rw [two_mul, pow_add, sq]; exact Nat.mul_lt_mul'' hℓlt hℓlt
+  have hLg : ℓ' ≤ 61 * ℓ ^ 2 := hℓ'.trans h.hLgrid
+  -- the exponent `r = ℓ'/(10 u_cap)`
+  have hneg : -(ygT P ℓ') = Rat.divInt (ℓ' : ℤ) ((10 * P.ucap : ℕ) : ℤ) := by
+    unfold ygT; rw [neg_neg, Rat.divInt_eq_div]; push_cast; ring
+  have hb0 : ((10 * P.ucap : ℕ) : ℤ) ≠ 0 := by positivity
+  have hnum : (-(ygT P ℓ')).num.toNat ≤ ℓ' := by
+    rcases Nat.eq_zero_or_pos ℓ' with h0 | h0
+    · subst h0; rw [hneg]; simp
+    · have hd := Rat.num_dvd (ℓ' : ℤ) hb0
+      rw [← hneg] at hd
+      have := Int.le_of_dvd (by exact_mod_cast h0) hd
+      omega
+  have hden : (-(ygT P ℓ')).den ≤ 10 * P.ucap := by
+    have hd := Rat.den_dvd (ℓ' : ℤ) ((10 * P.ucap : ℕ) : ℤ)
+    rw [← hneg] at hd
+    exact_mod_cast Int.le_of_dvd (by positivity) hd
+  have hden1 : 1 ≤ (-(ygT P ℓ')).den := Nat.one_le_iff_ne_zero.mpr (-(ygT P ℓ')).den_nz
+  have hM : expM (ygT P ℓ') ≤ ℓ' := expM_ygT_le h.hucap0
+  have hW : expW P.Plog (ygT P ℓ') ≤ 2 * ℓ + 61 * ℓ ^ 2 + 8 := by
+    unfold expW; omega
+  have hn : expM (ygT P ℓ') + expW P.Plog (ygT P ℓ') + 2 ≤ 140 * ℓ ^ 2 := by
+    have : ℓ ≤ ℓ ^ 2 := by nlinarith
+    omega
+  have hn1 : 140 * ℓ ^ 2 + 1 ≤ 2 ^ (2 * ℓ + 8) := by
+    have : 2 ^ (2 * ℓ + 8) = 256 * 2 ^ (2 * ℓ) := by rw [pow_add]; ring
+    have : 1 ≤ ℓ ^ 2 := Nat.one_le_pow _ _ hℓ1
+    omega
+  have hn1' : expM (ygT P ℓ') + expW P.Plog (ygT P ℓ') + 2 + 1 ≤ 2 ^ (2 * ℓ + 8) := by
+    omega
+  have hc : (-(ygT P ℓ')).num.toNat + 1 ≤ 2 ^ (2 * ℓ + 6) := by
+    have : 2 ^ (2 * ℓ + 6) = 64 * 2 ^ (2 * ℓ) := by rw [pow_add]; ring
+    omega
+  have hd : (-(ygT P ℓ')).den + 1 ≤ 2 ^ (ℓ + 6) := by
+    have : 2 ^ (ℓ + 6) = 64 * 2 ^ ℓ := by rw [pow_add]; ring
+    have := h.hucap
+    omega
+  have han : max 1 yk + 1 ≤ 2 ^ (ℓ + 1) := by
+    have : 2 ^ (ℓ + 1) = 2 * 2 ^ ℓ := by rw [pow_succ]; ring
+    have := h.hN
+    have : 1 ≤ 2 ^ ℓ := Nat.one_le_two_pow
+    omega
+  have hWl := hquad 61 2 10 (by norm_num) (by norm_num) (by norm_num)
+  have e1 : (2 * ℓ + 6) * (140 * ℓ ^ 2) = 280 * ℓ ^ 3 + 840 * ℓ ^ 2 := by ring
+  have e2 : (ℓ + 6) * (140 * ℓ ^ 2) = 140 * ℓ ^ 3 + 840 * ℓ ^ 2 := by ring
+  have e3 : (2 * ℓ + 8) * (140 * ℓ ^ 2) = 280 * ℓ ^ 3 + 1120 * ℓ ^ 2 := by ring
+  have hn2 : expW P.Plog (ygT P ℓ') + (2 * ℓ + 6) * (140 * ℓ ^ 2) + (2 * ℓ + 8) + (ℓ + 2) < E := by
+    have := hcub 280 901 5 18 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    omega
+  have hn3 : (ℓ + 6) * (140 * ℓ ^ 2) + (2 * ℓ + 8) * (140 * ℓ ^ 2) + (2 * ℓ + 8) < E := by
+    have := hcub 420 1960 2 8 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    omega
+  have hE1 := hlin 2 6 (by norm_num) (by norm_num)
+  refine scaleBound_gen (kc := 2 * ℓ + 6) (kd := ℓ + 6) (kn := 2 * ℓ + 8) (ka := ℓ + 1)
+    (kad := 1) (nB := 140 * ℓ ^ 2) hden1 (by omega) le_rfl (by omega) hc hd hn hn1' han
+    (by norm_num) (by omega) (by omega) (by omega) (by omega) (by omega) hn3 ?_ ?_
+  · omega
+  · omega
+
+/-- **`tunedC` at the coarse operand bound** `E = operandE (operandB C ℓ)`: for every scale
+`X` with denominator at most `N`, `tunedC` (at `L_x = 2ℓ`, `L_y = ℓ`) returns `Params.tuned X k` in
+time `2300 (ℓ+1)² · C E²` and space `42 (E+1) + 2 C E`. -/
+theorem detB_tunedC_ctx (hC : 1 ≤ prim.C) (h : Coarse P ℓ) (X : ℚ) (k : ℕ)
+    (hXd : X.den ≤ P.N) :
+    Comp.DetB (Tuned.tunedC prim P X k (2 * ℓ) ℓ) (P.tuned X k)
+      (2300 * (ℓ + 1) ^ 2 * (prim.C * (operandE (operandB prim.C ℓ)) ^ 2))
+      (42 * (operandE (operandB prim.C ℓ) + 1) + 2 * (prim.C * operandE (operandB prim.C ℓ))) := by
+  set E := operandE (operandB prim.C ℓ) with hE
+  by_cases hin : TunedIn P X k
+  · -- the grid fact, for the `ℓ*` of the output guard
+    obtain ⟨tG, sG, hYg, htG, hsG⟩ : ∃ tG sG : ℕ,
+        (TunedOut P (P.u0raw X k) (P.ℓstar X k) →
+          Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
+            ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ) tG sG) ∧
+        tG ≤ 1000 * ℓ ^ 2 * (prim.C * E ^ 2) ∧ sG ≤ 12 * (E + 1) + prim.C * E := by
+      by_cases hg : TunedOut P (P.u0raw X k) (P.ℓstar X k)
+      · have hℓ' : (P.ℓstar X k).toNat ≤ P.Lgrid := Int.toNat_le.2 (by exact_mod_cast hg.2.2)
+        have hsc := ygrid_scale prim hC h (yk := P.Y k) (h.hY k) hℓ'
+        have hd : Comp.DetB (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat)
+            ((ygridVal P (P.Y k) (P.ℓstar X k).toNat : ℕ) : ℤ)
+            ((2 * expW P.Plog (ygT P (P.ℓstar X k).toNat) + 6 * (expM (ygT P (P.ℓstar X k).toNat)
+              + expW P.Plog (ygT P (P.ℓstar X k).toNat) + 2) + 3) * (prim.C * E ^ 2))
+            (12 * (E + 1) + prim.C * E) := by
+          rcases Nat.eq_zero_or_pos (P.ℓstar X k).toNat with h0 | h0
+          · rw [h0] at hsc ⊢
+            exact detB_ygridC_zero prim P hsc
+          · exact detB_ygridC prim P h0 h.hucap0 hsc
+        exact ⟨_, _, fun _ => hd.of_eq (by rw [ygridVal_eq]),
+          Nat.mul_le_mul_right _ (ygrid_coeff_le h hℓ'), le_rfl⟩
+      · exact ⟨0, 0, fun hg' => absurd hg' hg, Nat.zero_le _, Nat.zero_le _⟩
+    have hmain := detB_tunedC_discharge prim hC h hin hXd hYg
+    rw [← hE] at hmain
+    refine hmain.mono ?_ ?_
+    · have h1 : 1200 * (ℓ + 1) + 1000 * ℓ ^ 2 ≤ 2300 * (ℓ + 1) ^ 2 := by nlinarith
+      have h2 := Nat.mul_le_mul_right (prim.C * E ^ 2) h1
+      nlinarith [h2]
+    · omega
+  · unfold tunedC
+    rw [if_neg hin, tuned_eq, if_neg hin]
+    exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
+
 end Tuned
 
 end IntegerFactorization
