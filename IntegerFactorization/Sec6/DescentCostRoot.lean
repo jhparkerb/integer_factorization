@@ -40,7 +40,7 @@ def RootTree (t : TreeOut) : Prop :=
 variable (X prim) in
 /-- `DescentTree(q₀)` after its setup (Definition 4.5(1)): the root trials, `FactorPos(n′_alg)`,
 the children of `n_alg`. -/
-noncomputable def rootPostC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+noncomputable def rootPostC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
     (q₀ : ℕ) (E : ℤ)
     (bd : BoxData) (Tt : ℕ) : Comp (DOut TreeOut) :=
   Comp.bindDC (Comp.trialLoopC (X.rootTrialC prim fac s q₀ E bd) Tt) fun acc =>
@@ -80,7 +80,7 @@ theorem kids_n_le (l L NC F : ℕ) (e : l * NC ≤ L * NC) :
 
 theorem max_pad_le (x u : ℕ) : max (4 + (35 + u)) (4 + (x + 20)) ≤ x + 60 + u := by omega
 
-theorem cst_rootPostC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_rootPostC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) {q₀ : ℕ}
@@ -253,7 +253,7 @@ local macro "cnt_arith" : tactic =>
   `(tactic| first | omega | (simp only [DescCtx.descA, DescCtx.descN, DescCtx.descK]; omega))
 
 /-- **The counted cost of `DescentTree(q₀)`** (Lemma 4.6(1); PDF pp. 40, 47, 49). -/
-theorem cst_descentTreeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+theorem cst_descentTreeC (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)

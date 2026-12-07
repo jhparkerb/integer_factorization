@@ -212,7 +212,7 @@ abbrev S1 := ((ℕ × ℕ) × Polynomial (ZMod 3)) × ((Fin (P.d + 1) → ℤ) �
 
 /-- **Step 1** of Definition 6.1 (PDF p. 45). -/
 @[glue_allow PhaseC.ctxOf rMove]
-noncomputable def step1C [StatedStepCosts prim.C] : Comp (DOut (S1 P)) :=
+noncomputable def step1C : Comp (DOut (S1 P)) :=
   P.gboxDraw prim >>=ᶜ fun og => match og with
   | none => Comp.pure .fail
   | some g => drawH0 prim P >>=ᶜ fun oh => match oh with
@@ -387,7 +387,7 @@ noncomputable def step2C (s : S1 P) : Comp (DOut (SetupData P)) :=
       Comp.pure (.ok (⟨C, rfl, c₁, c₂, ch₁, ch₂⟩, (rm, en)))
 
 /-- **Steps 1–2** of Definition 6.1. -/
-noncomputable def setupC [StatedStepCosts prim.C] : Comp (DOut (SetupData P)) :=
+noncomputable def setupC : Comp (DOut (SetupData P)) :=
   Comp.bindDC (step1C prim P) (step2C prim P)
 
 /-! ### Measurable, returning a value, zero-error -/
@@ -570,10 +570,10 @@ theorem ok_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).Ok :=
   Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_bind (ok_gateValC prim _ _) fun _ =>
     Comp.ok_bind (prim.ok_gcdC _ _) fun _ => Comp.ok_pure _
 
-theorem ok_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) : (C.lapSampler prim).Ok :=
+theorem ok_lapSampler (C : PolyCtx) : (C.lapSampler prim).Ok :=
   ⟨C.meas_lapSampler prim, C.returns_lapSampler prim⟩
 
-theorem ok_step1C [StatedStepCosts prim.C] : (step1C prim P).Ok := by
+theorem ok_step1C : (step1C prim P).Ok := by
   unfold step1C
   refine Comp.ok_bind ⟨P.meas_gboxDraw prim, P.returns_gboxDraw prim⟩ fun og => ?_
   rcases og with _ | g
@@ -873,7 +873,7 @@ theorem out_enumC (C : PolyCtx) (c₁ c₂ : C.Vec) (ω : ℕ → Bool) :
   simp only [enumC, Comp.out_bind, out_primesUpToC, Option.bind_some, out_fbC]
   rfl
 
-theorem ok_step2C [StatedStepCosts prim.C] (s : S1 P) : (step2C prim P s).Ok := by
+theorem ok_step2C (s : S1 P) : (step2C prim P s).Ok := by
   unfold step2C
   refine Comp.ok_bind (ok_enumC prim _ _ _) fun en => ?_
   refine Comp.ok_bind (ok_charsC prim P _) fun o₁ => ?_
@@ -885,7 +885,7 @@ theorem ok_step2C [StatedStepCosts prim.C] (s : S1 P) : (step2C prim P s).Ok := 
   exact Comp.ok_bind (ok_capsC prim P _ _ _) fun _ => Comp.ok_pure _
 
 /-- **Steps 1–2 halt on every coin sequence and are measurable.** -/
-theorem ok_setupC [StatedStepCosts prim.C] : (setupC prim P).Ok :=
+theorem ok_setupC : (setupC prim P).Ok :=
   Comp.ok_bindDC (ok_step1C prim P) (ok_step2C prim P)
 
 theorem splitOK_gateRes (N g g' : ℕ) (hg : g ∣ N) (hg' : g' ∣ N) : SplitOK N (gateRes N g g') := by
@@ -908,7 +908,7 @@ theorem allOut_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).AllOut
     Comp.allOut_bind (allOut_gcdC prim _ _) fun _ hg' =>
       Comp.allOut_pure (splitOK_gateRes _ _ _ hg hg')
 
-theorem allOut_step1C [StatedStepCosts prim.C] : (step1C prim P).AllOut (SplitOK P.N) := by
+theorem allOut_step1C : (step1C prim P).AllOut (SplitOK P.N) := by
   unfold step1C
   refine Comp.allOut_bind_any fun og => ?_
   rcases og with _ | g
@@ -925,7 +925,7 @@ theorem allOut_step1C [StatedStepCosts prim.C] : (step1C prim P).AllOut (SplitOK
   exact allOut_bindDC (allOut_gateSideC prim _ _) fun _ =>
     allOut_bindDC (allOut_gateSideC prim _ _) fun _ => Comp.allOut_pure (splitOK_ok _ _)
 
-theorem allOut_step2C [StatedStepCosts prim.C]
+theorem allOut_step2C
     (s : S1 P) : (step2C prim P s).AllOut (SplitOK P.N) := by
   unfold step2C
   refine Comp.allOut_bind_any fun en => Comp.allOut_bind_any fun o₁ => ?_
@@ -937,7 +937,7 @@ theorem allOut_step2C [StatedStepCosts prim.C]
   exact Comp.allOut_bind_any fun _ => Comp.allOut_pure (splitOK_ok _ _)
 
 /-- **Steps 1–2 are zero-error**: a split they return is a proper divisor of `N`. -/
-theorem allOut_setupC [StatedStepCosts prim.C] : (setupC prim P).AllOut (SplitOK P.N) :=
+theorem allOut_setupC : (setupC prim P).AllOut (SplitOK P.N) :=
   allOut_bindDC (allOut_step1C prim P) (allOut_step2C prim P)
 
 end PhaseC

@@ -3,7 +3,7 @@ module
 public import IntegerFactorization.Sec6.GboxDraw
 public import IntegerFactorization.Sec6.AdjElim
 public import IntegerFactorization.Sec6.LagrangeGaussComp
-public import IntegerFactorization.StatedStepCosts
+public import IntegerFactorization.StatedCost
 public import IntegerFactorization.Sec4.FiberParam
 public import IntegerFactorization.Params
 import IntegerFactorization.AuditAttr

@@ -171,7 +171,7 @@ theorem leDef_factorPosC (h : ∀ m, LeDef (fac m) (fac' m)) (m : ℤ) :
   unfold factorPosC
   exact leDef_ite (leDef_refl _) (h _)
 
-theorem leDef_rootTrialC [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ)
+theorem leDef_rootTrialC (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ)
     (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     LeDef (X.rootTrialC prim fac s q₀ E bd) (X.rootTrialC prim fac' s q₀ E bd) := by
   have hf := leDef_factorPosC h
@@ -179,14 +179,14 @@ theorem leDef_rootTrialC [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac
   dsimp only
   leDef_tac
 
-theorem leDef_ancCheckC [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ)
+theorem leDef_ancCheckC (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ)
     (q : ℕ) (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry) :
     LeDef (X.ancCheckC prim fac s q E H w e) (X.ancCheckC prim fac' s q E H w e) := by
   have hf := leDef_factorPosC h
   unfold ancCheckC
   leDef_tac
 
-theorem leDef_nodeTrialC [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ)
+theorem leDef_nodeTrialC (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ)
     (ι : Side) (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) :
     LeDef (X.nodeTrialC prim fac s ι j q E bd H) (X.nodeTrialC prim fac' s ι j q E bd H) := by
   have hf := leDef_factorPosC h
@@ -204,7 +204,7 @@ theorem leDef_kidsC {γ : Type} [Sized γ] (y : ℕ) (cd : ℤ) (w : ℤ × ℤ)
       fun _ => leDef_ite (leDef_refl _) (leDef_bind (leDef_refl _) fun _ => h _ _)))
     (leDef_refl _)) fs
 
-theorem leDef_algNodeC [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ) :
+theorem leDef_algNodeC (h : ∀ m, LeDef (fac m) (fac' m)) (s : ℤ) :
     ∀ fuel ι q rq H σ,
       LeDef (X.algNodeC prim fac s fuel ι q rq H σ) (X.algNodeC prim fac' s fuel ι q rq H σ)
   | 0, _, _, _, _, _ => leDef_refl _
@@ -220,7 +220,7 @@ theorem leDef_algNodeC [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac' 
 
 /-- **`DescentTree(q₀)` is monotone in `Factor`**: a `Factor` below another in the definedness
 order gives a `DescentTree` below the other's. -/
-theorem descentTreeC_leDef [StatedStepCosts prim.C] (h : ∀ m, LeDef (fac m) (fac' m)) (q₀ : ℕ) :
+theorem descentTreeC_leDef (h : ∀ m, LeDef (fac m) (fac' m)) (q₀ : ℕ) :
     LeDef (X.descentTreeC prim fac q₀) (X.descentTreeC prim fac' q₀) := by
   have hf := leDef_factorPosC h
   have ht := fun s E bd => X.leDef_rootTrialC prim h s q₀ E bd
@@ -347,7 +347,7 @@ open _root_.IntegerFactorization.Comp
 /-- The node bound of the trees `DescentTree(q₀)` returns, from the visit count: a returned tree
 has visited its root and its `nodes`, so `|nodes| + 1 ≤ K` when every execution visits at most
 `K` nodes. -/
-theorem allOut_nodes_of_visits {X : DescCtx} {prim : Primitives} [StatedStepCosts prim.C]
+theorem allOut_nodes_of_visits {X : DescCtx} {prim : Primitives}
     {fac : ℕ → Comp (List (ℕ × ℕ))} {q₀ : ℕ} {K : ℝ}
     (h1 : ∀ ω n, X.descentVisits prim fac q₀ ω = some n → (n : ℝ) ≤ K)
     (h2 : ∀ ω t, (X.descentTreeC prim fac q₀).out ω = some (.ok t) →
@@ -373,7 +373,7 @@ theorem descentTreeC_visits_factorRange :
     ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₁ ≤ X.C.N →
     X.C.P.descentNodes ≤ exp (log (log (X.C.N : ℝ)) ^ 2) ∧
     (X.C.N : ℝ) ^ ((1 : ℝ) / 10) ≤ X.C.P.sqrtHalf ∧
-    ∀ (prim : Primitives) [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))),
+    ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))),
       (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ √(X.C.N : ℝ) / 2 → (fac m).AllOut (· = facList m)) →
       ∀ q₀ : ℕ,
         (∀ ω n, X.descentVisits prim fac q₀ ω = some n → (n : ℝ) ≤ X.C.P.descentNodes) ∧
@@ -396,7 +396,7 @@ theorem descentTreeC_visits_factorRange :
     have e2 : ((Nat.sqrt X.C.N / 2 : ℕ) : ℝ) ≤ (Nat.sqrt X.C.N : ℝ) / 2 := Nat.cast_div_le
     have e3 : (Nat.sqrt X.C.N : ℝ) ≤ √(X.C.N : ℝ) := Real.nat_sqrt_le_real_sqrt
     linarith
-  refine ⟨hd, h10, fun prim _ fac hfac q₀ => ?_⟩
+  refine ⟨hd, h10, fun prim fac hfac q₀ => ?_⟩
   have hfT : FacTo fac (X.C.P.sqrtHalf : ℤ) := fun m h1 h2 =>
     hfac m h1 ((show (m : ℝ) ≤ X.C.P.sqrtHalf by exact_mod_cast h2).trans hsq)
   have hV := X.allOut_descentTreeV (prim := prim) hX hfT q₀
@@ -468,7 +468,7 @@ theorem lemma_4_6_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P →
     (∀ p, p.Prime → p ∣ P.N → P.B < p) → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox →
     4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
     ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt,
-    ∀ (prim : Primitives) [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))),
+    ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))),
       FacSpec fac P.N → (∀ m, (fac m).Ok) → ∀ q₀ ∈ P.rootPrimes C.g₀ C.g₁,
       (∀ ω, ∃ n, (⟨C, c₁, c₂⟩ : DescCtx).descentVisits prim fac q₀ ω = some n ∧
         (n : ℝ) ≤ logb 2 P.N ^ ((P.J + 1) / 2 + 1)) ∧
@@ -479,7 +479,7 @@ theorem lemma_4_6_1 : EvParams fun P => ∀ C : PolyCtx, C.P = P →
           (⟨C, c₁, c₂⟩ : DescCtx).descentTreeC prim fac q₀) ∧
       (P.N : ℝ) ^ ((1 : ℝ) / 10) ≤ ((Nat.sqrt P.N / 2 : ℕ) : ℝ) := by
   obtain ⟨N₁, hN₁⟩ := descentTreeC_visits_factorRange
-  refine ⟨N₁, fun P hP hN C hCP _ hH _ _ c₁ hc₁ c₂ hc₂ prim _ fac hfac hok q₀ hq₀ => ?_⟩
+  refine ⟨N₁, fun P hP hN C hCP _ hH _ _ c₁ hc₁ c₂ hc₂ prim fac hfac hok q₀ hq₀ => ?_⟩
   subst hCP
   obtain ⟨hd, h10, h⟩ := hN₁ ⟨C, c₁, c₂⟩ hP hN
   -- `Factor` on `[2, ½√N] ⊆ [2, N)`

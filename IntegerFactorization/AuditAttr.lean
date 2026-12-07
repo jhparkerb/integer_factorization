@@ -15,12 +15,10 @@ cover, so that changes to different sites do not meet in one central list.
   audit's op keys do (`HAdd.hAdd@Nat`). Repeatable: one attribute per op allowed at the site.
 * `@[glue_ledger "value" "reason"]` on a charge site of the glue audit: the charged value whose
   key is `value` is a ledger line of this site, with its `docs/costs.md` §B or §C row in `reason`.
-* `@[stated_cost field]` on a site charged a cost the paper states (`scripts/Audit.lean`): the
-  site reads the field `field` of `StatedStepCosts`.
 
 The attributes only record data: the op and the type `glue_allow` names must be constants, nothing
 else is checked here. The audits in `scripts/` read the records and do all checking: an unknown
-reason key, an entry that covers no finding (stale), a site that reads a field it does not declare.
+reason key, an entry that covers no finding (stale).
 The records are exported uniformly at every level of the module system (exported, server and
 private), so the scripts, which import the project without the module system, read them all.
 -/
@@ -43,11 +41,6 @@ structure LedgerEntry where
   value : String
   reason : String
 
-/-- A `@[stated_cost field]` record: `site` reads the field `field` of `StatedStepCosts`. -/
-structure StatedCostEntry where
-  site : Name
-  field : Name
-
 /-- The records of one attribute: the state is the imported modules' records, one array per
 module, kept as imported (no work at import); the current module's records are the extension's
 local entries. -/
@@ -64,8 +57,6 @@ initialize allowExt : RecordExt AllowEntry ←
   mkRecordExt AllowEntry `IntegerFactorization.AuditAttr.allowExt
 initialize ledgerExt : RecordExt LedgerEntry ←
   mkRecordExt LedgerEntry `IntegerFactorization.AuditAttr.ledgerExt
-initialize statedCostExt : RecordExt StatedCostEntry ←
-  mkRecordExt StatedCostEntry `IntegerFactorization.AuditAttr.statedCostExt
 
 /-- All records of `ext` in `env`: those of every imported module, then the current module's. -/
 def records {α : Type} (ext : RecordExt α) (env : Environment) : Array α :=
@@ -75,8 +66,6 @@ def records {α : Type} (ext : RecordExt α) (env : Environment) : Array α :=
 def allowRecords (env : Environment) : Array AllowEntry := records allowExt env
 /-- The records of `@[glue_ledger]`. -/
 def ledgerRecords (env : Environment) : Array LedgerEntry := records ledgerExt env
-/-- The records of `@[stated_cost]`. -/
-def statedCostRecords (env : Environment) : Array StatedCostEntry := records statedCostExt env
 
 /-- Fails unless the attribute `attr` is global and `decl` is declared in the current module. -/
 def checkSite (attr decl : Name) (kind : AttributeKind) : AttrM Unit := do
@@ -88,9 +77,6 @@ syntax (name := glue_allow) "glue_allow " ident (noWs "@" noWs ident)? ppSpace i
 
 /-- `@[glue_ledger "value" "reason"]`: see the module doc. -/
 syntax (name := glue_ledger) "glue_ledger " str ppSpace str : attr
-
-/-- `@[stated_cost field]`: see the module doc. -/
-syntax (name := stated_cost) "stated_cost " ident : attr
 
 initialize registerBuiltinAttribute {
   name := `glue_allow
@@ -114,17 +100,6 @@ initialize registerBuiltinAttribute {
     match stx with
     | `(attr| glue_ledger $v:str $r:str) =>
       modifyEnv (ledgerExt.addEntry · { site := decl, value := v.getString, reason := r.getString })
-    | _ => throwUnsupportedSyntax
-}
-
-initialize registerBuiltinAttribute {
-  name := `stated_cost
-  descr := "project audit: this site reads the given field of StatedStepCosts"
-  add := fun decl stx kind => do
-    checkSite `stated_cost decl kind
-    match stx with
-    | `(attr| stated_cost $f:ident) =>
-      modifyEnv (statedCostExt.addEntry · { site := decl, field := f.getId })
     | _ => throwUnsupportedSyntax
 }
 

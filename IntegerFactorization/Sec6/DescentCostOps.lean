@@ -448,7 +448,7 @@ theorem cst_boxBoundC (h : prim.UnitOK B V) (K : ℤ) {N : ℕ} (hK : 2 * K.toNa
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals",
 PDF p. 38): the two draw bounds `2K_i + 1` (`boxBoundC`, two units each, held while the loop
 runs) and `T_box` units for the proposals; its output passes the box test. -/
-theorem cst_boxDrawC [StatedStepCosts prim.C] (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData)
+theorem cst_boxDrawC (h : prim.UnitOK B V) (E : ℤ) (bd : BoxData)
     (hE0 : 0 ≤ E)
     (hEB : E.natAbs < 2 ^ B) (hT : 1 ≤ X.C.P.Tel) (hE : E.natAbs ≤ X.C.N)
     (hb : BoxDataBounded X.C.N bd)

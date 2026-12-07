@@ -3,7 +3,7 @@ import IntegerFactorization
 /-!
 Glue audit: the work `Factor` does outside its charges.
 
-A cost is charged only where the code says so: a `Comp.charge` (a `StatedStepCosts` field or a
+A cost is charged only where the code says so: a `Comp.charge` (a `StatedCost` or a
 named `(ln N)^{O(1)}` charge), a `DetCost.run` of a §2.1 primitive, a coin, a sampler. Anything a
 Lean term computes elsewhere (the value of a `Comp.pure`, the test of an `if`, an argument passed
 to the next call) is free. This audit walks every definition the code of `Factor` reaches and

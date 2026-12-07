@@ -17,9 +17,9 @@ although its type does not mention `Comp`; and on two theorems of the proof with
 statement (an alias or a duplicate), and on a theorem of the proof that takes `ClassicalInputs`
 or one of its fields as a hypothesis its proof does not use. `#audit_polylog` fails if a
 definition other than the four named `(ln N)^{O(1)}` charges uses `Primitives.polyLogC`.
-`#audit_stated_costs` fails if `Theorem_1_1` does not take the hypothesis `StatedStepCosts`, if
-an instance of `StatedStepCosts` exists, or if a field of it is read by anything but its one
-stated-cost site, the definition that carries `@[stated_cost field]` (`statedCostSites`). Run with
+`#audit_hypotheses` fails if the hypotheses of `Theorem_1_1` are anything but `Primitives` and
+`ClassicalInputs` (in that order), or if a declaration named `StatedStepCosts` exists (the
+hypothesis class of v1, which no step may bring back). Run with
 `scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
 -/
 
@@ -281,62 +281,35 @@ elab "#audit_polylog" : command => do
 
 #audit_polylog
 
-/-- The steps charged a cost the paper states (`docs/costs.md` §B) and the field of
-`StatedStepCosts` that each one reads: the `@[stated_cost field]` attributes on the sites
-(`IntegerFactorization/AuditAttr.lean`). -/
-def statedCostSites (env : Environment) : List (Name × Name) :=
-  (IntegerFactorization.AuditAttr.statedCostRecords env).toList.map fun r =>
-    (r.site, `IntegerFactorization.StatedStepCosts ++ r.field)
+/-- The head constants of the binder types of the theorem `root`, in order. -/
+def hypothesisHeads (root : Name) : CommandElabM (List Name) := do
+  let some ci := (← getEnv).find? root | return []
+  liftTermElabM <| Meta.forallTelescope ci.type fun xs _ => do
+    let mut hs : List Name := []
+    for x in xs do
+      hs := hs ++ [(← Meta.inferType x).getAppFn.constName?.getD `_]
+    return hs
 
-/-- Whether the theorem `root` takes a hypothesis of type `StatedStepCosts _`. -/
-def takesStatedStepCosts (root : Name) : CommandElabM Bool := do
-  let some ci := (← getEnv).find? root | return false
-  liftTermElabM <| Meta.forallTelescope ci.type fun xs _ => xs.anyM fun x => do
-    return (← Meta.inferType x).getAppFn.constName? == some `IntegerFactorization.StatedStepCosts
-
-/-- Fails if the theorem `root` does not take the hypothesis `StatedStepCosts _`; if any instance
-of `StatedStepCosts` is declared (an instance, such as `StatedStepCosts.exact`, could be used in
-place of the hypothesis); or if a field of `StatedStepCosts` is read by a definition other than
-its one site (the definition carrying `@[stated_cost]` with that field), or a site reads another
-field, or a field has no site. -/
-def auditStatedCosts (root : Name) : CommandElabM Unit := do
+/-- Fails unless the hypotheses of the theorem `root` are exactly `Primitives` and
+`ClassicalInputs`, in that order (no cost, step or parameter is assumed beyond the §2.1
+primitives and the paper's cited classical results), and unless no declaration named
+`IntegerFactorization.StatedStepCosts` exists (that class assumed the cost of a step). -/
+def auditHypotheses (root : Name) : CommandElabM Unit := do
   let env ← getEnv
-  let cls := `IntegerFactorization.StatedStepCosts
-  unless ← takesStatedStepCosts root do
-    logError m!"{root} does not take the hypothesis `StatedStepCosts _`"
-  let mut insts : Array Name := #[]
-  let mut readers : Std.HashMap Name (Array Name) := {}
-  let fields := (getStructureFields env cls).map (cls ++ ·)
-  let statedCostSites := statedCostSites env
-  for (n, ci) in env.constants.toList do
-    if Meta.isInstanceCore env n && ci.type.getForallBody.getAppFn.constName? == some cls then
-      insts := insts.push n
-    unless (`IntegerFactorization).isPrefixOf n do continue
-    -- compiler and recursion auxiliaries (`_f`, `match_1`, …) repeat their parent's body
-    if n.isInternal then continue
-    let .defnInfo di := ci | continue
-    for f in fields do
-      if di.value.foldConsts false (fun c b => b || c == f) then
-        readers := readers.insert f ((readers.getD f #[]).push n)
-  let mut ok := insts.isEmpty
-  unless insts.isEmpty do
-    logError m!"instances of `StatedStepCosts` (the hypothesis must be passed, never inferred \
-      from an instance): {insts.qsort Name.lt}"
-  for f in fields do
-    let expected := ((statedCostSites.filter (·.2 == f)).map (·.1)).toArray.qsort Name.lt |>.toList
-    let actual := (readers.getD f #[]).qsort Name.lt
-    if expected.isEmpty then
-      ok := false; logError m!"field {f} has no site (no `@[stated_cost]` names it)"
-    unless actual.toList == expected do
-      ok := false; logError m!"field {f} is read by {actual}, expected exactly {expected}"
-  for (s, f) in statedCostSites do
-    unless fields.contains f do
-      ok := false; logError m!"{s}: {f} is not a field of `StatedStepCosts`"
-  if ok && (← takesStatedStepCosts root) then
-    logInfo m!"StatedStepCosts: {fields.size} fields, each read by its one site; {root} takes \
-      it; no instance"
+  let heads ← hypothesisHeads root
+  let expected := [`IntegerFactorization.Primitives, `IntegerFactorization.ClassicalInputs]
+  let mut ok := true
+  unless heads == expected do
+    ok := false
+    logError m!"{root} takes the hypotheses {heads}, expected exactly {expected}"
+  if env.contains `IntegerFactorization.StatedStepCosts then
+    ok := false
+    logError m!"`StatedStepCosts` exists: a step's cost may not be a hypothesis"
+  if ok then
+    logInfo m!"hypotheses: {root} takes exactly Primitives and ClassicalInputs; no stated-cost \
+      class"
 
-/-- `auditStatedCosts` on `Theorem_1_1`. -/
-elab "#audit_stated_costs" : command => auditStatedCosts `IntegerFactorization.Theorem_1_1
+/-- `auditHypotheses` on `Theorem_1_1`. -/
+elab "#audit_hypotheses" : command => auditHypotheses `IntegerFactorization.Theorem_1_1
 
-#audit_stated_costs
+#audit_hypotheses

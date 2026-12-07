@@ -46,7 +46,7 @@ theorem outProb_det_bind {α β : Type} [Sized α] {c : Comp α} {v : α} (hc : 
   simp [hv, lintegral_const]
 
 /-- The good event of Step 2 (`G₂`) on the stored data. -/
-def Good2 [StatedStepCosts prim.C] (D : SetupData P) : Prop :=
+def Good2 (D : SetupData P) : Prop :=
   (D.1.C.g₀, D.1.C.g₁) ∈ P.Gbox ∧ D.1.C.Hyp ∧ D.1.c₁ ∈ D.1.C.LNBt ∧ D.1.c₂ ∈ D.1.C.LNBt ∧
     D.1.C.DescentReadyC prim fac D.1.c₁ D.1.c₂ ∧
     (∀ j, D.1.ch₁ j ∈ IchV D.1.C D.1.c₁) ∧ (∀ j, D.1.ch₂ j ∈ IchV D.1.C D.1.c₂) ∧
@@ -54,14 +54,14 @@ def Good2 [StatedStepCosts prim.C] (D : SetupData P) : Prop :=
     D.2.1 = (Rtot D.1, Mcap D.1)
 
 /-- The event "Step 2 returned data in `G₂`". -/
-def Ev2 [StatedStepCosts prim.C]
+def Ev2
     (o : DOut (SetupData P)) : Prop := ∃ D, o = .ok D ∧ Good2 prim P fac D
 
 open Classical in
 /-- **Step 2's two character tuples** (Comp part): from a tuple in `G₁` with form fields `F₁, F₂`
 of `c̃⁽¹⁾, c̃⁽²⁾` whose `I_ch` is `IchV`, Step 2 lands in `G₂` with probability at least the double
 sum over the two `L_ch`-tuples of `Pr[t] Pr[u] 1_{|E₁||E₂| ≤ 4}`. -/
-theorem step2C_ge_sum [StatedStepCosts prim.C] (s : S1 P) (hs : Good1 prim P fac s)
+theorem step2C_ge_sum (s : S1 P) (hs : Good1 prim P fac s)
     (F₁ F₂ : FormField)
     (h₁ : F₁.Hyp) (h₂ : F₂.Hyp)
     (hM₁ : Matches (ctxOf P s.1.1 s.1.2) s.2.1 F₁) (hM₂ : Matches (ctxOf P s.1.1 s.1.2) s.2.2 F₂) :
@@ -138,12 +138,12 @@ and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`"):
 `chDraw_jointKernel_card_le_four_ge`
 (Sec6/CharStep2.lean) on the form fields of `c̃⁽¹⁾, c̃⁽²⁾` (`formStmt_of_B_lt`). -/
 theorem step2C_ge (hC : ClassicalInputs) : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) [StatedStepCosts prim.C]
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives)
       (fac : ℕ → Comp (List (ℕ × ℕ)))
       (s : S1 P), Good1 prim P fac s →
       (98 / 100 : ℝ≥0∞) ≤ (step2C prim P s).outProb (Ev2 prim P fac) := by
   refine ((formStmt_of_B_lt hC).and (chDraw_jointKernel_card_le_four_ge hC)).mono
-    fun P hP hall hB prim _ fac s hs => ?_
+    fun P hP hall hB prim fac s hs => ?_
   obtain ⟨hform, hchar⟩ := hall
   obtain ⟨⟨g, h⟩, c₁, c₂⟩ := s
   have hs' := hs
@@ -174,13 +174,13 @@ theorem step2C_ge (hC : ClassicalInputs) : EvParams fun P =>
 are proved; the bound of Steps 3–5 from `G₂` (`99/100 · 1/2 − ε`) is the hypothesis `h₃`. -/
 theorem phaseC_one_third_of_restC
     (hC : ClassicalInputs) : EvParams fun P =>
-    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives) [StatedStepCosts prim.C]
+    (∀ p, p.Prime → p ∣ P.N → P.B < p) → ∀ (prim : Primitives)
       (fac : ℕ → Comp (List (ℕ × ℕ))),
       FacSpec fac P.N → (∀ m, (fac m).Ok) → ∀ ε : ℝ, ε ≤ 1 / 100 →
       (∀ D, Good2 prim P fac D → ENNReal.ofReal (99 / 100 * (1 / 2) - ε) ≤
         (restC prim P fac D).outProb fun o => ∃ d, o = .split d) →
       1 / 3 < (phaseC prim P fac).outProb fun o => ∃ d, o = some d ∧ Proper P.N d :=
-  ((step1C_ge hC).and (step2C_ge hC)).mono fun P _ ⟨h1, h2⟩ hB prim _ fac hfac hfacOk ε hε h₃ =>
+  ((step1C_ge hC).and (step2C_ge hC)).mono fun P _ ⟨h1, h2⟩ hB prim fac hfac hfacOk ε hε h₃ =>
     phaseC_one_third_of_parts prim P fac hfacOk (Good1 prim P fac) (Good2 prim P fac) ε hε
       (h1 hB prim fac hfac hfacOk) (fun s hs => h2 hB prim fac s hs) h₃
 

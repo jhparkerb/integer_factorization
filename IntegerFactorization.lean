@@ -1,8 +1,7 @@
 module
 
 public import IntegerFactorization.CostModel
-public import IntegerFactorization.StatedStepCosts
-public import IntegerFactorization.StatedStepCostsExact
+public import IntegerFactorization.StatedCost
 public import IntegerFactorization.Capped
 public import IntegerFactorization.PrimSteps
 public import IntegerFactorization.Statement

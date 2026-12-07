@@ -78,7 +78,7 @@ variable (prim : Primitives)
 
 /-- **Lemma 4.2(2)'s sampler on every coin sequence** (PDF p. 30: radii `Rᵢ ≤ W_max`, and the
 proposal accepts only `c̃ ∈ B_R`): an output `c̃` has `|c̃ᵢ| ≤ W_max`. -/
-theorem allOut_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) :
+theorem allOut_lapSampler (C : PolyCtx) :
     (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ) := by
   unfold lapSampler
   intro ω v hv c hc i
@@ -96,7 +96,7 @@ theorem allOut_lapSampler [StatedStepCosts prim.C] (C : PolyCtx) :
 "compute … `c̃ := c̃₀ + B_lat k ∈ L̃_N`"): under Definition 4.1's hypotheses `m_N` and `r_N` are
 computed (`out_mNC`, `out_rNC`), the reduced basis lies in `Λ_{d+1}` (`lat_setup`), and every
 proposal lies in the coset of `c̃₀ = (r_N, 0, …, 0)` (`cv_inCoset`). -/
-theorem allOut_lapSampler_InLN [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
+theorem allOut_lapSampler_InLN {C : PolyCtx} (hP : C.P.Spec)
     (hL : LargeN C.P.N) (hH : C.Hyp) :
     (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → C.InLN c := by
   obtain ⟨hN, hc1, hc3⟩ := PolyCtx.ctx_facts hP hL hH
@@ -124,7 +124,7 @@ theorem allOut_lapSampler_InLN [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.
 
 /-- **Lemma 4.2(2)'s sampler outputs only points of `L̃_N ∩ B̃`**, on every coin sequence, for
 `W_max ≤ W` (`allOut_lapSampler`, `allOut_lapSampler_InLN`). -/
-theorem allOut_lapSampler_LNBt [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.Spec)
+theorem allOut_lapSampler_LNBt {C : PolyCtx} (hP : C.P.Spec)
     (hL : LargeN C.P.N) (hH : C.Hyp) (hW : C.P.Wm ≤ C.P.W) :
     (C.lapSampler prim).AllOut fun o => ∀ c, o = some c → c ∈ C.LNBt := by
   intro ω v hv c hc
@@ -135,7 +135,7 @@ theorem allOut_lapSampler_LNBt [StatedStepCosts prim.C] {C : PolyCtx} (hP : C.P.
     (abs_le.1 ((hb i).trans hW')), allOut_lapSampler_InLN prim hP hL hH ω v hv c hc⟩
 
 /-- **The conclusion of Lemma 4.2(2)** for one context (PDF p. 29). -/
-structure PalgSamplers (prim : Primitives) [StatedStepCosts prim.C] (C : PolyCtx) : Prop where
+structure PalgSamplers (prim : Primitives) (C : PolyCtx) : Prop where
   /-- (a) The Las Vegas machine is a measurable computation. -/
   lv_meas : (C.lapSamplerU prim).Meas
   /-- (a) "zero-error Las Vegas": it halts with probability `1`. -/
@@ -185,10 +185,10 @@ end PolyCtx
 
 /-- **Lemma 4.2(2)** (PDF p. 29), for every sufficiently large `N` and every `(g₀, g₁, h₀)`
 satisfying Definition 4.1. -/
-theorem lemma_4_2_2 : EvParams fun P => ∀ (prim : Primitives) [StatedStepCosts prim.C]
+theorem lemma_4_2_2 : EvParams fun P => ∀ (prim : Primitives)
     (C : PolyCtx), C.P = P → C.Hyp → C.PalgSamplers prim :=
   ((((Params.radius_params.and Params.evLargeN).and Params.lawNum).and Params.ev_Wm_le).and
-    P0_PLap_tails_le).mono fun P hP ⟨⟨⟨⟨hR, hL⟩, hN⟩, hW⟩, ht⟩ prim _ C hCP hH => by
+    P0_PLap_tails_le).mono fun P hP ⟨⟨⟨⟨hR, hL⟩, hN⟩, hW⟩, ht⟩ prim C hCP hH => by
       subst hCP
       exact
         { lv_meas := C.meas_lapSamplerU prim

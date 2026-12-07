@@ -564,18 +564,18 @@ theorem out_boxBoundC (K : ℤ) (ω : ℕ → Bool) :
 /-- **The capped draw `a ∼ Unif(Λ_{q,r_q} ∩ B_q)`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals; output
 `FAIL` if exceeded", PDF p. 38): `none` on timeout. The two draw bounds `2K_i + 1` are computed
 once (`boxBoundC`), before the capped loop of proposals. -/
-noncomputable def boxDrawC [StatedStepCosts prim.C] (E : ℤ)
+noncomputable def boxDrawC (E : ℤ)
     (bd : BoxData) : Comp (Option (ℤ × ℤ)) :=
   boxBoundC prim bd.2.1 >>=ᶜ fun k₁ => boxBoundC prim bd.2.2 >>=ᶜ fun k₂ =>
     Comp.capLoop X.C.P.Tbox (X.boxPropC prim E bd k₁ k₂)
 
-theorem ok_boxDrawC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).Ok :=
+theorem ok_boxDrawC (E : ℤ) (bd : BoxData) : (X.boxDrawC prim E bd).Ok :=
   Comp.ok_bind (ok_boxBoundC prim _) fun _ => Comp.ok_bind (ok_boxBoundC prim _) fun _ =>
     ⟨Comp.meas_capLoop (X.ok_boxPropC prim E bd _ _).1 _,
       Comp.returns_capLoop (X.ok_boxPropC prim E bd _ _).2 _⟩
 
 /-- The bounds are deterministic: the draw's law is the capped loop's on the bounds `2K_i + 1`. -/
-theorem outProb_boxDrawC [StatedStepCosts prim.C] (E : ℤ) (bd : BoxData)
+theorem outProb_boxDrawC (E : ℤ) (bd : BoxData)
     (Q : Option (ℤ × ℤ) → Prop) :
     (X.boxDrawC prim E bd).outProb Q =
       (Comp.capLoop X.C.P.Tbox (X.boxPropAt prim E bd)).outProb Q := by
@@ -661,7 +661,7 @@ theorem out_rangeC (s n : ℤ) (ω : ℕ → Bool) :
   `p_acc = w̃_{y_a,u_a}(n_alg)` and the capped exact `Bernoulli(p_acc)` coin (`FAIL` on timeout).
 The tests and comparisons are not charged (the paper charges none). -/
 @[glue_allow HPow.hPow@Int rConst]
-noncomputable def rootTrialC [StatedStepCosts prim.C] (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
+noncomputable def rootTrialC (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     Comp (TrialStep RootAccTuple) :=
   let P := X.C.P
   X.boxDrawC prim E bd >>=ᶜ fun o => match o with
@@ -717,7 +717,7 @@ bullet): `gcd(Δ′_t, y*_{t,1}y*_{t,2}) = ∏_{(p,e)} p^{min(e, v_p(y*_{t,1}y*_
 `∏_{p ∣ Δ′_t : p² ≤ H₀, v_p(Δ′_t) ≥ 2} p^{min(v_p(Δ′_t), e_{H₀}(p))} ≤ K₀`. The products,
 powers and squares `p²` are §2.1 `mul`; the comparisons with `E_gcd`, `H₀`, `K₀` are not
 charged. -/
-noncomputable def facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
+noncomputable def facChecksC (H : List HEntry) (e : HEntry)
     (fd : List (ℕ × ℕ)) : Comp Bool :=
   let P := X.C.P
   (prim.mul e.2.1 e.2.2).run >>=ᶜ fun Y =>
@@ -739,7 +739,7 @@ noncomputable def facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEn
 `1 ≤ Δ_t ≤ ⌊½√N⌋`, `M_wed Δ_t ≥ a*_t E_q`, `Δ′_t = Δ_t/q^{v_q(Δ_t)}`, `FactorPos(Δ′_t)` and the
 checks from its factorization. The products `a*_t E_q` and `M_wed Δ_t` are §2.1 `mul`; the
 comparisons are not charged. -/
-noncomputable def ancCheckC [StatedStepCosts prim.C] (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
+noncomputable def ancCheckC (s : ℤ) (q : ℕ) (E : ℤ) (H : List HEntry)
     (w : ℤ × ℤ) (e : HEntry) :
     Comp Bool :=
   (prim.mul e.1.2 w.1).run >>=ᶜ fun x => (prim.mul e.1.1 w.2).run >>=ᶜ fun y =>
@@ -754,7 +754,7 @@ noncomputable def ancCheckC [StatedStepCosts prim.C] (s : ℤ) (q : ℕ) (E : �
 /-- One trial of `AlgNode(ι, q, r_q; H)` in bucket `j` (the three bullets of Definition 4.5(2)).
 The tests and comparisons are not charged (the paper charges none). -/
 @[glue_allow HAdd.hAdd@Nat rCount, glue_allow HPow.hPow@Int rConst]
-noncomputable def nodeTrialC [StatedStepCosts prim.C] (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
+noncomputable def nodeTrialC (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
     (bd : BoxData)
     (H : List HEntry) : Comp (TrialStep NodeAccTuple) :=
   let P := X.C.P
@@ -860,7 +860,7 @@ for Lean only. -/
 @[glue_allow HAdd.hAdd@Nat rCount,
   glue_allow HAppend.hAppend@List rMove,
   glue_allow instDecidableEqSide rTest]
-noncomputable def algNodeC [StatedStepCosts prim.C] (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry → ℤ →
+noncomputable def algNodeC (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry → ℤ →
     Comp (DOut (List NodeOut))
   | 0, _, _, _, _, _ => Comp.pure .fail
   | fuel + 1, ι, q, rq, H, σ =>
@@ -890,7 +890,7 @@ noncomputable def algNodeC [StatedStepCosts prim.C] (s : ℤ) : ℕ → Side →
 
 /-- **`DescentTree(q₀)`** with the paper's caps (Definition 4.5(1)). Preconditions (not checked,
 as in the paper): `gcd(c_{1,d} c_{2,d}, N) = 1`, `q₀ ∈ P₀(g₀, g₁)`, `q₀ ∤ c_{1,d} c_{2,d}`. -/
-noncomputable def descentTreeC [StatedStepCosts prim.C] (q₀ : ℕ) : Comp (DOut TreeOut) :=
+noncomputable def descentTreeC (q₀ : ℕ) : Comp (DOut TreeOut) :=
   let P := X.C.P
   X.sqrtHalfC prim >>=ᶜ fun s =>
   prim.resC X.C.g₀ X.C.g₁ q₀ >>=ᶜ fun rr =>
@@ -909,7 +909,7 @@ noncomputable def descentTreeC [StatedStepCosts prim.C] (q₀ : ℕ) : Comp (DOu
 
 variable {fac}
 
-theorem ok_rootTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q₀ : ℕ) (E : ℤ)
+theorem ok_rootTrialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q₀ : ℕ) (E : ℤ)
     (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).Ok := by
   unfold rootTrialC
@@ -961,7 +961,7 @@ theorem ok_eH0C (p : ℕ) : (X.eH0C prim p).Ok := by
     · exact Comp.ok_pure _
     · exact Comp.ok_bind (DetCost.ok_run _) fun _ => by split <;> exact Comp.ok_pure _
 
-theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
+theorem ok_facChecksC (H : List HEntry) (e : HEntry)
     (fd : List (ℕ × ℕ)) : (X.facChecksC prim H e fd).Ok := by
   unfold facChecksC
   refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_prodC (fun _ =>
@@ -981,7 +981,7 @@ theorem ok_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry)
   · exact Comp.ok_bind (X.ok_eH0C prim _) fun _ => prim.ok_powC _ _
   · exact Comp.ok_pure _
 
-theorem ok_ancCheckC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)
+theorem ok_ancCheckC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)
     (H : List HEntry)
     (w : ℤ × ℤ) (e : HEntry) : (X.ancCheckC prim fac s q E H w e).Ok := by
   unfold ancCheckC
@@ -996,7 +996,7 @@ theorem ok_ancCheckC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
   exact Comp.ok_bind (prim.ok_stripC _ _ _) fun _ => Comp.ok_bind (ok_factorPosC fac hfac _)
     fun _ => X.ok_facChecksC prim _ _ _
 
-theorem ok_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ι : Side)
+theorem ok_nodeTrialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ι : Side)
     (j q : ℕ) (E : ℤ)
     (bd : BoxData) (H : List HEntry) : (X.nodeTrialC prim fac s ι j q E bd H).Ok := by
   unfold nodeTrialC
@@ -1033,7 +1033,7 @@ theorem ok_nodeTrialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : �
     Comp.ok_bind (prim.ok_drawB _ _ _) fun c => ?_
   rcases c with _ | _ | _ <;> exact Comp.ok_pure _
 
-theorem ok_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) :
+theorem ok_algNodeC (hfac : ∀ m, (fac m).Ok) (s : ℤ) :
     ∀ fuel ι q rq H σ, (X.algNodeC prim fac s fuel ι q rq H σ).Ok
   | 0, _, _, _, _, _ => Comp.ok_pure _
   | fuel + 1, ι, q, rq, H, σ => by
@@ -1061,7 +1061,7 @@ theorem ok_algNodeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ
 
 /-- **The capped `DescentTree` is measurable and returns a value on every coin sequence** (given
 that the recursive `Factor` calls are). -/
-theorem ok_descentTreeC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+theorem ok_descentTreeC (hfac : ∀ m, (fac m).Ok)
     (q₀ : ℕ) : (X.descentTreeC prim fac q₀).Ok := by
   unfold descentTreeC
   refine Comp.ok_bind (X.ok_sqrtHalfC prim) fun s => Comp.ok_bind (prim.ok_resC _ _ _) fun rr =>
@@ -1091,7 +1091,7 @@ open Real
 "`Q_good := {q₀ ∈ Q₀(g₀, g₁) : q₀ ∤ c_{1,d} c_{2,d}, Pr_{ω_tree}[DescentTree(q₀) ≠ FAIL] ≥
 1 − (ln N)^{−2}}`". The probability is over the coins of the whole call (the recursive `Factor`
 calls included; `Factor` has zero error, so their outputs do not depend on their coins). -/
-noncomputable def QgoodC (C : PolyCtx) (prim : Primitives) [StatedStepCosts prim.C]
+noncomputable def QgoodC (C : PolyCtx) (prim : Primitives)
     (fac : ℕ → Comp (List (ℕ × ℕ)))
     (c₁ c₂ : C.Vec) : Finset ℕ := by
   classical exact (C.P.goodRootPrimes C.g₀ C.g₁).filter fun (q₀ : ℕ) =>
@@ -1102,7 +1102,7 @@ noncomputable def QgoodC (C : PolyCtx) (prim : Primitives) [StatedStepCosts prim
 /-- The conclusion of Lemma 4.6(2) (PDF p. 39) for a pair `(c̃⁽¹⁾, c̃⁽²⁾)`, with `Q_good` for the
 capped `DescentTree`: "`gcd(c_{1,d} c_{2,d}, N) = 1`, `gcd(g₁^{d−1} f̃′_ι(c_{ι,d} m_N), N) = 1`
 (`ι = 1, 2`), and the subset `Q_good` … satisfies `|Q_good| ≥ ¾|P₀(g₀, g₁)|`". -/
-def DescentReadyC (C : PolyCtx) (prim : Primitives) [StatedStepCosts prim.C]
+def DescentReadyC (C : PolyCtx) (prim : Primitives)
     (fac : ℕ → Comp (List (ℕ × ℕ)))
     (c₁ c₂ : C.Vec) : Prop :=
   Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 ∧

@@ -234,17 +234,17 @@ theorem out_rNC (hN : C.N ≠ 0) (hcop : Nat.Coprime (3 * C.g₁ ^ C.d) C.N) (ω
 then `m_N` and `r_N` (Definition 4.1(2)), then the lattice point (`latDraw`: the `(3/4)`-LLL setup
 and the rejection loop capped at `⌈10(L̂₁+1)²⌉` proposals, each coordinate draw capped at
 `⌈10(L̂₁+1)²⌉` attempts). `none` is a timeout. -/
-noncomputable def lapSampler [StatedStepCosts prim.C] : Comp (Option C.Vec) :=
+noncomputable def lapSampler : Comp (Option C.Vec) :=
   C.P.radiusSampler prim >>=ᶜ fun R => C.mNC prim >>=ᶜ fun m => C.rNC prim >>=ᶜ fun r =>
     Params.latDraw prim C.P m r R
 
-theorem meas_lapSampler [StatedStepCosts prim.C] : (C.lapSampler prim).Meas :=
+theorem meas_lapSampler : (C.lapSampler prim).Meas :=
   Comp.meas_bind (C.P.meas_radiusSampler prim) fun _ => Comp.meas_bind (C.meas_mNC prim) fun _ =>
     Comp.meas_bind (C.meas_rNC prim) fun _ => Params.meas_latDraw prim C.P _ _ _
 
 /-- **The capped sampler returns a value on every coin sequence** (Lemma 4.2(2), PDF p. 29: "Capping
 … runs in deterministic `(ln N)^{O(1)}` time"). -/
-theorem returns_lapSampler [StatedStepCosts prim.C] : (C.lapSampler prim).Returns :=
+theorem returns_lapSampler : (C.lapSampler prim).Returns :=
   Comp.returns_bind (C.P.returns_radiusSampler prim) fun _ =>
     Comp.returns_bind (C.returns_mNC prim) fun _ => Comp.returns_bind (C.returns_rNC prim) fun _ =>
       Params.returns_latDraw prim C.P _ _ _

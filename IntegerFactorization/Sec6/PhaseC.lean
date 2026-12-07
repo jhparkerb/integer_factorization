@@ -69,13 +69,13 @@ variable (prim : Primitives) {P : Params} (σ : Setup P)
 Lemma 5.2 at its cost (`sqrtChargeC`), on the form field of `c̃⁽ι⁾` (`formOf`, as in
 `paperFinisher`; without one there is no square root to return). -/
 @[glue_allow List.get rMove, glue_allow List.length rCount]
-noncomputable def sqrtSideC [StatedStepCosts prim.C] (ι : Side)
+noncomputable def sqrtSideC (ι : Side)
     (ab : List (ℤ × ℤ)) : Comp (Option ℤ[X]) :=
   match formOf σ ι with
   | none => Comp.pure none
   | some F => sqrtChargeC prim F P.N P.M ab.length fun ν => ab.get ν
 
-theorem ok_sqrtSideC [StatedStepCosts prim.C] (ι : Side)
+theorem ok_sqrtSideC (ι : Side)
     (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).Ok := by
   unfold sqrtSideC
   split
@@ -93,7 +93,7 @@ def accList (acc : List (ℕ × Acc)) : List (ZMod P.N × PRel) :=
 found, compute `x = ∑_s λ_s x⁽ˢ⁾` by bitwise XORs (`xvecC`), take the relations of `T_x` (`rsOf`)
 and invoke Lemma 5.2 on `Γ̃_{x,1}` and `Γ̃_{x,2}` (`sqrtSideC`). -/
 @[glue_allow Phase.pairs rMove, glue_allow Phase.rsOf rMove]
-noncomputable def lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
+noncomputable def lamPass (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) :
     Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])) → Comp (Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X])))
@@ -107,7 +107,7 @@ noncomputable def lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
         | some β₁, some β₂ => Comp.pure (some (lam, (β₁, β₂)))
         | _, _ => Comp.pure none
 
-theorem ok_lamPass [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
+theorem ok_lamPass (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) :
     (lamPass prim σ L xs lam st).Ok := by
@@ -357,7 +357,7 @@ of length `D_row = R_tot − 3`, computed once by the §2.1 subtraction (`prim.s
   glue_allow Phase.lambdas rConst,
   glue_allow PhaseC.accList rMove,
   glue_allow PhaseC.storedV rMove]
-noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
+noncomputable def step45C (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     Comp (DOut Bool) :=
   let L := accList (P := P) acc
@@ -368,7 +368,7 @@ noncomputable def step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List 
     | none => Comp.pure .fail
     | some (lam, (β₁, β₂)) => yzComp prim D.1 D.2.2.1 zs (acc.map Prod.fst) L xs lam β₁ β₂
 
-theorem ok_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
+theorem ok_step45C (D : SetupData P) (zs : List ℕ) (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).Ok := by
   unfold step45C
   refine Comp.ok_bind (prim.ok_subC _ _) fun dr => ?_
@@ -380,7 +380,7 @@ theorem ok_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ) (a
   · exact Comp.ok_pure _
   · exact ok_yzComp prim D.1 _ _ _ _ _ _ _ _
 
-theorem allOut_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
+theorem allOut_step45C (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).AllOut (SplitOK P.N) := by
   unfold step45C
@@ -401,7 +401,7 @@ variable (P) (fac : ℕ → Comp (List (ℕ × ℕ)))
 parameters `P` of `N = P.N` and the recursive `Factor` `fac`: `some d` returns the divisor `d`,
 `none` restarts the phase (the paper's "restart"; a timeout of any capped draw restarts it,
 p. 45). -/
-noncomputable def phaseC [StatedStepCosts prim.C] : Comp (Option ℕ) :=
+noncomputable def phaseC : Comp (Option ℕ) :=
   Comp.bindDC (setupC prim P) (fun D => Comp.bindDC (step3C prim fac D) fun za =>
     step45C prim D za.1 za.2) >>=ᶜ fun o => Comp.pure (match o with
       | .split d => some d
@@ -409,14 +409,14 @@ noncomputable def phaseC [StatedStepCosts prim.C] : Comp (Option ℕ) :=
 
 /-- **The outer phase returns a value on every coin sequence and is measurable**, given that
 `Factor` does on every input. -/
-theorem ok_phaseC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) : (phaseC prim P fac).Ok :=
+theorem ok_phaseC (hfac : ∀ m, (fac m).Ok) : (phaseC prim P fac).Ok :=
   Comp.ok_bind (Comp.ok_bindDC (ok_setupC prim P) fun D =>
     Comp.ok_bindDC (ok_step3C prim fac hfac D) fun _ => ok_step45C prim D _ _) fun _ =>
       Comp.ok_pure _
 
 /-- **Zero error** (PDF p. 46, proof of Theorem 1.1, Step 1: "ensuring zero error"): on every coin
 sequence, a divisor the outer phase returns is a proper divisor of `N`. -/
-theorem phaseC_proper [StatedStepCosts prim.C] (ω : ℕ → Bool) (d : ℕ)
+theorem phaseC_proper (ω : ℕ → Bool) (d : ℕ)
     (h : (phaseC prim P fac).out ω = some (some d)) :
     Proper P.N d := by
   have hall : (Comp.bindDC (setupC prim P) fun D => Comp.bindDC (step3C prim fac D) fun za =>

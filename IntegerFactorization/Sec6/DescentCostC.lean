@@ -132,7 +132,7 @@ theorem treeOKAll_of_root (hX : X.Num) {t : TreeOut} (ht : X.RootTree t)
 `≤ L_N(1/3, 2.1) · (1 + S₂)`. The range `[2, N^{1/10}]` of the calls and the node count are
 Lemma 4.6(1) (`descentTreeC_visits_factorRange`). -/
 theorem descentTreeC_tb (prim : Primitives)
-    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
+    : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHyp → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
     FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
     (X.descentTreeC prim fac q₀).TB (ENNReal.ofReal (L13 X.C.N 2.1) * (1 + S₂))
@@ -201,7 +201,7 @@ frame", plus the space `≤ T` of one `Factor` call on `[2, ⌊½√N⌋]` at a 
 node count of the returned trees (Step 2's factor lists, PDF p. 47) is Lemma 4.6(1)
 (`descentTreeC_visits_factorRange`). -/
 theorem descentTreeC_sb_of_descHypBox (prim : Primitives)
-    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
+    : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHypBox → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
     FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
     (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)
@@ -234,7 +234,7 @@ theorem descentTreeC_sb_of_descHypBox (prim : Primitives)
 stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame", plus the space `≤ T` of one `Factor` call
 on `[2, ⌊½√N⌋]` at a time: `≤ L_N(1/3, 0.1) + T` (from `descentTreeC_sb_of_descHypBox`). -/
 theorem descentTreeC_sb (prim : Primitives)
-    [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
+    : ∃ N₁ : ℕ, ∀ X : DescCtx, X.C.P.Spec →
     N₁ ≤ X.C.N → X.DescHyp → ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞),
     FacB fac X.C.N S₁ S₂ T → ∀ q₀ : ℕ, q₀.Prime → X.C.P.Q0 / 2 < q₀ → q₀ ≤ X.C.P.Q0 →
     (X.descentTreeC prim fac q₀).SB ((⌈L13 X.C.N 0.1⌉₊ : ℕ∞) + T)

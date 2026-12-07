@@ -321,7 +321,7 @@ noncomputable def sqrtCV (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × �
         (chainV (Kf (bbitV F.d M N m)) F.flist (F.Γlist ab)) k s) s0).1
 
 /-- **`sqrtC` reads no coins and returns `sqrtCV`** on every input. -/
-theorem detVal_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+theorem detVal_sqrtC (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     (prim.sqrtC F N M m ab).DetVal (sqrtCV F N M m ab) := by
   unfold sqrtC sqrtCV
   apply ((F.gamV_ofFn ab) ▸ prim.detVal_gamC F.cd F.flist (List.ofFn ab)).bind
@@ -421,7 +421,7 @@ open Classical in
 value `sqrtV f̃ Γ̃(X) B_bit` of the algorithm of the proof (pp. 43–44), in time
 `≤ sqrtTimeConst · d³ B_bit² + sqrtTimeConst` and space
 `≤ sqrtSpaceConst · d² B_bit + sqrtSpaceConst`. -/
-theorem detB_sqrtC [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
+theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) (m : ℕ) (ab : Fin m → ℤ × ℤ)
     (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :
     DetB (prim.sqrtC F N M m ab) (sqrtV F.ftil (F.Γpoly ab) (FormField.Bbit F.d M N m))
@@ -895,7 +895,7 @@ with
 exactly when
 `Γ̃` is not a square in `K`, and when it is, `v = some β` with `deg β < d`, `|β_j| ≤ 2^{B_bit}` and
 `β(θ)² = Γ̃`. -/
-theorem lemma_5_2_alg (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (hF : F.Hyp)
+theorem lemma_5_2_alg (prim : Primitives) (F : FormField) (hF : F.Hyp)
     (N M : ℕ)
     (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ))

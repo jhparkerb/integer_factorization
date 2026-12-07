@@ -122,7 +122,7 @@ variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 fallback or the interleaved background trial-division thread halts deterministically within
 `C₀ N₂ (log₂ N₂)²` transitions on every coin tape"): the parameters, then the fallback, or the
 race, whose time `2 · min(…)` is at most twice the background thread's. -/
-theorem time_singleSplitC_le [StatedStepCosts prim.C] {N E : ℕ} (hNa : Nalg < N) (hE : 1 ≤ E)
+theorem time_singleSplitC_le {N E : ℕ} (hNa : Nalg < N) (hE : 1 ≤ E)
     (hN : N < 2 ^ E) (ω : ℕ → Bool) :
     (prim.singleSplitC fac N).time ω ≤
       ((2 ^ 69 * (prim.C * E ^ 8) + 2 * (N * (prim.C * E ^ 2)) : ℕ) : ℕ∞) := by
@@ -142,7 +142,7 @@ theorem time_singleSplitC_le [StatedStepCosts prim.C] {N E : ℕ} (hNa : Nalg < 
 /-- **The search for `d*`, worst-case time** (Definition 6.1 (2), PDF p. 45): `d* := min{t ≥ 3}`
 for `N₂ ≤ N_alg`; otherwise `B(N₂)`, trial division by the odd `t ≤ min(B, N₂ − 2)`, and
 `SingleSplit(N₂)`. -/
-theorem time_findDivC_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (hN : N2 < 2 ^ E)
+theorem time_findDivC_le {N2 E : ℕ} (hE : 1 ≤ E) (hN : N2 < 2 ^ E)
     (ω : ℕ → Bool) :
     (prim.findDivC fac N2).time ω ≤
       ((2 ^ 64 * (prim.C * E ^ 8) + 2 ^ 69 * (prim.C * E ^ 8) + 3 * (N2 * (prim.C * E ^ 2)) : ℕ) :
@@ -175,7 +175,7 @@ proper divisors …, `Factor(N)` calls `SingleSplit` at most `log₂ N` times"):
 `T(procC N₁; ω) ≤ (2Ω(N₁) − 1) · (ownT E + K)` for every item `N₁ ≤ N` and every `ω`, with `K` a
 bound on the search for `d*` of every item `≤ N` (the count `2Ω(N₁) − 1` of popped items is that
 of `procC_expTime_le`). -/
-theorem procC_time_le [StatedStepCosts prim.C] {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E) (K : ℕ)
+theorem procC_time_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E) (K : ℕ)
     (hfd : ∀ N2, N2 ≤ N → ∀ ω, (prim.findDivC fac N2).time ω ≤ K) :
     ∀ N1, N1 ≤ N → ∀ ω, (prim.procC fac N1).time ω ≤
       (((2 * cardFactors N1 - 1) * (prim.ownT E + K) : ℕ) : ℕ∞) := by
@@ -319,7 +319,7 @@ theorem fQ_le {E : ℕ} (hE : 1 ≤ E) : prim.fQ E ≤ 2 ^ 71 * prim.C * E ^ (pr
 
 /-- **`Factor(N)`, worst-case time** (Step 1, PDF pp. 46–47), `E = lg N + 1`: on every coin
 sequence, `T(Factor(N); ω) ≤ fQ E + 6 N C E³`. -/
-theorem factorC_time_le [StatedStepCosts prim.C] {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
+theorem factorC_time_le {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
     (prim.factorC N).time ω ≤
       ((prim.fQ (lg N + 1) + 6 * (N * (prim.C * (lg N + 1) ^ 3)) : ℕ) : ℕ∞) := by
   set E := lg N + 1 with hEdef
@@ -427,7 +427,7 @@ end Primitives
 /-- **Step 1 of the proof of Theorem 1.1, the worst-case time** (PDF pp. 46–47): "`Factor(N)` …
 halts deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`": one constant
 `C₁` such that on every coin sequence `ω`, `T(Factor(N); ω) ≤ C₁ N (log₂ N)³`. -/
-theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
+theorem exists_factorC_time_le (prim : Primitives) :
     ∃ C₁ : ℝ, ∀ N, 2 ≤ N → ∀ ω, ((prim.factorC N).time ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * logb 2 N ^ 3) := by
   obtain ⟨c, hc⟩ := exists_pow_le_mul_two_pow (prim.C + 12)

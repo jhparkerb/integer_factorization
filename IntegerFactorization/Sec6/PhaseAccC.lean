@@ -96,7 +96,7 @@ def TunedFacts (X : DescCtx) : Prop :=
 
 /-- **The `2r₀` descents of Step 3(c)** on roots `qs ⊆ P₀(g₀, g₁)`: almost surely, an `ok`
 output lists one tree per root in order, each with `TreeInv` and `TreePost`. -/
-theorem aeOut_treesC [StatedStepCosts prim.C] (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
+theorem aeOut_treesC (hP : σ.X.C.P.Spec) (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac σ.X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X) (qs : List ℕ)
     (hqs : ∀ q ∈ qs, q ∈ σ.X.C.P.rootPrimes σ.X.C.g₀ σ.X.C.g₁) :

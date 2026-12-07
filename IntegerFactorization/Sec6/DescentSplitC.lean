@@ -93,7 +93,7 @@ namespace DescCtx
 
 variable (X : DescCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
 
-theorem allOut_rootTrialC_split [StatedStepCosts prim.C] (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
+theorem allOut_rootTrialC_split (s : ℤ) (q₀ : ℕ) (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).AllOut (TSplitP X.C.P.N) := by
   unfold rootTrialC
   refine Comp.allOut_bind_any fun o => ?_
@@ -107,7 +107,7 @@ theorem allOut_rootTrialC_split [StatedStepCosts prim.C] (s : ℤ) (q₀ : ℕ) 
     (by intro d hd; cases hd) ?_
   nosplit_tac
 
-theorem allOut_nodeTrialC_split [StatedStepCosts prim.C] (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
+theorem allOut_nodeTrialC_split (s : ℤ) (ι : Side) (j q : ℕ) (E : ℤ)
     (bd : BoxData)
     (H : List HEntry) : (X.nodeTrialC prim fac s ι j q E bd H).AllOut (TSplitP X.C.P.N) := by
   unfold nodeTrialC
@@ -137,7 +137,7 @@ theorem allOut_kidsC_split {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ 
   refine Comp.allOut_ite (fun _ => Comp.allOut_pure (by intro d hd; cases hd)) fun _ => ?_
   exact Comp.allOut_bind_any fun _ => h _ _
 
-theorem allOut_algNodeC_split [StatedStepCosts prim.C] (s : ℤ) :
+theorem allOut_algNodeC_split (s : ℤ) :
     ∀ fuel ι q rq H σ, (X.algNodeC prim fac s fuel ι q rq H σ).AllOut (DSplitP X.C.P.N)
   | 0, _, _, _, _, _ => Comp.allOut_pure (by intro d hd; cases hd)
   | fuel + 1, ι, q, rq, H, σ => by
@@ -163,7 +163,7 @@ theorem allOut_algNodeC_split [StatedStepCosts prim.C] (s : ℤ) :
 
 /-- **Every `SPLIT` of the capped `DescentTree(q₀)` is a proper divisor of `N`** (on every coin
 sequence). -/
-theorem allOut_descentTreeC_split [StatedStepCosts prim.C] (q₀ : ℕ) :
+theorem allOut_descentTreeC_split (q₀ : ℕ) :
     (X.descentTreeC prim fac q₀).AllOut (DSplitP X.C.P.N) := by
   unfold descentTreeC
   refine Comp.allOut_bind_any fun _ => Comp.allOut_bind_any fun _ =>

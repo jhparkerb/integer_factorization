@@ -47,7 +47,7 @@ satisfying the hypotheses of Lemma 4.4(1), conditioned on its history slices,
 theorem E2_nodeBadC_le
     (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
       C.E2 (C.slice v .one) (C.slice v .two)
@@ -59,7 +59,7 @@ theorem E2_nodeBadC_le
     ((cleanSet_acleanOf_of_goodNode hC).and (lemma_4_4_1 hC))).and
     (nodeBad_numeric.and hLN)
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcl, h441⟩, hnum, hL⟩ => ?_
-  intro C hCP hHyp hg v hv prim _ fac hfac hfacOk
+  intro C hCP hHyp hg v hv prim fac hfac hfacOk
   subst hCP
   obtain ⟨hT, hN, hsN⟩ := Params.capFacts hP hL
   obtain ⟨⟨pp, jj, hD⟩, hS1, hS2⟩ := hv
@@ -162,7 +162,7 @@ theorem E2_nodeBadC_le
 theorem E2_rootBadC_le
     (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
       C.E2 C.LNBt C.LNBt (fun c₁ c₂ => C.core c₁ c₂ * (DescCtx.mk C c₁ c₂).rootBadC prim fac q₀) ≤
@@ -174,7 +174,7 @@ theorem E2_rootBadC_le
     ((rootBad_numeric.and two_mul_one_add_exp_loglog_le_three).and
       (hLN.and (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩)))
   refine H.mono fun P hP ⟨⟨⟨hacc, htime⟩, hcross, h442⟩, ⟨hnum, hnum2⟩, hL, hN3⟩ => ?_
-  intro C hCP hHyp hg q₀ hq₀ prim _ fac hfac hfacOk
+  intro C hCP hHyp hg q₀ hq₀ prim fac hfac hfacOk
   subst hCP
   obtain ⟨hTel, -, hsN⟩ := Params.capFacts hP hL
   have hr0 : q₀ ∈ C.P.rootPrimes C.g₀ C.g₁ := (Finset.mem_filter.1 hq₀).1
@@ -267,7 +267,7 @@ open Classical in
 /-- The failure term of the path telescoping for the capped `DescentTree` (PDF pp. 40–41):
 `1_{B̃²_core} 1_{q₀ ∤ c_{1,d}c_{2,d}} 1_{gcd(c_{1,d}c_{2,d},N)=1}
 (1 − Pr[DescentTree(q₀) ≠ FAIL])`. -/
-noncomputable def treeFailC (prim : Primitives) [StatedStepCosts prim.C]
+noncomputable def treeFailC (prim : Primitives)
     (fac : ℕ → Comp (List (ℕ × ℕ))) (q₀ : ℕ)
     (c₁ c₂ : C.Vec) : ℝ :=
   if c₁ ∈ C.Bcore ∧ c₂ ∈ C.Bcore ∧ ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ ∧
@@ -275,7 +275,7 @@ noncomputable def treeFailC (prim : Primitives) [StatedStepCosts prim.C]
     1 - (((DescCtx.mk C c₁ c₂).descentTreeC prim fac q₀).outProb DOut.NotFail).toReal
   else 0
 
-theorem treeFailC_nonneg (prim : Primitives) [StatedStepCosts prim.C]
+theorem treeFailC_nonneg (prim : Primitives)
     (fac : ℕ → Comp (List (ℕ × ℕ))) (q₀ : ℕ)
     (c₁ c₂ : C.Vec) : 0 ≤ C.treeFailC prim fac q₀ c₁ c₂ := by
   unfold treeFailC
@@ -293,7 +293,7 @@ then the cancellation steps of the relaxed tree apply. -/
 theorem E2_treeFailC_le
     (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P → C.Hyp → (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁,
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
       C.E2 C.LNBt C.LNBt (C.treeFailC prim fac q₀) ≤
@@ -305,7 +305,7 @@ theorem E2_treeFailC_le
       ((E2_nodeStep_le hC).and
         ((show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩).and Params.evLargeN)))
   refine H.mono fun P hP ⟨⟨hloc, hrb⟩, ⟨hnb, hrc⟩, hnc, hN, hL⟩ => ?_
-  intro C hCP hHyp hg q₀ hq₀ prim _ fac hfac hfacOk
+  intro C hCP hHyp hg q₀ hq₀ prim fac hfac hfacOk
   subst hCP
   obtain ⟨hT, hN1, hsN⟩ := Params.capFacts hP hL
   have hr0 : q₀ ∈ C.P.rootPrimes C.g₀ C.g₁ := (Finset.mem_filter.1 hq₀).1

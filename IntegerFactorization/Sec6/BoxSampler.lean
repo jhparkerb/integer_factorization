@@ -89,7 +89,7 @@ open Classical in
 Lemma 3.6(2) with capped coordinate draws): if the paper's proposal accepts with probability
 `≥ 1/825`, the capped one accepts with probability `≥ 1/825` of the runs that do not time out,
 since a capped draw that does not time out is uniform (§2.1, PDF p. 8; `outProb_boxPropAt_eq`). -/
-theorem boxPropAt_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
+theorem boxPropAt_accept_ge (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
     (hacc : 1 / 825 ≤ (boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
     1 - (X.boxPropAt prim E bd).outProb (· = none) ≤
       825 * (X.boxPropAt prim E bd).outProb (fun o => ∃ w, o = some (some w)) := by
@@ -115,7 +115,7 @@ theorem boxPropAt_accept_ge [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E :
 `≤ T_box · 2 · 2^{−T_el} + (824/825)^{T_box}`** ("capped at `⌈10⁴(L̂₁+1)³⌉` proposals; output
 `FAIL` if exceeded", Definition 4.5, PDF p. 38; `Comp.capLoop_none_le`), given the per-proposal
 acceptance of Lemma 3.6(2) (`lemma_3_6_2`, part 1, through `boxPropAt_accept_ge`). -/
-theorem boxDrawC_none_le [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
+theorem boxDrawC_none_le (hT : 1 ≤ X.C.P.Tel) (E : ℤ) (bd : BoxData)
     (hacc : 1 / 825 ≤ (boxPropU prim E bd).outProb (fun o => ∃ w, o = some (some w))) :
     (X.boxDrawC prim E bd).outProb (· = none) ≤
       X.C.P.Tbox * (2 * 2⁻¹ ^ X.C.P.Tel) + (824 / 825) ^ X.C.P.Tbox := by
@@ -131,7 +131,7 @@ open Classical in
 every point of `Λ_{q,r_q} ∩ B_q` is returned with the same probability, nothing else is, since
 the paper's proposal accepts every point with the same probability (`lemma_3_6_2`, part 3) and
 the capped proposal is that law thinned by the timeouts (`outProb_boxPropAt_eq`). -/
-theorem boxDrawC_some [StatedStepCosts prim.C] (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
+theorem boxDrawC_some (hT : 1 ≤ X.C.P.Tel) {q rq : ℕ} (hq : 0 < q) {E : ℤ}
     (hE : E = (X.C.P.Efun q : ℤ)) {v₁ v₂ : ℤ × ℤ} (hb : RedBasis q rq v₁ v₂) :
     ∃ c : ℝ≥0∞, ∀ w : ℤ × ℤ,
       (X.boxDrawC prim E ((v₁, v₂), (kVal E v₁, kVal E v₂))).outProb (· = some w) =

@@ -31,10 +31,10 @@ namespace PolyCtx
 variable (C : PolyCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 /-- The term of a root prime `q₀` in the Markov bound. -/
-noncomputable def qTermC [StatedStepCosts prim.C] (q₀ : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
+noncomputable def qTermC (q₀ : ℕ) (c₁ c₂ : C.Vec) : ℝ :=
   (C.ind (C.F1 q₀) c₁ + C.ind (C.F1 q₀) c₂) + log C.N ^ 2 * C.treeFailC prim fac q₀ c₁ c₂
 
-theorem qTermC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ)
+theorem qTermC_nonneg (q₀ : ℕ)
     (c₁ c₂ : C.Vec) : 0 ≤ C.qTermC prim fac q₀ c₁ c₂ := by
   unfold qTermC
   have := C.ind_nonneg (C.F1 q₀) c₁; have := C.ind_nonneg (C.F1 q₀) c₂
@@ -43,13 +43,13 @@ theorem qTermC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ)
   linarith
 
 /-- The pointwise union bound behind the assembly of Lemma 4.6(2). -/
-noncomputable def badBoundC [StatedStepCosts prim.C] (c₁ c₂ : C.Vec) : ℝ :=
+noncomputable def badBoundC (c₁ c₂ : C.Vec) : ℝ :=
   ((C.ind (C.Bt \ C.Bcore) c₁ + C.ind (C.Bt \ C.Bcore) c₂) +
     ∑ p ∈ C.N.primeFactors, C.pTerm p c₁ c₂) +
     16 / (C.P.goodRootPrimes C.g₀ C.g₁).card *
       ∑ q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁, C.qTermC prim fac q₀ c₁ c₂
 
-theorem badBoundC_nonneg [StatedStepCosts prim.C]
+theorem badBoundC_nonneg
     (c₁ c₂ : C.Vec) : 0 ≤ C.badBoundC prim fac c₁ c₂ := by
   unfold badBoundC
   have := C.ind_nonneg (C.Bt \ C.Bcore) c₁; have := C.ind_nonneg (C.Bt \ C.Bcore) c₂
@@ -59,14 +59,14 @@ theorem badBoundC_nonneg [StatedStepCosts prim.C]
     mul_nonneg (by positivity) (Finset.sum_nonneg fun q₀ _ => C.qTermC_nonneg prim fac q₀ c₁ c₂)
   linarith
 
-theorem E2_qTermC [StatedStepCosts prim.C] {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (q₀ : ℕ) :
+theorem E2_qTermC {U : Finset C.Vec} (h : C.Z0 U ≠ 0) (q₀ : ℕ) :
     C.E2 U U (C.qTermC prim fac q₀) =
       2 * C.P0 U (C.F1 q₀) + log C.N ^ 2 * C.E2 U U (C.treeFailC prim fac q₀) := by
   show C.E2 U U (fun c₁ c₂ => C.qTermC prim fac q₀ c₁ c₂) = _
   simp only [qTermC]
   rw [C.E2_add, C.E2_pair_ind h, C.E2_const_mul]
 
-theorem E2_badBoundC [StatedStepCosts prim.C] {U : Finset C.Vec} (h : C.Z0 U ≠ 0) :
+theorem E2_badBoundC {U : Finset C.Vec} (h : C.Z0 U ≠ 0) :
     C.E2 U U (C.badBoundC prim fac) = (2 * C.P0 U (C.Bt \ C.Bcore) +
       ∑ p ∈ C.N.primeFactors, (2 * C.P0 U (C.F1 p) + 2 * C.P0 U (C.F2 p))) +
       16 / (C.P.goodRootPrimes C.g₀ C.g₁).card * ∑ q₀ ∈ C.P.goodRootPrimes C.g₀ C.g₁,
@@ -77,7 +77,7 @@ theorem E2_badBoundC [StatedStepCosts prim.C] {U : Finset C.Vec} (h : C.Z0 U ≠
   simp only [C.E2_pTerm h, C.E2_qTermC prim fac h]
 
 open Classical in
-theorem bad_le_badBoundC [StatedStepCosts prim.C] (hN : C.N ≠ 0) (hlog : 0 < log C.N)
+theorem bad_le_badBoundC (hN : C.N ≠ 0) (hlog : 0 < log C.N)
     (hQ : 4 * (C.P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (C.P.goodRootPrimes C.g₀ C.g₁).card)
     {c₁ c₂ : C.Vec} (h₁ : c₁ ∈ C.LNBt) (h₂ : c₂ ∈ C.LNBt) :
     (if C.DescentReadyC prim fac c₁ c₂ then 0 else 1) ≤ C.badBoundC prim fac c₁ c₂ := by
@@ -206,7 +206,7 @@ end PolyCtx
 theorem descentReadyC_prob_ge_of_samplerLaw (hC : ClassicalInputs) :
     EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       (C.g₀, C.g₁) ∈ P.Gbox →
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
       4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
@@ -218,7 +218,7 @@ theorem descentReadyC_prob_ge_of_samplerLaw (hC : ClassicalInputs) :
       (descentReady_numeric.and (Params.rootPrimes_gt_B.and
         (show EvParams fun P => 3 ≤ P.N from ⟨3, fun _ _ h => h⟩))))
   refine H.mono fun P _ ⟨⟨h1, h2⟩, ⟨h3, h4⟩, h5, h6, h7⟩ => ?_
-  intro C hCP hHyp hg prim _ fac hfac hfacOk hQ μ hμ
+  intro C hCP hHyp hg prim fac hfac hfacOk hQ μ hμ
   subst hCP
   set S := ∑ r ∈ Finset.range ((C.P.J - 1) / 2 + 2),
     (3 * logb 2 C.N) ^ r * (2 * exp (-25 * C.P.llN ^ 2)) with hS
@@ -303,14 +303,14 @@ which satisfies
 theorem lemma_4_6_2C_palg (hC : ClassicalInputs) :
     EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
       (C.g₀, C.g₁) ∈ P.Gbox →
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
       4 * (P.rootPrimes C.g₀ C.g₁).card ≤ 5 * (P.goodRootPrimes C.g₀ C.g₁).card →
         (9 / 10 : ℝ) ≤ C.palgDist.expect fun c₁ =>
           C.palgDist.prob fun c₂ => C.DescentReadyC prim fac c₁ c₂ :=
   ((descentReadyC_prob_ge_of_samplerLaw hC).and palgDist_samplerLaw_and_pair_ge).mono fun P _ ⟨h,
-      hs⟩ C hCP hH hg prim _ fac
+      hs⟩ C hCP hH hg prim fac
     hfac hfacOk hQ => h C hCP hH hg prim fac hfac hfacOk hQ C.palgDist (hs prim C hCP hH).1
 
 end IntegerFactorization

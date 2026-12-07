@@ -40,18 +40,18 @@ variable (prim : Primitives) {P : Params} (fac : ℕ → Comp (List (ℕ × ℕ)
 /-! ### The frozen collector depends on the tail coins only through its trial table -/
 
 /-- The trial table of the tail coins `b`: trial `k` on `w`. -/
-noncomputable def trialTab [StatedStepCosts prim.C] (s : ℤ) {M : ℕ} (b : Fin M → ℕ → Bool) :
+noncomputable def trialTab (s : ℤ) {M : ℕ} (b : Fin M → ℕ → Bool) :
     Fin M → ZMod P.N → Option TrOut :=
   fun k w => tailS prim σ fac s w.val (b k)
 
-theorem cmeas_trialTab [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ)
+theorem cmeas_trialTab [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ)
     (M : ℕ) :
     CMeas (trialTab prim fac σ s (M := M)) :=
   CMeas.pi fun k => CMeas.pi fun w =>
     (cmeas_tailV prim σ fac (primesB (P := P)) (factorBase σ .one) (factorBase σ .two) hfacOk s
       w.val).comp_measurable (measurable_pi_apply k)
 
-theorem frozenBlind_eq_of_tab [StatedStepCosts prim.C] (s : ℤ) {M : ℕ} {b b' : Fin M → ℕ → Bool}
+theorem frozenBlind_eq_of_tab (s : ℤ) {M : ℕ} {b b' : Fin M → ℕ → Bool}
     (h : trialTab prim fac σ s b = trialTab prim fac σ s b') :
     frozenBlind σ prim fac s M b = frozenBlind σ prim fac s M b' := by
   unfold frozenBlind
@@ -72,7 +72,7 @@ theorem informative_congr {N M : ℕ} {B B' : Blind N} (h : B = B') (ω : Fin M 
   subst h; cases hω; rfl
 
 /-- A property of the tail coins that depends only on the trial table is measurable. -/
-theorem measurableSet_of_tab [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
+theorem measurableSet_of_tab [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
     (s : ℤ) {M : ℕ}
     (Q : (Fin M → ℕ → Bool) → Prop)
     (hQ : ∀ b b', trialTab prim fac σ s b = trialTab prim fac σ s b' → Q b → Q b') :
@@ -92,16 +92,16 @@ def drawSet (M : ℕ) (z : Fin M → Fin (P.N - 1)) : Set (Fin M → ℕ → Boo
   Set.univ.pi fun k => {c | ∃ v, (drawZC prim (P := P)).out c = some v ∧ v = some (Blind.zval z k)}
 
 /-- The tail coins are clean on every unit (`TailClean`). -/
-def cleanSet [StatedStepCosts prim.C] (s : ℤ) (M : ℕ) : Set (Fin M → ℕ → Bool) :=
+def cleanSet (s : ℤ) (M : ℕ) : Set (Fin M → ℕ → Bool) :=
   {b | ∀ k (w : ZMod P.N), IsUnit w → TailClean prim σ fac s w (b k)}
 
 /-- The frozen collector's outcome on `z` is a proper divisor of `N`. -/
-def succSet [StatedStepCosts prim.C] (s : ℤ) (M : ℕ)
+def succSet (s : ℤ) (M : ℕ)
     (z : Fin M → Fin (P.N - 1)) : Set (Fin M → ℕ → Bool) :=
   {b | ∃ d, (frozenBlind σ prim fac s M b).outcome (fun m => some m) z = some d ∧ Proper P.N d}
 
 /-- The frozen collector's run on `z` is informative. -/
-def infSet [StatedStepCosts prim.C] (s : ℤ) (M : ℕ)
+def infSet (s : ℤ) (M : ℕ)
     (z : Fin M → Fin (P.N - 1)) : Set (Fin M → ℕ → Bool) :=
   {b | (frozenBlind σ prim fac s M b).Informative (fun m => some m, z)}
 
@@ -109,13 +109,13 @@ theorem measurableSet_drawSet (M : ℕ) (z : Fin M → Fin (P.N - 1)) :
     MeasurableSet (drawSet prim M z) :=
   MeasurableSet.univ_pi fun _ => (ok_drawZC prim).1.measurableSet_out _
 
-theorem measurableSet_cleanSet [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
+theorem measurableSet_cleanSet [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
     (s : ℤ) (M : ℕ) :
     MeasurableSet (cleanSet prim fac σ s M) :=
   measurableSet_of_tab prim fac σ hfacOk s _ fun _ _ h hb k w hw z a ha =>
     hb k w hw z a ((congrFun (congrFun h k) w).trans ha)
 
-theorem measurableSet_succSet [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
+theorem measurableSet_succSet [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
     (s : ℤ) (M : ℕ)
     (z : Fin M → Fin (P.N - 1)) : MeasurableSet (succSet prim fac σ s M z) :=
   measurableSet_of_tab prim fac σ hfacOk s _ fun b b' h hb => by
@@ -123,7 +123,7 @@ theorem measurableSet_succSet [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : �
     exact ⟨d, (outcome_congr (frozenBlind_eq_of_tab prim fac σ s h).symm _ _ HEq.rfl z).trans hd,
       hp⟩
 
-theorem measurableSet_infSet [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
+theorem measurableSet_infSet [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok)
     (s : ℤ) (M : ℕ)
     (z : Fin M → Fin (P.N - 1)) : MeasurableSet (infSet prim fac σ s M z) :=
   measurableSet_of_tab prim fac σ hfacOk s _ fun b b' h hb => by
@@ -165,7 +165,7 @@ theorem pi_drawSet (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel) (M : ℕ) (z : Fin M → 
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 /-- **The unclean tail coins are null** (`tailClean_ae` for every trial and every unit). -/
-theorem pi_cleanSet_compl [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
+theorem pi_cleanSet_compl [NeZero P.N] (hP : σ.X.C.P.Spec)
     (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X)
     (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) (s : ℤ) (M : ℕ) :
@@ -183,7 +183,7 @@ theorem pi_cleanSet_compl [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.S
       (tailClean_ae prim σ fac hP hL hfac hfacOk hTF hch₁ hch₂ s hw)
   · exact measure_mono_null (fun c hc => absurd hc.1 hw) measure_empty
 
-theorem pi_clean_inter [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
+theorem pi_clean_inter [NeZero P.N] (hP : σ.X.C.P.Spec)
     (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X)
     (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) (s : ℤ) (M : ℕ)
@@ -205,7 +205,7 @@ theorem pi_clean_inter [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec
 open Polynomial in
 /-- **Steps 3–5 split with probability at least `∑_z Pr[draws give z] · Pr[clean ∧ succ_z]`**
 (PDF p. 47: the draws are independent of the rest; the bridge `restC_split_of_frozen`). -/
-theorem restC_ge_sum [StatedStepCosts prim.C] [NeZero P.N] (M : ℕ) (hfac : FacSpec fac P.N)
+theorem restC_ge_sum [NeZero P.N] (M : ℕ) (hfac : FacSpec fac P.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hN2 : 2 ≤ P.N) (hUo : UnitsOK σ)
     (hdU : ∀ ι, IsUnit
@@ -280,7 +280,7 @@ theorem sum_measure_eq_lintegral {M : ℕ} (S : (Fin M → Fin (P.N - 1)) → Se
   exact Finset.sum_congr rfl fun z _ => (lintegral_indicator_one (hS z)).symm
 
 open Classical in
-theorem succ_ge_inf [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (M : ℕ)
+theorem succ_ge_inf [NeZero P.N] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (M : ℕ)
     (hinf : ∀ b : Fin M → ℕ → Bool, (univ.filter fun z : Fin M → Fin (P.N - 1) =>
       b ∈ infSet prim fac σ s M z).card ≤
       2 * (univ.filter fun z : Fin M → Fin (P.N - 1) => b ∈ succSet prim fac σ s M z).card) :
@@ -294,7 +294,7 @@ theorem succ_ge_inf [StatedStepCosts prim.C] [NeZero P.N] (hfacOk : ∀ m, (fac 
 
 /-! ### Chebyshev over the trials (PDF p. 47) -/
 
-theorem inf_ge [StatedStepCosts prim.C] [NeZero P.N] (hN2 : 2 ≤ P.N) (hfacOk : ∀ m, (fac m).Ok)
+theorem inf_ge [NeZero P.N] (hN2 : 2 ≤ P.N) (hfacOk : ∀ m, (fac m).Ok)
     (s : ℤ) (M : ℕ)
     (hfin : ∀ b, (frozenBlind σ prim fac s M b).FinishSpec) (p : ℝ)
     (hp : ENNReal.ofReal p ≤ (coinMeasure.prod (unifF (P.N - 1))) (hitSet prim fac σ s))
@@ -366,7 +366,7 @@ surely; at least half of the informative `z` split (`frozen_informative_le`), an
 `z` have mass `≥ 99/100` (Chebyshev with `M_cap ≥ 16 R_tot/p`). -/
 theorem restC_ge (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ (prim : Primitives) [StatedStepCosts prim.C]
+    ∀ (prim : Primitives)
       (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
       (∀ m, (fac m).Ok) → ∀ D, Good2 prim P fac D →
         ENNReal.ofReal (99 / 200) * (1 - prim.fU (P.N - 1) P.Tel) ^ (Mcap D.1) ≤
@@ -375,7 +375,7 @@ theorem restC_ge (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₂, h2⟩ := frozenBlind_finishSpec hC
   obtain ⟨N₃, h3⟩ := hitSet_rate hC
   obtain ⟨N₆, h6⟩ := Params.evLargeN
-  refine ⟨max (max N₁ N₂) (max N₃ (max N₆ 4)), fun P hP hN hodd hnp hpp hB prim _ fac hfac hfacOk
+  refine ⟨max (max N₁ N₂) (max N₃ (max N₆ 4)), fun P hP hN hodd hnp hpp hB prim fac hfac hfacOk
     D hD => ?_⟩
   have hN1 : N₁ ≤ P.N := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN
   have hN2' : N₂ ≤ P.N := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hN
@@ -583,7 +583,7 @@ large `N` (PDF p. 48: "for every `u`, the conditional split probability is at le
 `99/100 · 1/2`", less the `o(1)` of the draws' timeouts, `M_cap 2^{−T_el} ≤ 1/50`). -/
 theorem restC_ge_third (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ (prim : Primitives) [StatedStepCosts prim.C]
+    ∀ (prim : Primitives)
       (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
       (∀ m, (fac m).Ok) → ∀ D, Good2 prim P fac D →
         ENNReal.ofReal (99 / 100 * (1 / 2) - 1 / 100) ≤
@@ -591,7 +591,7 @@ theorem restC_ge_third (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₁, h1⟩ := restC_ge hC
   obtain ⟨N₂, h2⟩ := Mcap_tel_le
   obtain ⟨N₆, h6⟩ := Params.evLargeN
-  refine ⟨max (max N₁ N₂) (max N₆ 4), fun P hP hN hodd hnp hpp hB prim _ fac hfac hfacOk D hD =>
+  refine ⟨max (max N₁ N₂) (max N₆ 4), fun P hP hN hodd hnp hpp hB prim fac hfac hfacOk D hD =>
     le_trans ?_ (h1 P hP (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hN) hodd hnp hpp
       hB prim fac hfac hfacOk D hD)⟩
   have hL : LargeN P.N := h6 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN)
@@ -629,12 +629,12 @@ with probability `> 1/3`: "Overall, each outer phase splits `N` independently wi
 least `3/4 · 98/100 · 99/100 · 1/2 − o(1) > 1/3`". -/
 theorem phaseC_one_third (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ (prim : Primitives) [StatedStepCosts prim.C]
+    ∀ (prim : Primitives)
       (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
       (∀ m, (fac m).Ok) →
         1 / 3 < (phaseC prim P fac).outProb fun o => ∃ d, o = some d ∧ Proper P.N d :=
   ((phaseC_one_third_of_restC hC).and (restC_ge_third hC)).mono
-    fun _ _ ⟨h1, h3⟩ hodd hnp hpp hB prim _ fac hfac hfacOk =>
+    fun _ _ ⟨h1, h3⟩ hodd hnp hpp hB prim fac hfac hfacOk =>
       h1 hB prim fac hfac hfacOk (1 / 100) le_rfl fun D hD =>
         h3 hodd hnp hpp hB prim fac hfac hfacOk D hD
 

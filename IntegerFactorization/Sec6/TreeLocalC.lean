@@ -114,7 +114,7 @@ variable (X : DescCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ
 
 /-- The continuation of the capped `AlgNode` after an accepted payload (Definition 4.5(2), PDF
 p. 39): "if `j ≤ J − 3`, recurse on the children" on side `ι` (sign `−σ_par`) and side `ι′`. -/
-noncomputable def nodeContC [StatedStepCosts prim.C] (s : ℤ) (fuel : ℕ) (ι : Side) (j : ℕ)
+noncomputable def nodeContC (s : ℤ) (fuel : ℕ) (ι : Side) (j : ℕ)
     (H : List HEntry) (σ : ℤ)
     (acc : NodeAccTuple) : Comp (DOut (List NodeOut)) :=
   let w := acc.1.1
@@ -130,7 +130,7 @@ noncomputable def nodeContC [StatedStepCosts prim.C] (s : ℤ) (fuel : ℕ) (ι 
   else Comp.pure (.ok [me])
 
 /-- The continuation of the capped `DescentTree(q₀)` after the root pick (Definition 4.5(1)). -/
-noncomputable def rootContC [StatedStepCosts prim.C] (s : ℤ)
+noncomputable def rootContC (s : ℤ)
     (acc : RootAccTuple) : Comp (DOut TreeOut) :=
   let w := acc.1.1
   factorPosC fac acc.2.1.2 >>=ᶜ fun fa' =>
@@ -140,14 +140,14 @@ noncomputable def rootContC [StatedStepCosts prim.C] (s : ℤ)
 
 variable {X prim fac}
 
-theorem ok_nodeContC [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (fuel : ℕ)
+theorem ok_nodeContC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (fuel : ℕ)
     (ι : Side) (j : ℕ)
     (H : List HEntry) (σ : ℤ) (acc : NodeAccTuple) :
     (X.nodeContC prim fac s fuel ι j H σ acc).Ok := by
   unfold nodeContC
   okn_tac
 
-theorem ok_rootContC [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ)
+theorem ok_rootContC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ)
     (acc : RootAccTuple) :
     (X.rootContC prim fac s acc).Ok := by
   unfold rootContC
@@ -166,7 +166,7 @@ open Classical in
 "if `1 < g* < N` output `SPLIT(g*)`; if `g* = N` … output `FAIL`"; the checks ("if any check
 fails, output `FAIL`"); `j(q)`, `E_q`, `T_try(q)`, the sampler's set-up. Its failure is at most
 the indicator of `nodeBad` plus the failure of the trial loop and its continuation. -/
-theorem algNodeC_succ_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec)
+theorem algNodeC_succ_fail (hP : X.C.P.Spec)
     (hL : LargeN X.C.P.N)
     {j₀ : ℕ} (v : TNode) (hj : j₀ < X.C.P.J) (hjb : X.C.P.InBucket j₀ v.q) (F : ℕ) (σ : ℤ) :
     ((X.algNodeC prim fac (X.C.P.sqrtHalf : ℤ) (F + 1) v.ι v.q v.rq v.H σ).outProb
@@ -260,7 +260,7 @@ open Classical in
 /-- **The children of an accepted pair in the capped tree** (PDF p. 40):
 the program's children are among the relaxed children `kids v a`, and their gates pass; union
 bound over the two sides. -/
-theorem nodeContC_fail [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
+theorem nodeContC_fail (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
     (F : ℕ) (σ : ℤ)
     (a : NodeAccTuple) (ha : X.NodeAccInv s v.ι v.q v.rq a) (hq0 : 0 < v.q)
     (hyc : X.C.P.ycap (X.C.P.bucket v.q) < X.C.N) (Ψ : TNode → ℝ) (hΨ0 : ∀ k, 0 ≤ Ψ k)
@@ -377,7 +377,7 @@ open Classical in
 p. 40): `Pr[AlgNode(v) = FAIL] ≤ ∑_{r < depth(v)} badSumC r v`. Union bound over the
 children (`nodeContC_fail`) along the relaxed tree; the bucket index rises by `≥ 2` per level,
 so the depth is `≤ (J − j(q) + 1)/2` and the fuel is never reached. -/
-theorem algNodeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem algNodeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) :
     ∀ (F : ℕ) (v : TNode) (σ : ℤ), (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j v.q) →
@@ -498,7 +498,7 @@ open Classical in
 /-- **The deterministic prefix of the capped `DescentTree(q₀)`** (Definition 4.5(1), PDF p. 38):
 `⌊½√N⌋`, `r^{rat} = g₀g₁⁻¹ mod q₀`, the non-skewness test ("if `(q₀, r^{rat})` is skewed, output
 `FAIL`"), `E_{q₀}`, `T_try,0`, the sampler's set-up. -/
-theorem descentTreeC_stage [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem descentTreeC_stage (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁) (hqQ : q₀ ≤ X.C.P.Q0) :
     ((X.descentTreeC prim fac q₀).outProb (· = .fail)).toReal ≤
       (if X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) then 0 else 1) +
@@ -531,7 +531,7 @@ theorem descentTreeC_stage [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : Larg
 open Classical in
 /-- **The children of the root pick in the capped tree** (Definition 4.5(1), PDF p. 38; proof,
 p. 40): among the relaxed children `rootKids a₀`, gates passing; union bound. -/
-theorem rootContC_fail [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
+theorem rootContC_fail (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) {s : ℤ}
     (hsN : s < X.C.N) (q₀ : ℕ) (a : RootAccTuple) (ha : X.RootAccInv s q₀ a)
     (hY : X.C.P.Y 2 < X.C.N) (Ψ : TNode → ℝ) (hΨ0 : ∀ k, 0 ≤ Ψ k)
@@ -583,7 +583,7 @@ theorem rootContC_fail [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
 open Classical in
 /-- **Failure localization for the capped `DescentTree(q₀)`** (PDF
 p. 40): `Pr[DescentTree(q₀) = FAIL] ≤ ∑_{r ≤ r_max} rootSumC r`, `r_max = ⌊(J−1)/2⌋ + 1`. -/
-theorem descentTreeC_fail [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {q₀ : ℕ} (hq : q₀.Prime)
     (hg : ¬ q₀ ∣ X.C.g₁) (hqQ : q₀ ≤ X.C.P.Q0) :
@@ -717,13 +717,13 @@ open Classical in
 theorem descentTreeC_fail_le_sum_rootSumC : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp →
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ q₀ ∈ P.goodRootPrimes C.g₀ C.g₁, ∀ c₁ ∈ C.LNBt, ∀ c₂ ∈ C.LNBt,
       ¬ (q₀ : ℤ) ∣ C.cd c₁ * C.cd c₂ → Int.gcd (C.cd c₁ * C.cd c₂) C.N = 1 →
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
         1 - (((DescCtx.mk C c₁ c₂).descentTreeC prim fac q₀).outProb DOut.NotFail).toReal ≤
           ∑ r ∈ Finset.range ((P.J - 1) / 2 + 2), (DescCtx.mk C c₁ c₂).rootSumC prim fac q₀ r := by
   refine Params.evLargeN.mono fun P hP hL => ?_
-  intro C hCP _ _ q₀ hq₀ c₁ _ c₂ _ _ _ prim _ fac hfac hfacOk
+  intro C hCP _ _ q₀ hq₀ c₁ _ c₂ _ _ _ prim fac hfac hfacOk
   subst hCP
   set X := DescCtx.mk C c₁ c₂ with hX
   have hy4 : (10 : ℝ) ^ 4 ≤ log (C.P.N : ℝ) := hL.logN

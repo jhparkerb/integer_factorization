@@ -34,7 +34,7 @@ open Polynomial NumberField
 
 /-- The one cost of a run of `prim.sqrtC` (it reads no coins, so every run has the same cost,
 `Primitives.detVal_sqrtC`). -/
-noncomputable def sqrtCost (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+noncomputable def sqrtCost (prim : Primitives) (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Cost :=
   Classical.choose (prim.detVal_sqrtC F N M m ab)
 
@@ -45,7 +45,7 @@ every coin sequence, so it is the constant computation `charge (cost) (value)`
 @[glue_ledger "IntegerFactorization.Primitives.sqrtCV"
   "Lemma 5.2 in normal form: the cost of the run of prim.sqrtC (sqrtChargeC_eq), the second root \
     of this audit (costs.md §B, Lemma 5.2 row)"]
-noncomputable def sqrtChargeC (prim : Primitives) [StatedStepCosts prim.C] (F : FormField)
+noncomputable def sqrtChargeC (prim : Primitives) (F : FormField)
     (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
   Comp.charge (sqrtCost prim F N M m ab).time (sqrtCost prim F N M m ab).space
@@ -53,7 +53,7 @@ noncomputable def sqrtChargeC (prim : Primitives) [StatedStepCosts prim.C] (F : 
 
 /-- `sqrtChargeC` is the algorithm `prim.sqrtC` (as computations: equal on every coin
 sequence). -/
-theorem sqrtChargeC_eq (prim : Primitives) [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+theorem sqrtChargeC_eq (prim : Primitives) (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) :
     sqrtChargeC prim F N M m ab = prim.sqrtC F N M m ab := by
   funext ω
@@ -109,7 +109,7 @@ theorem aeval_ftil (F : FormField) (hF : F.Hyp) : aeval (F.θ : F.K) F.ftil = 0 
 
 /-- **Lemma 5.2's output clauses** (`lemma_5_2_alg`, the algorithm `prim.sqrtC` whose value is
 `sqrtCVList`), instantiated on a setup side satisfying its hypotheses. -/
-theorem sqrtCVList_spec (prim : Primitives) [StatedStepCosts prim.C] {P : Params} (σ : Setup P)
+theorem sqrtCVList_spec (prim : Primitives) {P : Params} (σ : Setup P)
     (ι : Side)
     (hS : σ.SqrtHyp ι) {F : FormField} (hF : F.Hyp) (hM : Matches σ.C (σ.X.vec ι) F)
     (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) :
@@ -149,7 +149,7 @@ theorem sqrtCVList_spec (prim : Primitives) [StatedStepCosts prim.C] {P : Params
 `gaussKernel_complete`; the square-root clauses are Lemma 5.2 (`lemma_5_2_alg`, through
 `sqrtCVList_spec`) on a side
 satisfying its hypotheses. -/
-theorem paperFinisher_admissible (prim : Primitives) [StatedStepCosts prim.C] (P : Params) :
+theorem paperFinisher_admissible (prim : Primitives) (P : Params) :
     Admissible (paperFinisher P) where
   kernel_sound := by intro σ R V xs h; exact Gauss.gaussKernel_sound V h
   kernel_complete := by intro σ R V hex; exact Gauss.gaussKernel_complete V hex

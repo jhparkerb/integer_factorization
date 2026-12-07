@@ -200,7 +200,7 @@ theorem kVal_le {E : ℤ} (hE : 0 ≤ E) (v : ℤ × ℤ) : kVal E v ≤ 2 * E :
   omega
 
 /-- The Lagrange–Gauss reduced basis of `(q, 0), (r, 1)`, `r < q`, has entries `≤ q + 1`. -/
-theorem lg_entries_le (prim : Primitives) [StatedStepCosts prim.C] {q r : ℕ} (hr : r < q) :
+theorem lg_entries_le (prim : Primitives) {q r : ℕ} (hr : r < q) :
     let v := lagrangeGauss ((q : ℤ), 0) ((r : ℤ), 1)
     v.1.1.natAbs ≤ q + 1 ∧ v.1.2.natAbs ≤ q + 1 ∧ v.2.1.natAbs ≤ q + 1 ∧ v.2.2.natAbs ≤ q + 1 := by
   intro v
@@ -332,7 +332,7 @@ def newH (H : List HEntry) (ι : Side) (acc : NodeAccTuple) : List HEntry :=
 variable (X prim) in
 /-- The end of `AlgNode` after an accepted trial (Definition 4.5(2)): the children on side `ι`,
 then on side `ι′`, if `j ≤ J − 3`. -/
-noncomputable def kidsPartC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+noncomputable def kidsPartC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
     (fuel : ℕ) (ι : Side)
     (j : ℕ) (H : List HEntry) (σ : ℤ) (acc : NodeAccTuple) : Comp (DOut (List NodeOut)) :=
   if j + 3 ≤ X.C.P.J then
@@ -356,7 +356,7 @@ theorem nodeOK_of_acc (hX : X.Num) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C
   refine ⟨hσ, ⟨by omega, by omega, by omega, by omega⟩, hg, ⟨_, by omega, by omega, hfS⟩,
     ⟨_, by omega, by omega, hfO⟩⟩
 
-theorem cst_kidsPartC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_kidsPartC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (fuel : ℕ) (ι : Side) (j : ℕ) (H : List HEntry) {σ : ℤ}
     (hσ : σ = 1 ∨ σ = -1) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) {acc : NodeAccTuple}
     (hacc : X.NodeAccOK (X.C.P.sqrtHalf : ℤ) ι q acc) {ac kc nc K' : ℕ}
@@ -558,7 +558,7 @@ theorem hok_newH (hX : X.Num) {H : List HEntry} (hH : X.HOK H) {q : ℕ} (hq : X
 
 variable (X prim) in
 /-- The trials of `AlgNode` and, on acceptance, its children (Definition 4.5(2)). -/
-noncomputable def nodeTrialsC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+noncomputable def nodeTrialsC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
     (fuel : ℕ) (ι : Side)
     (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) (σ : ℤ) (Tt : ℕ) :
     Comp (DOut (List NodeOut)) :=
@@ -568,7 +568,7 @@ noncomputable def nodeTrialsC [StatedStepCosts prim.C] (fac : ℕ → Comp (List
 variable (X prim) in
 /-- `AlgNode` after its checks (Definition 4.5(2)): the bucket `j(q)`, `E_q` and `T_try(q)`, the
 sampler's setup from the reduced basis `v`, the trials, and the children. -/
-noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+noncomputable def nodeRestC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
     (fuel : ℕ) (ι : Side) (q : ℕ)
     (v : (ℤ × ℤ) × (ℤ × ℤ)) (H : List HEntry) (σ : ℤ) : Comp (DOut (List NodeOut)) :=
   X.bucketC q X.C.P.J 0 >>=ᶜ fun j =>
@@ -578,7 +578,7 @@ noncomputable def nodeRestC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
 theorem max_pad_tree (x u : ℕ) : max (4 + (45 + u)) (4 + (x + 30)) ≤ x + 50 + u := by omega
 
 /-- The trials of a node and its children. -/
-theorem cst_nodeTrialsC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+theorem cst_nodeTrialsC (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
@@ -836,7 +836,7 @@ theorem cst_eqTtryC_root (hS : X.Sz prim B V) (hX : X.Num) (q : ℕ) (hq : q ≠
     fun x hx => by rw [hx]; norm_num
 
 /-- The node after its checks: the bucket, `E_q`, `T_try(q)`, the trials and the children. -/
-theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_nodeRestC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) (fuel : ℕ)
@@ -949,7 +949,7 @@ theorem cst_nodeRestC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
   exact hr.mono (by omega) (by omega) (by omega) fun _ h => h
 
 /-- **One node, from the counts of its children** (Definition 4.5(2), PDF pp. 38–39). -/
-theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+theorem cst_algNodeC_succ (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
@@ -1112,7 +1112,7 @@ theorem cst_algNodeC_succ [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.
 
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋`** (Lemma 4.6(1), PDF p. 40): it returns at most
 `nodeCnt ⌊log₂ N⌋ ρ` nodes, at that many times the count of one node, in `ρ + 1` frames. -/
-theorem cst_algNodeC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_algNodeC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (Tm : ℕ)
     (hTm : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → X.C.P.Ttry q 2 ≤ Tm) :

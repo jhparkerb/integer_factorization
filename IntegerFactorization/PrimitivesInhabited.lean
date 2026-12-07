@@ -17,9 +17,8 @@ and `bernoulli` from `Model/SamplerWitness.lean` (any `C ≥ 7`), and `irredF3` 
 and `Ci d²` space). The samplers are built from `coin`, `bitsDraw`, `capLoop`, `untilLoop` (the
 uncapped draw), `bind`, `pure` and the one `charge` of the test.
 
-So the hypotheses `Primitives` and `StatedStepCosts` of `Theorem_1_1` are satisfiable: the
-`example` below applies `Theorem_1_1` to `primitivesWitness 1 18` and `StatedStepCosts.exact`,
-leaving only `ClassicalInputs` as a hypothesis.
+So the hypothesis `Primitives` of `Theorem_1_1` is satisfiable: the `example` below applies
+`Theorem_1_1` to `primitivesWitness 1 18`, leaving only `ClassicalInputs` as a hypothesis.
 -/
 
 namespace IntegerFactorization
@@ -36,9 +35,8 @@ noncomputable def primitivesWitness (Ci C : ℕ) (hC : 6 * Ci + 12 ≤ C) : Prim
 /-- The hypothesis `Primitives` of `Theorem_1_1` is satisfiable. -/
 theorem nonempty_primitives : Nonempty Primitives := ⟨primitivesWitness 1 18 (by norm_num)⟩
 
-/-- `Theorem_1_1` with `Primitives` and `StatedStepCosts` instantiated; only `ClassicalInputs`
-remains a hypothesis. -/
+/-- `Theorem_1_1` with `Primitives` instantiated; only `ClassicalInputs` remains a hypothesis. -/
 example (hC : ClassicalInputs) :=
-  Theorem_1_1 (primitivesWitness 1 18 (by norm_num)) hC (StatedStepCosts.exact _)
+  Theorem_1_1 (primitivesWitness 1 18 (by norm_num)) hC
 
 end IntegerFactorization

@@ -350,12 +350,12 @@ theorem ok_relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : (relCheckC p
 variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 /-- `DescentTree(q₀)` for `q₀ ∈ A_m ∪ B_m` in order, stopping at the first `FAIL` or `SPLIT`. -/
-noncomputable def treesC [StatedStepCosts prim.C]
+noncomputable def treesC
     (qs : List ℕ) : Comp (DOut (List (ℕ × TreeOut))) :=
   Comp.seqC (fun q => Comp.bindDC (σ.X.descentTreeC prim fac q) fun t =>
     Comp.pure (.ok [(q, t)])) qs
 
-theorem ok_treesC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+theorem ok_treesC (hfac : ∀ m, (fac m).Ok)
     (qs : List ℕ) : (treesC prim σ fac qs).Ok :=
   Comp.ok_seqC (fun _ => Comp.ok_bindDC (σ.X.ok_descentTreeC prim hfac _) fun _ =>
     Comp.ok_pure _) qs
@@ -364,7 +364,7 @@ theorem ok_treesC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
 bases `D`. The check `g* < N` after `g* = gcd(z_m, N) > 1` is the paper's note `1 < g* < N`
 (true whenever `1 ≤ z_m ≤ N − 1`); it is a comparison, not charged. -/
 @[glue_allow HAppend.hAppend@List rMove, glue_allow List.map rMove, glue_allow PhaseC.relOf rMove]
-noncomputable def trialC [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
+noncomputable def trialC (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) : Comp TrOut :=
   let N := P.N
   drawZC prim (P := P) >>=ᶜ fun oz => match oz with
@@ -387,7 +387,7 @@ noncomputable def trialC [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
       parityC prim σ ps fb₁ fb₂ (relOf (fa.map Prod.fst) (fb.map Prod.fst) ts) >>=ᶜ fun pv =>
         Comp.pure (.accept z (w, ((fa.map Prod.fst, fb.map Prod.fst), ts), pv))
 
-theorem ok_trialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
+theorem ok_trialC (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) :
     (trialC prim σ fac s ps fb₁ fb₂).Ok := by
   unfold trialC
@@ -424,7 +424,7 @@ theorem ok_trialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) 
 /-- A trial is zero-error: every split it returns is a proper divisor of `N`. -/
 def TrSplitOK (N : ℕ) (o : TrOut) : Prop := ∀ g, o = .split g → Proper N g
 
-theorem allOut_trialC [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) :
+theorem allOut_trialC (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) :
     (trialC prim σ fac s ps fb₁ fb₂).AllOut (TrSplitOK P.N) := by
   have hpure : ∀ o : TrOut, (∀ g, o ≠ .split g) → (Comp.pure o).AllOut (TrSplitOK P.N) :=
     fun o ho => Comp.allOut_pure fun g hg => absurd hg (ho g)
@@ -474,7 +474,7 @@ abbrev LSt := DOut (List ℕ × List (ℕ × Acc))
 /-- One pass `m` of Step 3: unless `R_tot` relations have been accepted (or the loop has stopped),
 run trial `m` and overwrite the state. -/
 @[glue_allow HAppend.hAppend@List rMove, glue_allow List.length rCount]
-noncomputable def collectPass [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
+noncomputable def collectPass (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) (R : ℕ) (m : ℕ) :
     LSt → Comp LSt
   | .ok (zs, acc) =>
@@ -492,14 +492,14 @@ factor bases): `s = ⌊½√N⌋` (`sqrtHalfC`), then the overwrite loop `collec
 `m = 0, …, M_cap − 1`; "If fewer than `R_tot` trials are accepted after `m = M_cap`, restart the
 outer phase." -/
 @[glue_allow List.length rCount]
-noncomputable def step3C [StatedStepCosts prim.C] (D : SetupData P) : Comp LSt :=
+noncomputable def step3C (D : SetupData P) : Comp LSt :=
   D.1.X.sqrtHalfC prim >>=ᶜ fun s =>
   Comp.iterate (collectPass prim D.1 fac s D.2.2.1 D.2.2.2.1 D.2.2.2.2 D.2.1.1)
     (List.range D.2.1.2) (.ok ([], [])) >>=ᶜ fun st => match st with
   | .ok (zs, acc) => if acc.length < D.2.1.1 then Comp.pure .fail else Comp.pure (.ok (zs, acc))
   | o => Comp.pure o
 
-theorem ok_collectPass [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
+theorem ok_collectPass (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ))
     (R m : ℕ) (st : LSt) : (collectPass prim σ fac s ps fb₁ fb₂ R m st).Ok := by
   rcases st with _ | g | ⟨zs, acc⟩
@@ -511,7 +511,7 @@ theorem ok_collectPass [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : 
       refine Comp.ok_bind (ok_trialC prim σ fac hfac _ _ _ _) fun t => ?_
       rcases t with _ | g | z | ⟨z, a⟩ <;> exact Comp.ok_pure _
 
-theorem ok_step3C [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+theorem ok_step3C (hfac : ∀ m, (fac m).Ok)
     (D : SetupData P) : (step3C prim fac D).Ok := by
   unfold step3C
   refine Comp.ok_bind (D.1.X.ok_sqrtHalfC prim) fun s => ?_
@@ -525,7 +525,7 @@ theorem ok_step3C [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
     · exact Comp.ok_pure _
     · exact Comp.ok_pure _
 
-theorem allOut_collectPass [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+theorem allOut_collectPass (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
     (R m : ℕ) (st : LSt)
     (hst : SplitOK P.N st) : (collectPass prim σ fac s ps fb₁ fb₂ R m st).AllOut (SplitOK P.N) := by
   rcases st with _ | g | ⟨zs, acc⟩
@@ -542,7 +542,7 @@ theorem allOut_collectPass [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (f
       · exact Comp.allOut_pure (splitOK_ok _ _)
 
 /-- **Step 3 is zero-error.** -/
-theorem allOut_step3C [StatedStepCosts prim.C]
+theorem allOut_step3C
     (D : SetupData P) : (step3C prim fac D).AllOut (SplitOK P.N) := by
   unfold step3C
   refine Comp.allOut_bind_any fun s => ?_

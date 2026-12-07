@@ -831,7 +831,7 @@ step-for-step (1 transition for 1 transition) with a deterministic background th
 trial division of `N` by odd integers `3, 5, 7, …, N − 2`."
 The parameters and the test are the charged step `paramsC`; the record it returns is held (and
 its bits counted) while the phase loop, which reads it, runs. -/
-noncomputable def singleSplitC [StatedStepCosts prim.C] (N : ℕ) : Comp ℕ :=
+noncomputable def singleSplitC (N : ℕ) : Comp ℕ :=
   prim.paramsC N >>=ᶜ fun pv =>
     if pv.2 then race (PhaseC.phaseC prim pv.1 fac) (prim.bgC N)
     else prim.minDivC N
@@ -849,14 +849,14 @@ the restriction is how Lean sees that the recursion terminates, and it makes the
   glue_allow Min.min@Nat rLin,
   glue_allow Nalg rConst,
   glue_allow oddList rCount]
-noncomputable def findDivC [StatedStepCosts prim.C] (N2 : ℕ) : Comp ℕ :=
+noncomputable def findDivC (N2 : ℕ) : Comp ℕ :=
   if N2 ≤ Nalg then prim.minDivC N2 else
   prim.paramBCore N2 >>=ᶜ fun B =>
     prim.trialDivC N2 (oddList (min B (N2 - 2))) >>=ᶜ fun o => match o with
       | some d => Comp.pure d
       | none => prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
 
-theorem ok_singleSplitC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+theorem ok_singleSplitC (hfac : ∀ m, (fac m).Ok)
     (N : ℕ) : (prim.singleSplitC fac N).Ok := by
   refine Comp.ok_bind (prim.ok_paramsCoreC _) fun pv => ?_
   split
@@ -864,7 +864,7 @@ theorem ok_singleSplitC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
       returns_race _ _ (prim.ok_bgC N).2⟩
   · exact prim.ok_minDivC N
 
-theorem ok_findDivC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
+theorem ok_findDivC (hfac : ∀ m, (fac m).Ok)
     (N2 : ℕ) : (prim.findDivC fac N2).Ok := by
   unfold findDivC
   split
@@ -881,7 +881,7 @@ theorem ok_findDivC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
 /-- **`SingleSplit(N)` returns a proper divisor** of an odd composite `N ≥ 3`, on every coin
 sequence: the fallback and the background thread by trial division, the outer phase by its zero
 error (`PhaseC.phaseC_proper`). -/
-theorem allOut_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (hNa : Nalg < N) (ho : Odd N)
+theorem allOut_singleSplitC {N : ℕ} (hNa : Nalg < N) (ho : Odd N)
     (h3 : 3 ≤ N) (hnp : ¬ N.Prime) :
     (prim.singleSplitC fac N).AllOut fun d => 1 < d ∧ d < N ∧ d ∣ N := by
   classical
@@ -895,7 +895,7 @@ theorem allOut_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (hNa : Nalg < N) 
     · exact prim.allOut_bgC ho h3 hnp ω y hb
   · exact prim.allOut_minDivC ho h3 hnp
 
-theorem allOut_findDivC [StatedStepCosts prim.C] {N2 : ℕ} (ho : Odd N2) (h3 : 3 ≤ N2)
+theorem allOut_findDivC {N2 : ℕ} (ho : Odd N2) (h3 : 3 ≤ N2)
     (hnp : ¬ N2.Prime) :
     (prim.findDivC fac N2).AllOut fun d => 1 < d ∧ d < N2 ∧ d ∣ N2 := by
   unfold findDivC
@@ -924,7 +924,7 @@ theorem allOut_getD_le {n : ℕ} {ts : List ℕ} (hts : ∀ t ∈ ts, t ≤ n) :
 
 /-- Every value the search for `d*` returns is `≤ max 1 N₂` (on every coin sequence, with no
 hypothesis on `N₂`). -/
-theorem allOut_findDivC_le [StatedStepCosts prim.C]
+theorem allOut_findDivC_le
     (N2 : ℕ) : (prim.findDivC fac N2).AllOut (· ≤ max 1 N2) := by
   have hmin : (prim.minDivC N2).AllOut (· ≤ max 1 N2) :=
     prim.allOut_getD_le fun t ht => by rw [List.mem_range'_1] at ht; omega
@@ -965,7 +965,7 @@ loop whose state is the part of `O` collected so far). -/
 @[glue_allow HAppend.hAppend@List rMove,
   glue_allow HDiv.hDiv@Nat rQuot,
   glue_allow List.replicate rMove]
-noncomputable def procC [StatedStepCosts prim.C] (N1 : ℕ) : Comp (List ℕ) :=
+noncomputable def procC (N1 : ℕ) : Comp (List ℕ) :=
   if 3 ≤ N1 then
     prim.ppExtC N1 >>=ᶜ fun x =>
       if hx : 2 ≤ x.1 ∧ x.1 ≤ N1 then
@@ -984,7 +984,7 @@ decreasing_by
   · omega
   · exact lt_of_lt_of_le (Nat.div_lt_self (by omega) hd.1) hx.2
 
-theorem ok_procC [StatedStepCosts prim.C]
+theorem ok_procC
     (hfac : ∀ m, (fac m).Ok) : ∀ N1, (prim.procC fac N1).Ok := by
   intro N1
   induction N1 using Nat.strong_induction_on with
@@ -1025,7 +1025,7 @@ theorem allOut_iterate_mul {γ : Type} {pass : γ → List ℕ → Comp (List �
 
 /-- **The worklist is correct**: an odd item `N₁` contributes primes with product `N₁`, on every
 coin sequence. -/
-theorem allOut_procC [StatedStepCosts prim.C] : ∀ N1, Odd N1 →
+theorem allOut_procC : ∀ N1, Odd N1 →
     (prim.procC fac N1).AllOut fun O => (∀ p ∈ O, p.Prime) ∧ O.prod = N1 := by
   intro N1
   induction N1 using Nat.strong_induction_on with
@@ -1100,7 +1100,7 @@ verify AKS primality of each `pᵢ` and exact multiplication `∏ pᵢ^{eᵢ} = 
 The recursive `Factor` calls inside the outer phases are `Factor(m)` for `m < N` (module
 docstring). -/
 @[glue_allow HAppend.hAppend@List rMove, glue_allow List.replicate rMove, glue_allow Nalg rConst]
-noncomputable def factorC [StatedStepCosts prim.C] (N : ℕ) : Comp (List (ℕ × ℕ)) :=
+noncomputable def factorC (N : ℕ) : Comp (List (ℕ × ℕ)) :=
   if N ≤ Nalg then prim.baseC N else
   prim.strip2C N >>=ᶜ fun s =>
     prim.procC (fun m => if m < N then factorC m else Comp.pure []) s.1 >>=ᶜ fun O =>
@@ -1109,17 +1109,17 @@ termination_by N
 decreasing_by assumption
 
 /-- `Factor(m)` for `m < N`: the recursive `Factor` the outer phases inside `Factor(N)` call. -/
-noncomputable def facBelow [StatedStepCosts prim.C] (N : ℕ) : ℕ → Comp (List (ℕ × ℕ)) :=
+noncomputable def facBelow (N : ℕ) : ℕ → Comp (List (ℕ × ℕ)) :=
   fun m => if m < N then prim.factorC m else Comp.pure []
 
-theorem factorC_eq [StatedStepCosts prim.C] (N : ℕ) : prim.factorC N =
+theorem factorC_eq (N : ℕ) : prim.factorC N =
     if N ≤ Nalg then prim.baseC N else
     prim.strip2C N >>=ᶜ fun s => prim.procC (prim.facBelow N) s.1 >>=ᶜ fun O =>
       prim.finishC N (List.replicate s.2 2 ++ O) := by
   rw [factorC]; rfl
 
 /-- **`Factor` returns a value on every coin sequence and is measurable**, for every input. -/
-theorem ok_factorC [StatedStepCosts prim.C] : ∀ N, (prim.factorC N).Ok := by
+theorem ok_factorC : ∀ N, (prim.factorC N).Ok := by
   intro N
   induction N using Nat.strong_induction_on with
   | _ N ih =>
@@ -1137,7 +1137,7 @@ theorem ok_factorC [StatedStepCosts prim.C] : ∀ N, (prim.factorC N).Ok := by
 
 /-- **Zero error** (PDF p. 46): whenever `Factor(N)` returns, it returns the sorted prime
 factorization of `N`. -/
-theorem allOut_factorC [StatedStepCosts prim.C] {N : ℕ}
+theorem allOut_factorC {N : ℕ}
     (hN : 1 ≤ N) : (prim.factorC N).AllOut (· = facList N) := by
   rw [factorC_eq]
   split_ifs
@@ -1160,7 +1160,7 @@ theorem allOut_factorC [StatedStepCosts prim.C] {N : ℕ}
 
 /-- The recursive `Factor` of the outer phases inside `Factor(N)` meets `FacSpec` for every
 `N₂ ≤ N`. -/
-theorem facSpec_facBelow [StatedStepCosts prim.C] {N N2 : ℕ}
+theorem facSpec_facBelow {N N2 : ℕ}
     (h : N2 ≤ N) : FacSpec (prim.facBelow N) N2 := by
   intro m hm2 hm ω
   have hlt : m < N := lt_of_lt_of_le hm h
@@ -1240,7 +1240,7 @@ theorem detFin_baseC (N : ℕ) : (prim.baseC N).DetFin := by
   · exact Comp.detFin_pure _
   · exact Comp.detFin_bind (prim.detFin_trialDivC _ _) fun _ => Comp.detFin_pure _
 
-theorem timeBdd_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (hN : Nalg < N) :
+theorem timeBdd_singleSplitC {N : ℕ} (hN : Nalg < N) :
     (prim.singleSplitC fac N).TimeBdd := by
   refine Comp.timeBdd_bind_detFin (prim.detB_paramsCoreC (N := N) (E := lg N)
     ⟨hN, one_le_lg N, LapCost.lt_two_pow_lg N⟩).detFin fun pv => ?_
@@ -1248,7 +1248,7 @@ theorem timeBdd_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (hN : Nalg < N) 
   · exact timeBdd_race (prim.detFin_bgC N).timeBdd
   · exact (prim.detFin_minDivC N).timeBdd
 
-theorem timeBdd_findDivC [StatedStepCosts prim.C] (N2 : ℕ) : (prim.findDivC fac N2).TimeBdd := by
+theorem timeBdd_findDivC (N2 : ℕ) : (prim.findDivC fac N2).TimeBdd := by
   unfold findDivC
   split_ifs with hNa
   · exact (prim.detFin_minDivC N2).timeBdd
@@ -1261,7 +1261,7 @@ theorem timeBdd_findDivC [StatedStepCosts prim.C] (N2 : ℕ) : (prim.findDivC fa
     · exact prim.timeBdd_singleSplitC _ (by omega)
     · exact (Comp.detFin_pure _).timeBdd
 
-theorem timeBdd_procC [StatedStepCosts prim.C] : ∀ N1, (prim.procC fac N1).TimeBdd := by
+theorem timeBdd_procC : ∀ N1, (prim.procC fac N1).TimeBdd := by
   intro N1
   induction N1 using Nat.strong_induction_on with
   | _ N1 ih =>
@@ -1312,7 +1312,7 @@ theorem timeBdd_procC [StatedStepCosts prim.C] : ∀ N1, (prim.procC fac N1).Tim
 /-- **`Factor(N)` halts within one finite time on every coin sequence** (Step 1, PDF p. 46: "halts
 deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"; that bound, with one
 constant for all `N`, is `exists_factorC_time_le`, `Sec6/FactorWorstTimeC.lean`). -/
-theorem timeBdd_factorC [StatedStepCosts prim.C] (N : ℕ) : (prim.factorC N).TimeBdd := by
+theorem timeBdd_factorC (N : ℕ) : (prim.factorC N).TimeBdd := by
   rw [factorC_eq]
   split_ifs with hN
   · exact (prim.detFin_baseC N).timeBdd
@@ -1348,7 +1348,7 @@ end Primitives
 
 /-- **`Factor(N)` halts on every coin sequence**: it returns a value within one finite time on
 every coin sequence (`timeBdd_factorC`; Step 1, PDF p. 46). -/
-theorem halts_factorC (prim : Primitives) [StatedStepCosts prim.C]
+theorem halts_factorC (prim : Primitives)
     (N : ℕ) : (prim.factorC N).Halts := fun ω => by
   obtain ⟨T, hT⟩ := prim.timeBdd_factorC N
   exact lt_of_le_of_lt (hT ω) (ENat.coe_lt_top T)
@@ -1359,7 +1359,7 @@ error. … either the `ParamsValid(N₂)` fallback or the interleaved background
 halts deterministically … on every coin tape `ω ∈ {0,1}^ℕ`." `Factor(N)` returns a value on every
 coin sequence and is measurable, and for `N ≥ 2` it returns on every coin sequence exactly the
 sorted prime factorization of `N` (it halts, in finite time, by `halts_factorC`). -/
-theorem factorC_returns_meas_out_eq (prim : Primitives) [StatedStepCosts prim.C] :
+theorem factorC_returns_meas_out_eq (prim : Primitives) :
     (∀ N, (prim.factorC N).Returns) ∧ (∀ N, (prim.factorC N).Meas) ∧
       ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) := by
   refine ⟨fun N => (prim.ok_factorC N).2, fun N => (prim.ok_factorC N).1, fun N hN ω => ?_⟩
@@ -1371,7 +1371,7 @@ runs inside `Factor(M)` (`M ≥ N`, the phase's recursive `Factor` being `facBel
 odd composite `N`, not a prime power, free of prime factors `≤ B`, one outer phase returns a
 proper divisor with probability `> 1/3`. -/
 theorem phaseC_facBelow_one_third (hC : ClassicalInputs) (prim : Primitives)
-    [StatedStepCosts prim.C] :
+    :
     ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → Odd N → ¬ N.Prime → ¬ IsPrimePow N →
       (∀ p, p.Prime → p ∣ N → (Params.ofN N).B < p) → ∀ M, N ≤ M →
         1 / 3 < (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)).outProb
@@ -1391,9 +1391,8 @@ end IntegerFactorization
 namespace IntegerFactorization
 
 /-- **`Factor`** (Definition 6.1, PDF p. 44): the paper's name for `Primitives.factorC`, the
-algorithm Theorem 1.1 is about (`Statement.lean`), with the §2.1 primitives `prim` and the costs
-`sc` of the steps whose cost the paper states (`StatedStepCosts`). -/
-noncomputable abbrev Factor (prim : Primitives) (sc : StatedStepCosts prim.C) :
+algorithm Theorem 1.1 is about (`Statement.lean`), with the §2.1 primitives `prim`. -/
+noncomputable abbrev Factor (prim : Primitives) :
     ℕ → Comp (List (ℕ × ℕ)) := prim.factorC
 
 end IntegerFactorization

@@ -103,7 +103,7 @@ each calling `Factor` on at most two integers in `[2, ⌊½√N⌋]` …; Step 3
 on at most `r + 3 ≤ ln ln N` integers in `[2, N^{1/10}]` per trial …; Steps 4 and 5: Gaussian
 elimination takes `O(R_tot³) ≤ L_N(1/3, 55)`, at most 14 invocations of Lemma 5.2 take
 `≤ L_N(1/3, 38)`, and evaluating `Y, Z, gcd(Z − Y, N)` takes `≤ L_N(1/3, 19)`." -/
-theorem phaseC_expTime_le (hC : ClassicalInputs) (prim : Primitives) [StatedStepCosts prim.C] :
+theorem phaseC_expTime_le (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
       ∀ fac : ℕ → Comp (List (ℕ × ℕ)), (∀ m, (fac m).Ok) →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).AllOut (· = facList m)) →
@@ -128,7 +128,7 @@ theorem phaseC_expTime_le (hC : ClassicalInputs) (prim : Primitives) [StatedStep
 with background trial division and by at most 3 expected outer phases (Wald's identity)"; the
 parameters and `ParamsValid(N)` cost `(ln N)^{O(1)} ≤ L_N(1/3, 1)` (Lemma 2.8). -/
 theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives)
-    [StatedStepCosts prim.C] :
+    :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N → ∀ M, N ≤ M →
       (prim.singleSplitC (prim.facBelow M) N).expTime ≤ ENNReal.ofReal (L13 N 1) +
         6 * (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)).expTime := by
@@ -261,7 +261,7 @@ theorem eventually_expTime_rec_absorb (C₀ : ℝ) (hC₀ : 0 ≤ C₀) : ∀ᶠ
 /-- **Step 4 recurrence** (PDF p. 49): for large `N`,
 `E[T(N)] ≤ e^{55.3Λ} + e^{21.4Λ} S₁ + e^{23.5Λ} S₂` with `S₁`, `S₂` bounds on `E[T(M)]` for
 `M ≤ √N/2`, resp. `M ≤ N^{1/10}`. -/
-theorem factorC_expTime_rec (hC : ClassicalInputs) (prim : Primitives) [StatedStepCosts prim.C] :
+theorem factorC_expTime_rec (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ < N → ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
       (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → (prim.factorC M).expTime ≤ ENNReal.ofReal S₁) →
       (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) →
@@ -359,7 +359,7 @@ theorem factorC_expTime_rec (hC : ClassicalInputs) (prim : Primitives) [StatedSt
 /-- **Proof of Theorem 1.1, Step 4** (PDF pp. 48–49): the expected time of `Factor(N)` is
 `≤ L_N[1/3, 105]`. "We prove `E_ω[T_M(N; ω)] ≤ C_time (log₂ N) F₁₀₄(N)` by strong induction on
 `N`"; here the strong induction is `LeL13_of_rec` with the recurrence `factorC_expTime_rec`. -/
-theorem factorC_expTime_leL13 (hC : ClassicalInputs) (prim : Primitives) [StatedStepCosts prim.C] :
+theorem factorC_expTime_leL13 (hC : ClassicalInputs) (prim : Primitives) :
     LeL13 (fun N => (prim.factorC N).expTime) 105 := by
   obtain ⟨N₀, hrec⟩ := factorC_expTime_rec hC prim
   have hfin : ∀ N, 2 ≤ N → (prim.factorC N).expTime < ⊤ := by
@@ -378,7 +378,7 @@ noncomputable abbrev wsp (c : Comp α) : ℝ≥0∞ := (c.worstSpace : ℝ≥0�
 
 /-- **Step 2 (finiteness)** (PDF p. 47: "`C_sp := max(1, max_{2≤M≤N₀} S_M(M))` (finite and
 effective by Step 1)"): the worst-case workspace of `Factor(N)` is finite for every `N ≥ 2`. -/
-theorem factorC_wsp_lt_top (prim : Primitives) [StatedStepCosts prim.C] :
+theorem factorC_wsp_lt_top (prim : Primitives) :
     ∀ N, 2 ≤ N → wsp (prim.factorC N) < ⊤ := fun N _ => by
   have := prim.worstSpace_factorC_lt_top N
   exact ENat.toENNReal_lt_top.2 this
@@ -391,7 +391,7 @@ between calls. Step 4 performs Gaussian elimination in `O(R_tot²) ≤ L_N(1/3, 
 Lemma 5.2 … in space `≤ L_N(1/3, 19)`. … every recursive call `Factor(M)` satisfies
 `2 ≤ M ≤ ⌊½√N⌋` and reuses a single recursive tape segment"; the `Factor` calls of the descent
 trees are on `M ≤ N^{1/10}`. -/
-theorem phaseC_wsp_le (hC : ClassicalInputs) (prim : Primitives) [StatedStepCosts prim.C] :
+theorem phaseC_wsp_le (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
       ∀ fac : ℕ → Comp (List (ℕ × ℕ)), (∀ m, (fac m).Ok) →
         (∀ m : ℕ, 2 ≤ m → (m : ℝ) ≤ sqrt N / 2 → (fac m).AllOut (· = facList m)) →
@@ -960,7 +960,7 @@ theorem storedBits_ofN_le : ∀ᶠ N : ℕ in atTop,
 its phase workspace"; p. 47: "Failed outer phases overwrite the same workspace"): the parameters,
 the background thread and the held record of Definition 2.7 with the test bit
 (`Params.storedBits`, `storedBits_ofN_le`) take `(ln N)^{O(1)} ≤ L_N(1/3, 1)`. -/
-theorem singleSplitC_wsp_le (prim : Primitives) [StatedStepCosts prim.C] :
+theorem singleSplitC_wsp_le (prim : Primitives) :
     ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N → ∀ M, N ≤ M →
       wsp (prim.singleSplitC (prim.facBelow M) N) ≤ ENNReal.ofReal (L13 N 1) +
         wsp (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)) := by
@@ -1061,7 +1061,7 @@ theorem singleSplitC_wsp_le (prim : Primitives) [StatedStepCosts prim.C] :
         rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal ha
 
 /-- **Step 2 recurrence** (PDF p. 47): `S(N) ≤ e^{37.6Λ} + S₁ + S₂` for large `N`. -/
-theorem factorC_wsp_rec (hC : ClassicalInputs) (prim : Primitives) [StatedStepCosts prim.C] :
+theorem factorC_wsp_rec (hC : ClassicalInputs) (prim : Primitives) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ < N → ∀ S₁ S₂ : ℝ, 0 ≤ S₁ → 0 ≤ S₂ →
       (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ sqrt N / 2 → wsp (prim.factorC M) ≤ ENNReal.ofReal S₁) →
       (∀ M : ℕ, 2 ≤ M → (M : ℝ) ≤ (N : ℝ) ^ ((1 : ℝ) / 10) →
@@ -1170,7 +1170,7 @@ theorem factorC_wsp_rec (hC : ClassicalInputs) (prim : Primitives) [StatedStepCo
 `Factor(N)` is `≤ L_N[1/3, 40]`: "strong induction on `N ≥ 2` gives `S_M(N) ≤ C_sp F₃₈(N)`,
 proving `S_M(N) ≤ L_N[1/3, 38] ≤ L_N[1/3, 40]`." -/
 theorem factorC_worstSpace_leL13 (hC : ClassicalInputs) (prim : Primitives)
-    [StatedStepCosts prim.C] :
+    :
     LeL13 (fun N => ((prim.factorC N).worstSpace : ℝ≥0∞)) 40 := by
   obtain ⟨N₀, hrec⟩ := factorC_wsp_rec hC prim
   exact (LeL13_of_rec (fun N => wsp (prim.factorC N)) (factorC_wsp_lt_top prim) 38 37.6 0 0 le_rfl

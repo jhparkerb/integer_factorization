@@ -3151,7 +3151,7 @@ PDF p. 30: `ζ̂` and the `d + 1` radii ("`4P` fair bits", binary search "time `
 and at most `⌈10(L̂₁+1)²⌉ ≤ 11 (lg N)²` proposals: expected time
 `≤ 2^20 (C+1)³ (lg N)^(C+14)`, for every context of the law theorems (`P.Spec`, `LargeN N`,
 `C.Hyp`, `RadiusParams P`). -/
-theorem expTime_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N)
+theorem expTime_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N)
     (hH : C.Hyp)
     (hR : Params.RadiusParams C.P) :
     (C.lapSampler prim).expTime ≤
@@ -3201,7 +3201,7 @@ theorem expTime_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : Lar
 `(ln N)^{O(1)}`"), by the composition of PDF p. 30 (the binary search "space `O(P)`", `A_adj`
 "`O(d³ ln N)` space", the loops overwriting their state): on every coin sequence, space
 `≤ 2^20 (C+1)² (lg N)^(C+8)`, for every context of the law theorems. -/
-theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : ℕ → Bool) :
+theorem space_lapSampler_le_of (hf : C.LapFacts) (ω : ℕ → Bool) :
     (C.lapSampler prim).space ω ≤
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
@@ -3275,7 +3275,7 @@ theorem space_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : 
     _ ≤ _ := by rw [← Nat.cast_add]; exact_mod_cast (by omega)
 
 /-- `space_lapSampler_le_of` for a context satisfying Definition 4.1's hypotheses. -/
-theorem space_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N)
+theorem space_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N)
     (hH : C.Hyp)
     (hR : Params.RadiusParams C.P) (ω : ℕ → Bool) :
     (C.lapSampler prim).space ω ≤

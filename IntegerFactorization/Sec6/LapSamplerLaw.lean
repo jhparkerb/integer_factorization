@@ -115,7 +115,7 @@ theorem qR_nonneg {R : Fin (C.d + 1) → ℕ} (hRb : R ∈ C.radBox) : 0 ≤ C.q
 
 /-- **The radii's law** (PDF p. 30, "independent `R₀, …, R_d ∼ q̃`"):
 `Pr[(R₀, …, R_d) = R] = ∏ᵢ q̃(Rᵢ)` on `{W_cut, …, W}^{d+1}`, `0` elsewhere. -/
-theorem radii_law [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) :
+theorem radii_law (R : Fin (C.d + 1) → ℕ) :
     (C.P.radiusSampler prim).outProb (· = R) =
       if R ∈ C.radBox then ENNReal.ofReal (C.qR R) else 0 := by
   rw [radiusSampler_law]
@@ -164,7 +164,7 @@ theorem sum_qR : ∑ R ∈ C.radBox, C.qR R = 1 := by
   rw [← h]
   simp [sum_qTil hR]
 
-theorem radii_ae [StatedStepCosts prim.C] :
+theorem radii_ae :
     coinMeasure {ω | ∀ v ∈ C.radBox, (C.P.radiusSampler prim).out ω ≠ some v} = 0 := by
   classical
   refine Comp.ae_mem_of_sum (C.P.meas_radiusSampler prim) _ ?_
@@ -419,7 +419,7 @@ theorem ctx_facts : C.N ≠ 0 ∧ Nat.Coprime C.g₁ C.N ∧ Nat.Coprime (3 * C.
 include hP hL hH hR in
 /-- **The sampler's law is the mixture over the radii** (PDF p. 30): for any event `Q`,
 `Pr_{lapSampler}[Q] = ∑_R ∏ᵢ q̃(Rᵢ) · Pr_{latDraw(R)}[Q]`. -/
-theorem lapSampler_outProb [StatedStepCosts prim.C] (Q : Option C.Vec → Prop) :
+theorem lapSampler_outProb (Q : Option C.Vec → Prop) :
     (C.lapSampler prim).outProb Q = ∑ R ∈ C.radBox,
       ENNReal.ofReal (C.qR R) * (Params.latDraw prim C.P C.mN C.rN R).outProb Q := by
   classical
@@ -442,7 +442,7 @@ include hP hL hH in
 /-- **One lattice draw: uniform on `L̃_N ∩ B_R` given acceptance, mass `1`** (PDF p. 30): every
 `c̃ ∈ L̃_N ∩ B_R` has the same probability `κ`, every other `c̃` probability `0`, and
 `|L̃_N ∩ B_R| κ + Pr[timeout] = 1`. -/
-theorem latDraw_mass [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) :
+theorem latDraw_mass (R : Fin (C.d + 1) → ℕ) :
     ∃ κ : ℝ≥0∞, (∀ c, (Params.latDraw prim C.P C.mN C.rN R).outProb (· = some c) =
         if c ∈ C.LNR R then κ else 0) ∧
       (C.LNR R).card * κ + (Params.latDraw prim C.P C.mN C.rN R).outProb (· = none) = 1 := by
@@ -470,7 +470,7 @@ theorem latDraw_mass [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) :
 
 include hP hL hH in
 /-- One lattice draw gives `c̃` with probability `≤ 1[c̃ ∈ L̃_N ∩ B_R] / |L̃_N ∩ B_R|`. -/
-theorem latDraw_some_le [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) (c : C.Vec) :
+theorem latDraw_some_le (R : Fin (C.d + 1) → ℕ) (c : C.Vec) :
     (Params.latDraw prim C.P C.mN C.rN R).outProb (· = some c) ≤
       ENNReal.ofReal (if c ∈ C.LNR R then ((C.LNR R).card : ℝ)⁻¹ else 0) := by
   obtain ⟨κ, hv, hm⟩ := latDraw_mass prim hP hL hH R
@@ -484,7 +484,7 @@ theorem latDraw_some_le [StatedStepCosts prim.C] (R : Fin (C.d + 1) → ℕ) (c 
 include hP hL hH in
 /-- One lattice draw with radii in `{W_cut, …, W}`: timeout plus the outputs in `L̃_N ∩ B̃`
 have probability `1`. -/
-theorem latDraw_mass_LNBt [StatedStepCosts prim.C] {R : Fin (C.d + 1) → ℕ} (hRb : R ∈ C.radBox) :
+theorem latDraw_mass_LNBt {R : Fin (C.d + 1) → ℕ} (hRb : R ∈ C.radBox) :
     (Params.latDraw prim C.P C.mN C.rN R).outProb (· = none) +
       ∑ c ∈ C.LNBt, (Params.latDraw prim C.P C.mN C.rN R).outProb (· = some c) = 1 := by
   classical
@@ -495,7 +495,7 @@ theorem latDraw_mass_LNBt [StatedStepCosts prim.C] {R : Fin (C.d + 1) → ℕ} (
 
 include hP hL hH hR in
 /-- **The capped sampler gives `c̃` with probability at most `P_alg(c̃)`.** -/
-theorem lapSampler_some_le [StatedStepCosts prim.C] (c : C.Vec) :
+theorem lapSampler_some_le (c : C.Vec) :
     (C.lapSampler prim).outProb (· = some c) ≤ ENNReal.ofReal (C.Palg c) := by
   classical
   rw [lapSampler_outProb prim hP hL hH hR, Palg, ENNReal.ofReal_sum_of_nonneg fun R hRb =>
@@ -508,7 +508,7 @@ theorem lapSampler_some_le [StatedStepCosts prim.C] (c : C.Vec) :
 include hP hL hH hR in
 /-- **The capped timeout** (Lemma 4.2(2), PDF p. 29: "fails with probability
 `≤ e^{−5(ln N)²}`"). -/
-theorem lapSampler_none_le [StatedStepCosts prim.C] :
+theorem lapSampler_none_le :
     (C.lapSampler prim).outProb (· = none) ≤ ENNReal.ofReal (exp (-5 * log C.N ^ 2)) := by
   rw [lapSampler_outProb prim hP hL hH hR]
   calc ∑ R ∈ C.radBox, ENNReal.ofReal (C.qR R) *
@@ -524,7 +524,7 @@ theorem lapSampler_none_le [StatedStepCosts prim.C] :
 
 include hP hL hH hR in
 /-- **The capped sampler's outcomes have probability `1`**: timeout, or some `c̃ ∈ L̃_N ∩ B̃`. -/
-theorem lapSampler_mass [StatedStepCosts prim.C] :
+theorem lapSampler_mass :
     (C.lapSampler prim).outProb (· = none) +
       ∑ c ∈ C.LNBt, (C.lapSampler prim).outProb (· = some c) = 1 := by
   simp only [lapSampler_outProb prim hP hL hH hR]

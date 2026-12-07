@@ -168,7 +168,7 @@ PDF pp. 38–39, which has no bound): for `q ∈ (B, Q₀]` and fuel at least th
 `(J − j(q) + 1)/2`, the capped `algNodeC` with fuel `F` and with fuel `F + 1` are the same
 computation. The children of a node in bucket `j` are spawned only for `j ≤ J − 3` and lie in
 buckets `≥ j + 2` (`Params.Valid.bucket_child`), so their budget is one less. -/
-theorem algNodeC_fuel_succ [StatedStepCosts prim.C] (hV : X.C.P.Valid) (s : ℤ) :
+theorem algNodeC_fuel_succ (hV : X.C.P.Valid) (s : ℤ) :
     ∀ (F : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), X.C.P.B < q → q ≤ X.C.P.Q0 →
       depth X.C.P q ≤ F →
       X.algNodeC prim fac s F ι q rq H σ = X.algNodeC prim fac s (F + 1) ι q rq H σ := by
@@ -236,7 +236,7 @@ theorem algNodeC_fuel_succ [StatedStepCosts prim.C] (hV : X.C.P.Valid) (s : ℤ)
         (X.kidsC_congr prim _ _ _ _ fun p r hBp hpy => hcall _ _ _ p r hBp hpy)
 
 /-- Any extra fuel beyond the depth budget gives the same computation (`algNodeC_fuel_succ`). -/
-theorem algNodeC_fuel_add [StatedStepCosts prim.C] (hV : X.C.P.Valid) (s : ℤ) (F : ℕ)
+theorem algNodeC_fuel_add (hV : X.C.P.Valid) (s : ℤ) (F : ℕ)
     (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ) (hBq : X.C.P.B < q) (hQ : q ≤ X.C.P.Q0)
     (hF : depth X.C.P q ≤ F) :
     ∀ k, X.algNodeC prim fac s F ι q rq H σ = X.algNodeC prim fac s (F + k) ι q rq H σ

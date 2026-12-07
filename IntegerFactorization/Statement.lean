@@ -24,9 +24,8 @@ costs added up; it never builds a machine. This formalization states Theorem 1.1
 * The §2.1 primitives are the hypothesis `Primitives`, each with its stated cost; the paper's
   cited classical results are the hypothesis `ClassicalInputs`. The larger steps whose cost the
   paper states without deriving it from primitives (e.g. `Γ̃`;
-  `docs/costs.md` §B) are each charged in one step, at a cost within the stated bound given by
-  the hypothesis `sc : StatedStepCosts prim.C`; the theorem holds for every such `sc`, and
-  `StatedStepCosts.exact` (each step at exactly its bound) shows the hypothesis is satisfiable.
+  `docs/costs.md` §B) are computed from the primitives by `Factor` itself, with their stated
+  costs proved as theorems; no cost is a hypothesis beyond `Primitives`.
 * The theorem is about the **named** algorithm `Factor` (Definition 6.1, PDF pp. 44–45;
   `Sec6/FactorC.lean`), which the reader audits to be the paper's algorithm.
   Steps between primitive calls are free, as in the paper.
@@ -211,7 +210,7 @@ Def. 2.1 (PDF p. 7): `E[tapeTime] ≤ L_N[1/3, 105]` and `sup tapeSpace ≤ L_N[
 and 2, PDF pp. 46–49): the work tape's bounds (`factorC_expTime_leL13`,
 `factorC_worstSpace_leL13`) plus the input and output, `≤ 3 (lg N + 1)²` bits
 (`inout_bits_le`). -/
-theorem tapeBounds (prim : Primitives) [StatedStepCosts prim.C] (hC : ClassicalInputs) :
+theorem tapeBounds (prim : Primitives) (hC : ClassicalInputs) :
     LeL13Paper (fun N => (prim.factorC N).expTapeTime) 105 ∧
     LeL13Paper (fun N => ((prim.factorC N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 := by
   have hout : ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) :=
@@ -245,8 +244,7 @@ theorem tapeBounds (prim : Primitives) [StatedStepCosts prim.C] (hC : ClassicalI
 end Tapes
 
 /-- **Theorem 1.1** (PDF p. 2, `paper.txt:70-90`), in the cost model, about the named algorithm
-`Factor`. Modulo `ClassicalInputs`, the §2.1 primitive costs `Primitives` and the costs `sc` of
-the steps whose cost the paper states (`StatedStepCosts`, each within its stated bound), for every
+`Factor`. Modulo `ClassicalInputs` and the §2.1 primitive costs `Primitives`, for every
 `N ≥ 2`, the conjuncts are the paper's clauses:
 * (1) "`M(N)` halts with probability 1 over its internal fair coin flips `ω`": the coin sequences
   on which `Factor(N)` halts within finitely many transitions (`Comp.tapeTime` finite) have
@@ -267,14 +265,14 @@ Time and space are Def. 2.1's `T_M` and `S_M` with the input and output tapes (`
 
 Not formalized: "All implied constants and finite thresholds in the proof are effectively
 computable" (the end of (2)). -/
-theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) (sc : StatedStepCosts prim.C) :
-    (∀ N ≥ 2, coinMeasure {ω | (Factor prim sc N).tapeTime ω < ⊤} = 1) ∧
-    (∀ N ≥ 2, ∀ ω r, (Factor prim sc N).out ω = some r → r = sortedFactorization N) ∧
-    (∀ N ≥ 2, (Factor prim sc N).Meas) ∧
-    LeL13Paper (fun N => (Factor prim sc N).expTapeTime) 105 ∧
-    LeL13Paper (fun N => ((Factor prim sc N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
+theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) :
+    (∀ N ≥ 2, coinMeasure {ω | (Factor prim N).tapeTime ω < ⊤} = 1) ∧
+    (∀ N ≥ 2, ∀ ω r, (Factor prim N).out ω = some r → r = sortedFactorization N) ∧
+    (∀ N ≥ 2, (Factor prim N).Meas) ∧
+    LeL13Paper (fun N => (Factor prim N).expTapeTime) 105 ∧
+    LeL13Paper (fun N => ((Factor prim N).worstTapeSpace (Sized.bits N) : ℝ≥0∞)) 40 :=
   ⟨fun N hN => by
-      have hu : {ω | (Factor prim sc N).tapeTime ω < ⊤} = Set.univ :=
+      have hu : {ω | (Factor prim N).tapeTime ω < ⊤} = Set.univ :=
         Set.eq_univ_of_forall fun ω => by
           rw [Set.mem_ofPred_eq,
             Comp.tapeTime_eq ((factorC_returns_meas_out_eq prim).2.2 N hN) ω]
@@ -291,8 +289,8 @@ theorem Theorem_1_1 (prim : Primitives) (hC : ClassicalInputs) (sc : StatedStepC
 /-- **`Factor(N)` halts on every coin sequence** (`Comp.Halts`), for every `N ≥ 2`. Clause (1) of
 Theorem 1.1 asks for halting with probability 1; the proof gives it on every coin sequence
 (Step 1, PDF p. 46; Remark 1.2(b), "zero-error termination on every coin tape `ω`"). -/
-theorem factor_halts (prim : Primitives) (sc : StatedStepCosts prim.C) :
-    ∀ N ≥ 2, (Factor prim sc N).Halts :=
+theorem factor_halts (prim : Primitives) :
+    ∀ N ≥ 2, (Factor prim N).Halts :=
   fun N _ => halts_factorC prim N
 
 open Real in
@@ -302,8 +300,8 @@ open Real in
 Step 1 of the proof of Theorem 1.1 (PDF pp. 46–47, `paper.txt:3839`: "`Factor(N)` … halts
 deterministically within `C₁ N (log₂ N)³` transitions for every `N ≥ 2`"): the work tape's bound
 `exists_factorC_time_le` plus the output, `≤ 2 (lg N + 1)²` bits (`bits_facList_le`). -/
-theorem factor_halts_within (prim : Primitives) (sc : StatedStepCosts prim.C) :
-    ∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim sc N).tapeTime ω : ℝ≥0∞) ≤
+theorem factor_halts_within (prim : Primitives) :
+    ∃ C₁ : ℝ, ∀ N ≥ 2, ∀ ω, ((Factor prim N).tapeTime ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * Real.logb 2 N ^ 3) := by
   have hout : ∀ N, 2 ≤ N → ∀ ω, (prim.factorC N).out ω = some (facList N) :=
     (factorC_returns_meas_out_eq prim).2.2

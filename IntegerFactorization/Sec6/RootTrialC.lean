@@ -97,7 +97,7 @@ open Classical in
 `q₀` prime with `q₀ ∤ g₁` (from `q₀ ∈ P₀(g₀, g₁)`, Definition 4.5(1)), `(v₁, v₂)` the reduced basis
 of `Λ_{q₀, r^{rat}_{q₀}}` (Proposition 2.3(1)), `Λ_{q₀, r^{rat}} ∩ B_{q₀}` nonempty, `Factor`
 correct below `N` and returning a value. -/
-theorem rootTrialC_trialLE [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ × ℕ))}
+theorem rootTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
     (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok) (hT : 1 ≤ X.C.P.Tel)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {q₀ : ℕ} (hq : q₀.Prime) (hg : ¬ q₀ ∣ X.C.g₁)

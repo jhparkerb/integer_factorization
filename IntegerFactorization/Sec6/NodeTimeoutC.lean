@@ -88,7 +88,7 @@ theorem trialOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
     (C.g₀, C.g₁) ∈ P.Gbox → ∀ v : TNode, C.GoodNode v →
       ∀ c ∈ C.slice v .one, ∀ c' ∈ C.slice v .two, (DescCtx.mk C c c').LocGood v →
       L13 P.N 2.04 ≤ C.μnode ((DescCtx.mk C c c').nd v) →
-      ∀ (prim : Primitives) [StatedStepCosts prim.C]
+      ∀ (prim : Primitives)
         (fac : ℕ → Comp (List (ℕ × ℕ))), FacSpec fac P.N →
         (∀ m, (fac m).Ok) →
         ((DescCtx.mk C c c').trialOutC prim fac v).outProb (· = .fail) ≤
@@ -97,7 +97,7 @@ theorem trialOutC_fail_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
   have hLN : EvParams fun P => LargeN P.N := Params.evLargeN
   obtain ⟨C362, h362⟩ := lemma_3_6_2.1
   refine (((nodeTrial_prob_skip_le).and hLN).and h362).mono fun P hP ⟨⟨hsk, hL⟩, h36⟩ => ?_
-  intro C hCP hHyp hg v hv c hc c' hc' hLG hμ prim _ fac hfac hfacOk
+  intro C hCP hHyp hg v hv c hc c' hc' hLG hμ prim fac hfac hfacOk
   obtain ⟨hne, hKpos, -, hs⟩ := hsk C hCP hHyp hg v hv c hc c' hc' hLG hμ
   subst hCP
   set X := DescCtx.mk C c c' with hX

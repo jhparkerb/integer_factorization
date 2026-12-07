@@ -206,7 +206,7 @@ LLL-box rejection loop at `⌈10(L̂₁+1)²⌉` proposals (and each coordinate 
 `⌈10(L̂₁+1)²⌉` attempts) runs in deterministic `(ln N)^{O(1)}` time"), by the composition of
 PDF p. 30 with every step bounded on every coin sequence: time `≤ 2^20 (C+1)³ (lg N)^(C+16)`,
 given the parameter facts `LapFacts`. -/
-theorem time_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : ℕ → Bool) :
+theorem time_lapSampler_le_of (hf : C.LapFacts) (ω : ℕ → Bool) :
     (C.lapSampler prim).time ω ≤
       ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 16) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _
@@ -244,7 +244,7 @@ theorem time_lapSampler_le_of [StatedStepCosts prim.C] (hf : C.LapFacts) (ω : �
     exact_mod_cast key
 
 /-- `time_lapSampler_le_of` for a context satisfying Definition 4.1's hypotheses. -/
-theorem time_lapSampler_le [StatedStepCosts prim.C] (hP : C.P.Spec) (hL : LargeN C.P.N)
+theorem time_lapSampler_le (hP : C.P.Spec) (hL : LargeN C.P.N)
     (hH : C.Hyp) (hR : Params.RadiusParams C.P) (ω : ℕ → Bool) :
     (C.lapSampler prim).time ω ≤
       ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 16) : ℕ) : ℕ∞) :=

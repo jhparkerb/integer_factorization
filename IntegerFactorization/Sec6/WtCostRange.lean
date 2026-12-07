@@ -57,7 +57,7 @@ proposal `a` the capped box draw returns, the pairs `(u₀, y*)` that `tunedC` g
 `X* = M aᵈ/q` and `X* = M aᵈ` at the cap `y(j)` (the values of `powC`, `mul`), the arguments of
 the two `wtC` calls of `nodeTrialC`, satisfy `y* ≥ 2^{100}`, `10 ≤ u₀ ≤ u_cap`. The hypothesis
 `hT` is the node clause of Lemma 2.8(4) (`lemma_2_8_4`, `N ≥ N₀`). -/
-theorem wtC_range_node [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem wtC_range_node (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hT : ∀ j q : ℕ, j < X.C.P.J → X.C.P.InBucket j q → ∀ ab ∈ X.C.P.Bq q,
       X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d / q) (min (j + 2) X.C.P.J) 0.96 ∧
       X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d) (min (j + 2) X.C.P.J) 0.96)
@@ -89,7 +89,7 @@ PDF p. 38): for `q₀ ∈ (Q₀/2, Q₀]` prime with `q₀ ∤ g₁`, `(g₀, g�
 `dvd_of_latBox`) and for `X* = M a₀ᵈ` at `Y₂`, the arguments of the two `wtC` calls of
 `rootTrialC`, satisfy `y* ≥ 2^{100}`, `10 ≤ u₀ ≤ u_cap`. The hypotheses `hTr`, `hTz` are the
 root clauses of Lemma 2.8(4) (`lemma_2_8_4`, `N ≥ N₀`). -/
-theorem wtC_range_root [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem wtC_range_root (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hTr : ∀ q : ℕ, X.C.P.Q0 < 2 * q → q ≤ X.C.P.Q0 → ∀ ab ∈ X.C.P.Bq q,
       X.C.P.TunedGood ((X.C.P.M : ℚ) * (ab.1 : ℚ) ^ X.C.P.d) 2 0.46)
     (hTz : ∀ q₀ : ℕ, X.C.P.Q0 < 2 * q₀ → q₀ ≤ X.C.P.Q0 → ∀ ab ∈ X.C.P.Bq q₀, ∀ g₀ g₁ : ℕ,

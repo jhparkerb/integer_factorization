@@ -31,7 +31,7 @@ variable (X : DescCtx) (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ
 
 open Classical in
 /-- Probability that node `v` of the capped tree goes bad. -/
-noncomputable def nodeBadC [StatedStepCosts prim.C] (v : TNode) : ℝ :=
+noncomputable def nodeBadC (v : TNode) : ℝ :=
   if X.LocGood v then
     ((if Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H then 1 else 0) +
       ((X.trialOutC prim fac v).outProb (· = .fail)).toReal) +
@@ -40,20 +40,20 @@ noncomputable def nodeBadC [StatedStepCosts prim.C] (v : TNode) : ℝ :=
 
 open Classical in
 /-- One level of the capped relaxed tree below `v`, weighted by `ψ` on the children. -/
-noncomputable def nodeStepC [StatedStepCosts prim.C] (ψ : TNode → ℝ) (v : TNode) : ℝ :=
+noncomputable def nodeStepC (ψ : TNode → ℝ) (v : TNode) : ℝ :=
   if X.LocGood v then
     ∑ w ∈ X.C.P.latBox v.q v.rq,
       (X.accC prim fac v w).toReal * (if X.Nice v w then ((X.kids v w).map ψ).sum else 0)
   else 0
 
 /-- Weighted failure mass at depth `r` below `v` in the capped tree. -/
-noncomputable def badSumC [StatedStepCosts prim.C] : ℕ → TNode → ℝ
+noncomputable def badSumC : ℕ → TNode → ℝ
   | 0, v => X.nodeBadC prim fac v
   | r + 1, v => X.nodeStepC prim fac (badSumC r) v
 
 open Classical in
 /-- Probability that the root of the capped tree goes bad. -/
-noncomputable def rootBadC [StatedStepCosts prim.C] (q₀ : ℕ) : ℝ :=
+noncomputable def rootBadC (q₀ : ℕ) : ℝ :=
   if X.LocGoodRoot q₀ then
     ((if X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) then 0 else 1) +
       ((X.rootOutC prim fac q₀).outProb (· = .fail)).toReal) +
@@ -63,7 +63,7 @@ noncomputable def rootBadC [StatedStepCosts prim.C] (q₀ : ℕ) : ℝ :=
 
 open Classical in
 /-- One level of the capped relaxed tree below the root, weighted by `ψ` on the children. -/
-noncomputable def rootStepC [StatedStepCosts prim.C] (q₀ : ℕ) (ψ : TNode → ℝ) : ℝ :=
+noncomputable def rootStepC (q₀ : ℕ) (ψ : TNode → ℝ) : ℝ :=
   if X.LocGoodRoot q₀ then
     ∑ w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀),
       (X.accRootC prim fac q₀ w).toReal *
@@ -71,7 +71,7 @@ noncomputable def rootStepC [StatedStepCosts prim.C] (q₀ : ℕ) (ψ : TNode �
   else 0
 
 /-- Weighted failure mass at depth `r` below the root of the capped tree. -/
-noncomputable def rootSumC [StatedStepCosts prim.C] (q₀ : ℕ) : ℕ → ℝ
+noncomputable def rootSumC (q₀ : ℕ) : ℕ → ℝ
   | 0 => X.rootBadC prim fac q₀
   | r + 1 => X.rootStepC prim fac q₀ (X.badSumC prim fac r)
 
@@ -85,7 +85,7 @@ theorem toReal_le_of_le_ofReal {c : ℝ≥0∞} {x : ℝ} (hx : 0 ≤ x) (h : c 
 
 /-- **One level of the capped tree below a node weighs at most one level of the relaxed tree**
 (`ψ ≥ 0`; at a locally good node `q` is prime and the ancestor values are positive). -/
-theorem nodeStepC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem nodeStepC_le (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
     (hN : 1 < X.C.P.N) (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {ψ : TNode → ℝ}
@@ -107,7 +107,7 @@ theorem nodeStepC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C
 
 /-- **One level of the capped tree below the root weighs at most one level of the relaxed tree**
 (`ψ ≥ 0`; `q₀` prime, `q₀ ∤ g₁`). -/
-theorem rootStepC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
+theorem rootStepC_le (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     (hfac : FacSpec fac X.C.N) (hfacOk : ∀ m, (fac m).Ok)
     (hT : 1 ≤ X.C.P.Tel)
     (hsN : (X.C.P.sqrtHalf : ℤ) < X.C.N) {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) (q₀ : ℕ)
@@ -129,7 +129,7 @@ theorem rootStepC_le [StatedStepCosts prim.C] (hP : X.C.P.Spec) (hL : LargeN X.C
 /-! ### Nonnegativity -/
 
 variable (X prim fac) in
-theorem nodeBadC_nonneg [StatedStepCosts prim.C] (v : TNode) : 0 ≤ X.nodeBadC prim fac v := by
+theorem nodeBadC_nonneg (v : TNode) : 0 ≤ X.nodeBadC prim fac v := by
   classical
   unfold nodeBadC
   by_cases h : X.LocGood v
@@ -145,7 +145,7 @@ theorem nodeBadC_nonneg [StatedStepCosts prim.C] (v : TNode) : 0 ≤ X.nodeBadC 
   · rw [if_neg h]; norm_num
 
 variable (X prim fac) in
-theorem nodeStepC_nonneg [StatedStepCosts prim.C] {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) (v : TNode) :
+theorem nodeStepC_nonneg {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) (v : TNode) :
     0 ≤ X.nodeStepC prim fac ψ v := by
   classical
   unfold nodeStepC
@@ -158,12 +158,12 @@ theorem nodeStepC_nonneg [StatedStepCosts prim.C] {ψ : TNode → ℝ} (hψ : �
   · rw [if_neg h]
 
 variable (X prim fac) in
-theorem badSumC_nonneg [StatedStepCosts prim.C] : ∀ r v, 0 ≤ X.badSumC prim fac r v
+theorem badSumC_nonneg : ∀ r v, 0 ≤ X.badSumC prim fac r v
   | 0, v => X.nodeBadC_nonneg prim fac v
   | r + 1, v => X.nodeStepC_nonneg prim fac (badSumC_nonneg r) v
 
 variable (X prim fac) in
-theorem rootBadC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ) : 0 ≤ X.rootBadC prim fac q₀ := by
+theorem rootBadC_nonneg (q₀ : ℕ) : 0 ≤ X.rootBadC prim fac q₀ := by
   classical
   unfold rootBadC
   by_cases h : X.LocGoodRoot q₀
@@ -179,7 +179,7 @@ theorem rootBadC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ) : 0 ≤ X.rootBadC
   · rw [if_neg h]; norm_num
 
 variable (X prim fac) in
-theorem rootStepC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ) {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) :
+theorem rootStepC_nonneg (q₀ : ℕ) {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) :
     0 ≤ X.rootStepC prim fac q₀ ψ := by
   classical
   unfold rootStepC
@@ -192,7 +192,7 @@ theorem rootStepC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ) {ψ : TNode → �
   · rw [if_neg h]
 
 variable (X prim fac) in
-theorem rootSumC_nonneg [StatedStepCosts prim.C] (q₀ : ℕ) : ∀ r, 0 ≤ X.rootSumC prim fac q₀ r
+theorem rootSumC_nonneg (q₀ : ℕ) : ∀ r, 0 ≤ X.rootSumC prim fac q₀ r
   | 0 => X.rootBadC_nonneg prim fac q₀
   | r + 1 => X.rootStepC_nonneg prim fac q₀ (X.badSumC_nonneg prim fac r)
 
@@ -205,7 +205,7 @@ open Classical in
 `T_try(q)` trials or hitting any internal proposal/coin cap has probability at most
 `e^{−4(ln N)²}`", p. 40) and the capped loop accepting each `a` at most as often as the exact
 trial loop. -/
-theorem nodeBadC_pt [StatedStepCosts prim.C] (v : TNode) {T : ℝ} (hT0 : 0 ≤ T)
+theorem nodeBadC_pt (v : TNode) {T : ℝ} (hT0 : 0 ≤ T)
     (hμ : 0 < X.C.μnode (X.nd v))
     (hentry : ¬ (Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H))
     (hT : X.LocGood v → ((X.trialOutC prim fac v).outProb (· = .fail)).toReal ≤ T)
@@ -265,7 +265,7 @@ end DescCtx
 
 open Classical in
 /-- **Pointwise bound for the bad root of the capped tree** (as `rootBad_pt`, PDF p. 40). -/
-theorem DescCtx.rootBadC_pt {C : PolyCtx} {prim : Primitives} [StatedStepCosts prim.C]
+theorem DescCtx.rootBadC_pt {C : PolyCtx} {prim : Primitives}
     {fac : ℕ → Comp (List (ℕ × ℕ))}
     {q₀ : ℕ} {c c' : C.Vec} (hc' : c' ∈ C.Bt) {T : ℝ}
     (hμ : 0 < C.μroot q₀) (hT0 : 0 ≤ T) (hns : C.P.NonSkewed q₀ (Params.rrat C.g₀ C.g₁ q₀))

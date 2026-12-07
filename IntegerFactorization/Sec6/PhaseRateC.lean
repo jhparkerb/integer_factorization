@@ -46,7 +46,7 @@ def TrHit : TrOut → Prop
 `A, B ⊆ Q_good` disjoint `r₀`-sets, the trial on `w` passes Step 3(b) with roots `A, B`, and its
 `2 r₀` descents all succeed with probability `≥ 1 − 2 r₀ (ln N)^{−2}`; then it splits (a descent
 `SPLIT(d)` is a proper divisor) or accepts. -/
-theorem tailS_hit_ge [StatedStepCosts prim.C] (hP : P.Spec) (hL : LargeN P.N)
+theorem tailS_hit_ge (hP : P.Spec) (hL : LargeN P.N)
     (hfacOk : ∀ m, (fac m).Ok) {s : ℤ}
     (hs : (P.sqrtHalf : ℤ) ≤ s) {w : ZMod P.N}
     (hw : SplitEvent P.N (σ.C.QgoodC prim fac σ.c₁ σ.c₂) P.r0 w) :
@@ -174,7 +174,7 @@ theorem tailS_hit_ge [StatedStepCosts prim.C] (hP : P.Spec) (hL : LargeN P.N)
 
 /-- **The sanitised trial hits as often** (on a unit `w`): sanitising changes the trial only on a
 null set of tail coins (`tailClean_ae`). -/
-theorem sanT_hit_ge [StatedStepCosts prim.C] [NeZero P.N] (hP : σ.X.C.P.Spec)
+theorem sanT_hit_ge [NeZero P.N] (hP : σ.X.C.P.Spec)
     (hL : LargeN σ.X.C.P.N)
     (hfac : FacSpec fac P.N) (hfacOk : ∀ m, (fac m).Ok) (hTF : TunedFacts σ.X)
     (hch₁ : ∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) (hch₂ : ∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) (s : ℤ)
@@ -208,22 +208,22 @@ noncomputable abbrev wIdx (k : Fin (P.N - 1)) : ZMod P.N := (((k : ℕ) + 1 : �
 /-- **The hit event of one trial** on (its tail coins, the index `k` of its draw `z = k + 1`): `z`
 is not a unit, or the sanitised trial on `z²` splits or accepts (`Blind.IdxHit` of
 `frozenBlind`). -/
-def hitSet [StatedStepCosts prim.C] (s : ℤ) : Set ((ℕ → Bool) × Fin (P.N - 1)) :=
+def hitSet (s : ℤ) : Set ((ℕ → Bool) × Fin (P.N - 1)) :=
   {x | Nat.gcd (wIdx x.2).val P.N ≠ 1 ∨ TrialOut.IsHit (sanT σ prim fac s x.1 (wIdx x.2))}
 
-theorem measurableSet_hitSlice [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ)
+theorem measurableSet_hitSlice (hfacOk : ∀ m, (fac m).Ok) (s : ℤ)
     (w : ZMod P.N) :
     MeasurableSet {b | Nat.gcd w.val P.N ≠ 1 ∨ TrialOut.IsHit (sanT σ prim fac s b w)} :=
   (cmeas_tailV prim σ fac (primesB (P := P)) (factorBase σ .one) (factorBase σ .two) hfacOk s
     w.val).measurableSet fun o => Nat.gcd w.val P.N ≠ 1 ∨ TrialOut.IsHit (sanOut σ w o)
 
-theorem hitSet_eq [StatedStepCosts prim.C]
+theorem hitSet_eq
     (s : ℤ) : hitSet prim fac σ s = ⋃ k ∈ (Finset.univ : Finset (Fin (P.N - 1))),
     {b | Nat.gcd (wIdx k).val P.N ≠ 1 ∨ TrialOut.IsHit (sanT σ prim fac s b (wIdx k))} ×ˢ {k} := by
   ext ⟨b, k⟩
   simp [hitSet]
 
-theorem measurableSet_hitSet [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) :
+theorem measurableSet_hitSet (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) :
     MeasurableSet (hitSet prim fac σ s) := by
   rw [hitSet_eq]
   exact MeasurableSet.biUnion (Set.to_countable _) fun k _ =>
@@ -263,7 +263,7 @@ gives `SplitEvent(t²)` for `Q_good` with probability `≥ L_N(1/3, −3.05)` am
 product `≥ p`. -/
 theorem hitSet_rate (hC : ClassicalInputs) : EvParams fun P =>
     Odd P.N → ¬ P.N.Prime → ¬ IsPrimePow P.N → (∀ p, p.Prime → p ∣ P.N → P.B < p) →
-    ∀ (prim : Primitives) [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (σ : Setup P),
+    ∀ (prim : Primitives) (fac : ℕ → Comp (List (ℕ × ℕ))) (σ : Setup P),
       FacSpec fac P.N → (∀ m, (fac m).Ok) → (σ.C.g₀, σ.C.g₁) ∈ P.Gbox →
       3 * (P.rootPrimes σ.C.g₀ σ.C.g₁).card ≤ 4 * (σ.C.QgoodC prim fac σ.c₁ σ.c₂).card →
       (∀ j, σ.ch₁ j ∈ IchV σ.C σ.c₁) → (∀ j, σ.ch₂ j ∈ IchV σ.C σ.c₂) →
@@ -272,7 +272,7 @@ theorem hitSet_rate (hC : ClassicalInputs) : EvParams fun P =>
   obtain ⟨N₂, h2⟩ := two_exp_le_hitProb_mul_L13
   obtain ⟨N₃, h3⟩ := L13_mul_card_le_card_splitEvent hC
   obtain ⟨N₆, h6⟩ := Params.evLargeN
-  refine ⟨max (max N₂ N₃) (max N₆ 4), fun P hP hN hodd hnp hpp hB prim _ fac σ hfac hfacOk hg
+  refine ⟨max (max N₂ N₃) (max N₆ 4), fun P hP hN hodd hnp hpp hB prim fac σ hfac hfacOk hg
     hQc hch₁ hch₂ => ?_⟩
   have hL : LargeN P.N := h6 P hP (le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hN)
   have hN4 : 4 ≤ P.N := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN

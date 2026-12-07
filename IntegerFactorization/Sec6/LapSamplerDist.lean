@@ -43,7 +43,7 @@ variable {C} (prim : Primitives)
 
 /-- **`P_alg` satisfies `SamplerLaw`** (Lemma 4.2(2), PDF p. 29: "outputting `c̃ ∈ L̃_N ∩ B̃` with
 law `P_alg` obeying `d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`"). -/
-theorem samplerLaw_palgDist [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
+theorem samplerLaw_palgDist (h : C.PalgSamplers prim) :
     C.SamplerLaw C.palgDist := by
   classical
   refine ⟨⟨fun x hx => ?_, ?_⟩, fun c ⟨w, hw⟩ => ?_, fun S hS => ?_⟩
@@ -68,12 +68,12 @@ theorem samplerLaw_palgDist [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
     exact h.tv S hS
 
 /-- The capped sampler's output probabilities, as reals. -/
-noncomputable def pcap [StatedStepCosts prim.C]
+noncomputable def pcap
     (c : C.Vec) : ℝ := ((C.lapSampler prim).outProb (· = some c)).toReal
 
 /-- `0 ≤ Pr_cap[c̃] ≤ P_alg(c̃)`, `Pr_cap[timeout] ≤ e^{−5(ln N)²}`, and
 `Pr_cap[timeout] + ∑_{c̃ ∈ L̃_N ∩ B̃} Pr_cap[c̃] = 1`. -/
-theorem pcap_facts [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
+theorem pcap_facts (h : C.PalgSamplers prim) :
     (∀ c, 0 ≤ C.pcap prim c ∧ C.pcap prim c ≤ C.Palg c) ∧
       0 ≤ ((C.lapSampler prim).outProb (· = none)).toReal ∧
       ((C.lapSampler prim).outProb (· = none)).toReal ≤ exp (-5 * log C.N ^ 2) ∧
@@ -96,7 +96,7 @@ theorem pcap_facts [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
 /-- **Two independent capped draws** (PDF p. 47, Step 1: `c̃⁽¹⁾, c̃⁽²⁾` drawn independently, the
 `− o(1)` of their timeouts): for every `[0, 1]`-valued `Φ`,
 `∑_{c̃⁽¹⁾, c̃⁽²⁾} Pr_cap[c̃⁽¹⁾] Pr_cap[c̃⁽²⁾] Φ ≥ E_{P_alg ⊗ P_alg}[Φ] − 2 e^{−5(ln N)²}`. -/
-theorem lapSampler_pair_ge [StatedStepCosts prim.C] (h : C.PalgSamplers prim)
+theorem lapSampler_pair_ge (h : C.PalgSamplers prim)
     (Φ : C.Vec → C.Vec → ℝ)
     (hΦ : ∀ x y, Φ x y ∈ Set.Icc (0 : ℝ) 1) :
     C.palgDist.expect (fun c₁ => C.palgDist.expect fun c₂ => Φ c₁ c₂) -
@@ -143,14 +143,14 @@ sufficiently large `N` and every `(g₀, g₁, h₀)` satisfying Definition 4.1:
 `SamplerLaw` (`d_TV(P_alg, P_Lap) ≤ L_N(2/3, −1/2)`, PDF p. 29), and two independent capped draws
 lose at most `2 e^{−5(ln N)²}` against `P_alg ⊗ P_alg` (PDF p. 47, Step 1's "`− o(1)`"). -/
 theorem palgDist_samplerLaw_and_pair_ge : EvParams fun P =>
-  ∀ (prim : Primitives) [StatedStepCosts prim.C]
+  ∀ (prim : Primitives)
   (C : PolyCtx),
     C.P = P → C.Hyp → C.SamplerLaw C.palgDist ∧
       ∀ Φ : C.Vec → C.Vec → ℝ, (∀ x y, Φ x y ∈ Set.Icc (0 : ℝ) 1) →
         C.palgDist.expect (fun c₁ => C.palgDist.expect fun c₂ => Φ c₁ c₂) -
             2 * exp (-5 * log C.N ^ 2) ≤
           ∑ c₁ ∈ C.LNBt, ∑ c₂ ∈ C.LNBt, C.pcap prim c₁ * C.pcap prim c₂ * Φ c₁ c₂ :=
-  lemma_4_2_2.mono fun _ _ h prim _ C hCP hH =>
+  lemma_4_2_2.mono fun _ _ h prim C hCP hH =>
     ⟨PolyCtx.samplerLaw_palgDist prim (h prim C hCP hH),
       fun Φ hΦ => PolyCtx.lapSampler_pair_ge prim (h prim C hCP hH) Φ hΦ⟩
 

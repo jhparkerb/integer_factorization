@@ -77,14 +77,14 @@ def NodeAE (ι : Side) (j q : ℕ) (a : NodeAccTuple) : Prop :=
     0 < wt (X.tunedNode j q a.1.1).1.2 (X.tunedNode j q a.1.1).1.1 (X.fs ι a.1.1 / q) ∧
     0 < wt (X.tunedNode j q a.1.1).2.2 (X.tunedNode j q a.1.1).2.1 (X.fs ι.other a.1.1)
 
-theorem ok_ancAllC [StatedStepCosts prim.C] (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)
+theorem ok_ancAllC (hfacOk : ∀ m, (fac m).Ok) (s : ℤ) (q : ℕ) (E : ℤ)
     (H : List HEntry)
     (w : ℤ × ℤ) : (Comp.allC (X.ancCheckC prim fac s q E H w) H).Ok :=
   Comp.ok_allC (fun _ => X.ok_ancCheckC prim hfacOk _ _ _ _ _ _) _
 
 open Classical in
 /-- **An accepted node trial carries `NodeAE`, almost surely.** -/
-theorem aeOut_nodeTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
+theorem aeOut_nodeTrialC_ae (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N)
     (ι : Side) (j q : ℕ) (hq0 : 0 < q) (hqN : q ≤ X.C.N) (E : ℤ) (bd : BoxData)
@@ -166,7 +166,7 @@ def RootAE (a : RootAccTuple) : Prop :=
     0 < wt (X.C.tuned0 a.1.1).2 (X.C.tuned0 a.1.1).1 (X.fs .one a.1.1)
 
 /-- **An accepted root trial carries `RootAE`, almost surely.** -/
-theorem aeOut_rootTrialC_ae [StatedStepCosts prim.C] (hfac : FacSpec fac X.C.N)
+theorem aeOut_rootTrialC_ae (hfac : FacSpec fac X.C.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (hN : 0 < X.C.P.N) (s : ℤ) (hs : s < X.C.N)
     (q₀ : ℕ) (E : ℤ) (bd : BoxData) :

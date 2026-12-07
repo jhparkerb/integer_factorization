@@ -204,7 +204,7 @@ theorem cst_eH0C (hS : X.Sz prim B V) {p : ℕ} (hpN : p ≤ X.C.N) (hH0 : X.C.P
 def facA (L h : ℕ) : ℕ := 1 + L * (2 * L + 1) + L * ((h + 1) * (h * 4) + 1) + L * (2 * L + 2)
 
 /-- **The three checks on `Δ′_t` from its factorization**: `facA (lg N) |H|` units. -/
-theorem cst_facChecksC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry)
+theorem cst_facChecksC (hS : X.Sz prim B V) (H : List HEntry) (e : HEntry)
     {m : ℕ}
     (hm1 : 1 ≤ m) (hmN : m ≤ X.C.N) (he1 : e.2.1.natAbs ≤ X.C.N ^ 2)
     (he2 : e.2.2.natAbs ≤ X.C.N ^ 2)
@@ -404,7 +404,7 @@ def ancA (L h : ℕ) : ℕ := 5 + (2 * L + 2) + facA L h
 products `a*_t E_q` and `M_wed Δ_t` (two `mul`) compared, `Δ′_t = Δ_t/q^{v_q(Δ_t)}`,
 `FactorPos(Δ′_t)` (one `Factor` call, `Δ′_t ≤ Δ_t ≤ E²_{Q₀} ≤
 N^{1/10}`, PDF p. 40) and the checks from its factorization. -/
-theorem cst_ancCheckC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+theorem cst_ancCheckC (hS : X.Sz prim B V) (hX : X.Num)
     {fac : ℕ → Comp (List (ℕ × ℕ))}
     {Rg : ℕ → Prop} (hfac : FacOn fac Rg S₂ T) (hT : RgOK X.C.N Rg X.Tenth) {q : ℕ}
     (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (E : ℤ) (hE : 0 ≤ E ∧ E ≤ X.C.P.Q0) (H : List HEntry)
@@ -652,7 +652,7 @@ theorem tuned_den_le {M : ℤ} {q N : ℕ} (hq : 0 < q) (hqN : q ≤ N) :
 variable (X prim) in
 /-- The end of a node trial after the tuned test (Definition 4.5(2), third bullet):
 `FactorPos(C_ι)`, `FactorPos(C_{ι′})`, the weights and the exact `Bernoulli(p_acc)` coin. -/
-noncomputable def nodeCoinC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (w : ℤ × ℤ)
+noncomputable def nodeCoinC (fac : ℕ → Comp (List (ℕ × ℕ))) (w : ℤ × ℤ)
     (fι Co C : ℤ)
     (t₁ t₂ : ℕ × ℕ) : Comp (TrialStep NodeAccTuple) :=
   factorPosC fac C >>=ᶜ fun fS => factorPosC fac Co >>=ᶜ fun fO =>
@@ -665,7 +665,7 @@ noncomputable def nodeCoinC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
 
 variable (X prim) in
 /-- The rest of a node trial after the ancestor checks (Definition 4.5(2), third bullet). -/
-noncomputable def nodeTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+noncomputable def nodeTailC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
     (ι : Side) (j q : ℕ)
     (w : ℤ × ℤ) : Comp (TrialStep NodeAccTuple) :=
   X.fC prim ι w >>=ᶜ fun fι => prim.divC fι q >>=ᶜ fun qr =>
@@ -680,7 +680,7 @@ noncomputable def nodeTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   else Comp.pure .skip else Comp.pure .skip
   else Comp.pure .skip
 
-theorem cst_nodeCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_nodeCoinC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {fac : ℕ → Comp (List (ℕ × ℕ))} {Rg : ℕ → Prop} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ) (fι Co C : ℤ)
     (hpay : boxTest (X.C.P.Efun q) w ∧ Int.gcd w.1 w.2 = 1 ∧ fι = X.fs ι w ∧
@@ -835,7 +835,7 @@ theorem cst_tunedC (hS : X.Sz prim B V) (hX : X.Num) (Xr : ℚ) (k : ℕ) (hXd :
     (Tuned.ok_tunedC prim X.C.P Xr k (2 * ℓ) ℓ).meas
   exact (DetB.cst hm hdet ht hs).weaken fun x hx => by rw [hx]
 
-theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
     (j : ℕ) {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
@@ -960,7 +960,7 @@ theorem cst_nodeTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 (`T_box` units), `9d + 30` further units, the `|H|` ancestor checks, and the two `FactorPos`
 calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `Factor` on at most
 `r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
-theorem cst_nodeTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T) (ι : Side)
@@ -1091,7 +1091,7 @@ def RootAccOK (s : ℤ) (q₀ : ℕ) (a : RootAccTuple) : Prop :=
 variable (X prim) in
 /-- The end of a root trial (Definition 4.5(1), second bullet): `w̃_{y_r,u_r}(n_rat) > 0`,
 `v_p(n_rat) ≤ 1` on `P(y_r)`, `p_acc = w̃_{y_a,u_a}(n_alg)` and the coin. -/
-noncomputable def rootCoinC [StatedStepCosts prim.C] (w : ℤ × ℤ) (nr na na' : ℤ)
+noncomputable def rootCoinC (w : ℤ × ℤ) (nr na na' : ℤ)
     (fr fa : List (ℕ × ℕ))
     (tr ta : ℕ × ℕ) : Comp (TrialStep RootAccTuple) :=
   prim.wtC tr.2 tr.1 fr >>=ᶜ fun wr => if (0 : ℤ) < (wr.1 : ℤ) then
@@ -1105,7 +1105,7 @@ noncomputable def rootCoinC [StatedStepCosts prim.C] (w : ℤ × ℤ) (nr na na'
 
 variable (X prim) in
 /-- The root trial after the gate (Definition 4.5(1), second bullet). -/
-noncomputable def rootTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
+noncomputable def rootTailC (fac : ℕ → Comp (List (ℕ × ℕ))) (s : ℤ)
     (q₀ : ℕ) (w : ℤ × ℤ)
     (x : ℤ) : Comp (TrialStep RootAccTuple) :=
   prim.divC x q₀ >>=ᶜ fun qr => if qr.2 = 0 then
@@ -1122,7 +1122,7 @@ noncomputable def rootTailC [StatedStepCosts prim.C] (fac : ℕ → Comp (List (
   else Comp.pure .skip else Comp.pure .skip else Comp.pure .skip
   else Comp.pure .skip
 
-theorem cst_rootCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (q : ℕ) (w : ℤ × ℤ)
+theorem cst_rootCoinC (hS : X.Sz prim B V) (q : ℕ) (w : ℤ × ℤ)
     (nr na na' : ℤ)
     (fr fa : List (ℕ × ℕ)) (tr ta : ℕ × ℕ)
     (hpay : X.RootAccOK (X.C.P.sqrtHalf : ℤ) q ((w, nr), (na, na'), fr, fa))
@@ -1167,7 +1167,7 @@ theorem cst_rootCoinC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (q : ℕ) (w
     cases ha
     exact hpay
 
-theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
+theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)
     {q : ℕ} (hq : X.C.P.B < q) (hqQ : q ≤ X.C.P.Q0) (w : ℤ × ℤ)
@@ -1299,7 +1299,7 @@ theorem cst_rootTailC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
 /-- **One trial of the root step** (Definition 4.5(1), PDF p. 38): the capped draw (`T_box`
 units), `9d + 20` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
 (PDF p. 40). -/
-theorem cst_rootTrialC [StatedStepCosts prim.C] (hS : X.Sz prim B V) (hX : X.Num)
+theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)
     {Rg : ℕ → Prop} (hT : RgOK X.C.N Rg X.Tenth)
     {fac : ℕ → Comp (List (ℕ × ℕ))} (hfac : FacOn fac Rg S₂ T)

@@ -202,7 +202,7 @@ theorem treesA_split (d : ℕ) : TreesA σ (.split d) := fun _ h => by cases h
 
 /-- **The `2r₀` descent trees of a trial** (`treesC`): one `DescentTree(q₀)` per root, each in
 expected time `≤ e_d` and space `≤ s_d`, the results held (`≤ (|qs| + 3)(K_t + L + 4)` bits). -/
-theorem tsp_treesC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d : ℕ∞}
+theorem tsp_treesC (hfac : ∀ m, (fac m).Ok) {L : ℕ} {e_d : ℝ≥0∞} {s_d : ℕ∞}
     (hN : P.N < 2 ^ L)
     (hd : ∀ q, q.Prime → P.Q0 / 2 < q → q ≤ P.Q0 →
       (σ.X.descentTreeC prim fac q).TSP σ.X.DescHyp e_d s_d
@@ -580,7 +580,7 @@ noncomputable def tTrees (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w 
       Comp.pure (.accept z (w, ((fa.map Prod.fst, fb.map Prod.fst), ts), pv))
 
 /-- From the verification on. -/
-noncomputable def tRel [StatedStepCosts prim.C] (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
+noncomputable def tRel (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
     (v : ℤ × ℤ)
     (fa fb : List (ℕ × ℕ)) : Comp TrOut :=
   relCheckC prim σ v fa fb >>=ᶜ fun ok => if ok = false then Comp.pure (.reject z) else
@@ -588,13 +588,13 @@ noncomputable def tRel [StatedStepCosts prim.C] (ps : List ℕ) (fb₁ fb₂ : L
       tTrees prim σ ps fb₁ fb₂ z w fa fb o
 
 /-- From the two calls `Factor(x₁)`, `Factor(y₁)` on. -/
-noncomputable def tFac [StatedStepCosts prim.C] (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
+noncomputable def tFac (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
     (v : ℤ × ℤ) :
     Comp TrOut :=
   fac v.1.toNat >>=ᶜ fun fa => fac v.2.toNat >>=ᶜ fun fb => tRel prim σ fac ps fb₁ fb₂ z w v fa fb
 
 /-- From `gcd(x₁, N)`, `gcd(y₁, N)` on. -/
-noncomputable def tV [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+noncomputable def tV (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
     (z w : ℕ) (v : ℤ × ℤ) :
     Comp TrOut :=
   prim.gcdC v.1 P.N >>=ᶜ fun g₁ => prim.gcdC v.2 P.N >>=ᶜ fun g₂ =>
@@ -605,14 +605,14 @@ noncomputable def tV [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ f
     tFac prim σ fac ps fb₁ fb₂ z w v
 
 /-- From `gcd(z_m, N)` on. -/
-noncomputable def tZ [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+noncomputable def tZ (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
     (z : ℕ) : Comp TrOut :=
   prim.gcdC z P.N >>=ᶜ fun g =>
     if 1 < g ∧ g < P.N then Comp.pure (.split g) else if 1 < g then Comp.pure .restart else
     sqModC prim (P := P) z >>=ᶜ fun w => prim.lgOutC P.N w >>=ᶜ fun v =>
       tV prim σ fac s ps fb₁ fb₂ z w v
 
-theorem trialC_eq [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) :
+theorem trialC_eq (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) :
     trialC prim σ fac s ps fb₁ fb₂ = (drawZC prim (P := P) >>=ᶜ fun oz => match oz with
       | none => Comp.pure .restart
       | some z => tZ prim σ fac s ps fb₁ fb₂ z) := rfl
@@ -621,7 +621,7 @@ theorem ok_tTrees (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ) 
     (o : DOut (List (ℕ × TreeOut))) : (tTrees prim σ ps fb₁ fb₂ z w fa fb o).Ok := by
   unfold tTrees; ok_rep
 
-theorem ok_tRel [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (ps : List ℕ)
+theorem ok_tRel (hfac : ∀ m, (fac m).Ok) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
     (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : (tRel prim σ fac ps fb₁ fb₂ z w v fa fb).Ok :=
   Comp.ok_bind (ok_relCheckC prim σ _ _ _) fun ok => by
@@ -629,13 +629,13 @@ theorem ok_tRel [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (ps : List �
     · exact Comp.ok_pure _
     · exact Comp.ok_bind (ok_treesC prim σ fac hfac _) fun o => ok_tTrees prim σ _ _ _ _ _ _ _ _
 
-theorem ok_tFac [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (ps : List ℕ)
+theorem ok_tFac (hfac : ∀ m, (fac m).Ok) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) (z w : ℕ)
     (v : ℤ × ℤ) : (tFac prim σ fac ps fb₁ fb₂ z w v).Ok :=
   Comp.ok_bind (hfac _) fun _ => Comp.ok_bind (hfac _) fun _ =>
     ok_tRel prim σ fac hfac _ _ _ _ _ _ _ _
 
-theorem ok_tV [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
+theorem ok_tV (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ))
     (z w : ℕ) (v : ℤ × ℤ) : (tV prim σ fac s ps fb₁ fb₂ z w v).Ok := by
   unfold tV
@@ -648,7 +648,7 @@ theorem ok_tV [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps 
   · exact Comp.ok_pure _
   · exact ok_tFac prim σ fac hfac _ _ _ _ _ _
 
-theorem ok_tZ [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
+theorem ok_tZ (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ))
     (z : ℕ) : (tZ prim σ fac s ps fb₁ fb₂ z).Ok := by
   unfold tZ
@@ -663,7 +663,7 @@ theorem ok_tZ [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok) (s : ℤ) (ps 
 
 /-- The hypotheses of the trial's bounds: `Factor` (`FacB`), `N < 2^L`, `s = ⌊½√N⌋`, the
 descent trees' bounds (`e_d`, `S_d + T`), and the bit sizes of the stored data. -/
-structure TrialHyp [StatedStepCosts prim.C] (S₁ S₂ : ℝ≥0∞) (T : ℕ∞) (L Kc Sd : ℕ) (e_d : ℝ≥0∞)
+structure TrialHyp (S₁ S₂ : ℝ≥0∞) (T : ℕ∞) (L Kc Sd : ℕ) (e_d : ℝ≥0∞)
     (s : ℤ)
     (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ)) : Prop where
   facB : FacB fac P.N S₁ S₂ T
@@ -705,7 +705,7 @@ theorem trial_nums (C L Kc Sd : ℕ) (P : Params) (ps : List ℕ) (fb₁ fb₂ :
     by unfold Smx; omega, C_mul_le_W _ _, by unfold W; omega⟩
 
 /-- **Stage 11**: the split check, or the parity vector (PDF p. 46) and the accepted record. -/
-theorem tsp_tTrees [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ}
+theorem tsp_tTrees {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ}
     {e_d : ℝ≥0∞} {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w m₁ m₂ : ℕ} (hz : z < P.N) (hw : w < P.N)
@@ -792,7 +792,7 @@ theorem tsp_tTrees [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞
     · rw [add_zero]; exact le_trans (Nat.cast_le.2 le_rfl) le_add_self
 
 /-- **Stages 9–10**: the verification (PDF p. 45) and the `2r₀` descent trees. -/
-theorem tsp_tRel [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
+theorem tsp_tRel {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w m₁ m₂ : ℕ} (hz : z < P.N) (hw : w < P.N) (hm₁ : m₁ < 2 ^ L)
@@ -863,7 +863,7 @@ theorem tsp_tRel [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} 
   · exact tsp_tTrees prim σ fac h hz hw hshape ho fun hp' => hp'.2
 
 /-- **Stages 7–8**: `Factor(x₁)`, `Factor(y₁)`, `2 ≤ x₁, y₁ ≤ ⌊½√N⌋` (PDF p. 49). -/
-theorem tsp_tFac [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
+theorem tsp_tFac {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w : ℕ} (hz : z < P.N) (hw : w < P.N) {v : ℤ × ℤ}
@@ -909,7 +909,7 @@ theorem tsp_tFac [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} 
   exact tsp_tRel prim σ fac h hz hw hm₁L hm₂L v _ fun hh => hpd hh.1.1
 
 /-- **Stages 5–6**: `gcd(x₁, N)`, `gcd(y₁, N)` and the checks of Step 3(b) (PDF p. 45). -/
-theorem tsp_tV [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
+theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
     {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z w : ℕ} (hz : z < P.N) (hw : w < P.N) {v : ℤ × ℤ}
@@ -974,7 +974,7 @@ theorem tsp_tV [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
     fun hh => hpd hh.1.1
 
 /-- **Stages 2–4**: `gcd(z_m, N)`, `w_m = z_m² mod N`, Lagrange–Gauss (PDF p. 45). -/
-theorem tsp_tZ [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
+theorem tsp_tZ {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞} {s : ℤ}
     {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     {z : ℕ} (hz : z < P.N) (p : Prop) (hpd : p → σ.X.DescHyp) :
@@ -1042,7 +1042,7 @@ theorem tsp_tZ [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L
 /-- **One trial of Step 3** (`trialC`, PDF pp. 45–46): expected time `eTr` (PDF p. 49), space
 `11 H + S_max + T` (PDF p. 47): every value it holds is `≤ H` bits, every step's space is
 `≤ S_max` besides the one recursive `Factor` tape `T`. -/
-theorem tsp_trialC [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
+theorem tsp_trialC {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     {s : ℤ} {ps : List ℕ}
     {fb₁ fb₂ : List (ℕ × ℕ)} (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂)
     (p : Prop) (hpd : p → σ.X.DescHyp) :
@@ -1151,7 +1151,7 @@ theorem bits_loop_le {L M R Dr n : ℕ} (hNL : P.N < 2 ^ L) (hn : n ≤ M) {st :
 
 /-- **One pass `m` of Step 3** (`collectPass`): a trial unless `R_tot` relations are accepted;
 the state (`≤ B_st` bits) is held while the trial runs. -/
-theorem tsp_collectPass [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
+theorem tsp_collectPass {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     {s : ℤ}
     {ps : List ℕ} {fb₁ fb₂ : List (ℕ × ℕ)}
     (h : TrialHyp prim σ fac S₁ S₂ T L Kc Sd e_d s ps fb₁ fb₂) {M R : ℕ} (n m : ℕ)
@@ -1235,7 +1235,7 @@ def S3I (M R Dr : ℕ) (st : LSt) : Prop :=
     ∀ x ∈ acc, x.1 < M ∧ RecI σ Dr x.2) ∧ SplitOK P.N st
 
 /-- **Step 3** (`step3C`, PDF pp. 45–46): `⌊½√N⌋`, then `M_cap` passes. -/
-theorem tsp_step3C [StatedStepCosts prim.C] {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
+theorem tsp_step3C {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ≥0∞}
     (D : SetupData P)
     (h : TrialHyp prim D.1 fac S₁ S₂ T L Kc Sd e_d (P.sqrtHalf : ℤ) D.2.2.1 D.2.2.2.1
       D.2.2.2.2) :
@@ -2102,7 +2102,7 @@ theorem step3OutAll_of_S3I (prim : Primitives) {N : ℕ} (D : SetupData (Params.
 /-- The trial's hypotheses for `P = Params.ofN N` from `Step3HypAll` and the descent trees'
 bounds (`descentTreeC_tb` under `DescHyp`, `descentTreeC_sb_of_descHypBox` under `DescHypAll`,
 `allOut_descentTreeC_split`). -/
-theorem trialHyp_ofN (prim : Primitives) [StatedStepCosts prim.C] {N : ℕ}
+theorem trialHyp_ofN (prim : Primitives) {N : ℕ}
     (hNt : Classical.choose (DescCtx.descentTreeC_tb prim) ≤ N)
     (hNs : Classical.choose (DescCtx.descentTreeC_sb_of_descHypBox prim) ≤ N) (hSS : SSIn N)
     (D : SetupData (Params.ofN N)) (hD : Step3HypAll D) (fac : ℕ → Comp (List (ℕ × ℕ)))
@@ -2178,7 +2178,7 @@ theorem ev_zbits (C : ℕ) : ∃ N₀ : ℕ, ∀ N, N₀ ≤ N → C * lg N + 1 
   exact Nat.cast_le.1 (key.trans (Nat.le_ceil _))
 
 /-- **Step 3, expected time and worst-case space together** (PDF pp. 47, 49). -/
-theorem step3C_tsp (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N →
+theorem step3C_tsp (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N →
     SSIn N → ∀ (D : SetupData (Params.ofN N)), Step3HypAll D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.step3C prim fac D).TSP D.1.X.DescHyp
@@ -2214,7 +2214,7 @@ most two integers in `[2, ⌊½√N⌋]`" (`L_N(1/3, 21.2) S₁`); "Step 3 (desc
 `2r₀M_cap` calls to `DescentTree`" (`2r₀ M_cap L_N(1/3, 2.1)(1 + S₂) ≤ L_N(1/3, 23.3)(1 + S₂)`);
 the rest of every trial, the parity vector's `D_row` coordinates included, is at most
 `L_N(1/3, 18.5)` per trial, `L_N(1/3, 40)` in all. -/
-theorem step3C_tb (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step3C_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)), Step3Hyp D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.step3C prim fac D).TB
@@ -2231,7 +2231,7 @@ data and the `2r₀` descent outputs, totaling … `≤ L_N(1/3, 37)` bits. Each
 uses stack depth `≤ ⌈J/2⌉` with `O(ln N)` bits per frame, overwritten between calls. … every
 recursive call `Factor(M)` satisfies `2 ≤ M ≤ ⌊½√N⌋` and reuses a single recursive tape segment"
 (the one `+ T`). -/
-theorem step3C_sb (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step3C_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)), Step3HypAll D →
     ∀ (fac : ℕ → Comp (List (ℕ × ℕ))) (S₁ S₂ : ℝ≥0∞) (T : ℕ∞), FacB fac N S₁ S₂ T →
     (PhaseC.step3C prim fac D).SB ((⌈L13 N 37.3⌉₊ : ℕ∞) + T) (Step3OutAll D) := by

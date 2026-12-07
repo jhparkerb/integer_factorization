@@ -87,14 +87,14 @@ theorem measurePreserving_drawTail (M : ℕ) :
 
 /-- Step 3's final check ("If fewer than `R_tot` trials are accepted after `m = M_cap`, restart")
 and Steps 4–5, on the loop's final state. -/
-noncomputable def finRest [StatedStepCosts prim.C] (D : SetupData P) : LSt → Comp (DOut Bool)
+noncomputable def finRest (D : SetupData P) : LSt → Comp (DOut Bool)
   | .ok (zs, acc) => if acc.length < D.2.1.1 then Comp.pure .fail else step45C prim D zs acc
   | .fail => Comp.pure .fail
   | .split g => Comp.pure (.split g)
 
 /-- **The value of Steps 3–5**: the loop's passes on the coins `evens (odds^[k] (loopCoins ω))`,
 then `finRest`. -/
-theorem out_restC [StatedStepCosts prim.C] (D : SetupData P) (ω : ℕ → Bool) :
+theorem out_restC (D : SetupData P) (ω : ℕ → Bool) :
     (restC prim P fac D).out ω =
       (Comp.runSeq (collectPass prim D.1 fac (D.1.X.C.P.sqrtHalf : ℤ) D.2.2.1 D.2.2.2.1 D.2.2.2.2
         D.2.1.1) (List.range D.2.1.2) (.ok ([], []))
@@ -117,7 +117,7 @@ theorem out_restC [StatedStepCosts prim.C] (D : SetupData P) (ω : ℕ → Bool)
 
 /-! ### The runs of the loop on stopped states -/
 
-theorem runSeq_collect_split [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
+theorem runSeq_collect_split (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) (R : ℕ) (σ : Setup P)
     (g : ℕ) : ∀ (xs : List ℕ) (cs : ℕ → ℕ → Bool),
       Comp.runSeq (collectPass prim σ fac s ps fb₁ fb₂ R) xs (.split g) cs = some (.split g)
@@ -126,7 +126,7 @@ theorem runSeq_collect_split [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ)
     rw [Comp.runSeq]
     exact runSeq_collect_split s ps fb₁ fb₂ R σ g xs _
 
-theorem runSeq_collect_full [StatedStepCosts prim.C] (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+theorem runSeq_collect_full (s : ℤ) (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
     (R : ℕ) (σ : Setup P)
     (zs : List ℕ) (acc : List (ℕ × Acc)) (hR : R ≤ acc.length) :
     ∀ (xs : List ℕ) (cs : ℕ → ℕ → Bool),
@@ -154,7 +154,7 @@ theorem gcd_sq_ne_one_iff (z N : ℕ) : Nat.gcd (z * z % N) N ≠ 1 ↔ Nat.gcd 
 /-- **A trial whose draw gives `z ∈ {1, …, N − 1}`** (Definition 6.1, Step 3(a), PDF p. 45): it
 splits at `gcd(z, N)` unless that is `1` (then `1 < gcd(z, N) < N`); otherwise it is the trial on
 `w = z² mod N` with the tail coins `odds^[3] c` (`tailV`), `z` stored as the tag. -/
-theorem out_trialC_pass [StatedStepCosts prim.C] (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
+theorem out_trialC_pass (ps : List ℕ) (fb₁ fb₂ : List (ℕ × ℕ))
     (hfac : FacSpec fac P.N) {s : ℤ}
     (hs : s < P.N) {c : ℕ → Bool} {z : ℕ} (hz1 : 1 ≤ z) (hzN : z < P.N)
     (hd : (drawZC prim (P := P)).out (evens c) = some (some z)) :
@@ -176,18 +176,18 @@ variable {s : ℤ} {M : ℕ} (C : Fin M → ℕ → Bool) (z : Fin M → Fin (P.
 
 /-- The frozen collector of the trials with coins `C k` (tail coins `odds^[3] (C k)`). -/
 noncomputable abbrev fzB
-    [StatedStepCosts prim.C] : Blind P.N := frozenBlind σ prim fac s M fun k => odds^[3] (C k)
+    : Blind P.N := frozenBlind σ prim fac s M fun k => odds^[3] (C k)
 
 /-- `w_m = z_m²` in `ZMod N`. -/
 noncomputable abbrev wOf (m : Fin M) : ZMod P.N := ((Blind.zval z m : ℕ) : ZMod P.N) ^ 2
 
 /-- One pass of the Comp loop on the stored primes and factor bases, with `R = R_tot`. -/
-noncomputable abbrev stepS [StatedStepCosts prim.C] : ℕ → LSt → Comp LSt :=
+noncomputable abbrev stepS : ℕ → LSt → Comp LSt :=
   collectPass prim σ fac s (primesB (P := P)) (factorBase σ .one) (factorBase σ .two) (Rtot σ)
 
 /-- The invariant between the Comp loop's accepted records `accC` and the collector's accepted
 pairs `acc`, after the trials `pre`. -/
-def BInv [StatedStepCosts prim.C] (pre : List (Fin M)) (accC : List (ℕ × Acc))
+def BInv (pre : List (Fin M)) (accC : List (ℕ × Acc))
     (acc : List (Fin M × PRel)) : Prop :=
   accList (P := P) accC = acc.map (fun y => (wOf z y.1, y.2)) ∧
   accC.map Prod.fst = acc.map (fun y => y.1.val) ∧
@@ -228,7 +228,7 @@ theorem nodup_of_prefix {pre ms : List (Fin M)} (h : pre ++ ms = List.finRange M
 with the invariant `BInv`, the Comp loop's passes on the trials `ms` end as `BridgeOK` says of the
 frozen collector's `scan` over `ms`, provided every draw gives `z_m` and the tail coins are clean
 on every unit (`TailClean`). -/
-theorem bridge_scan [StatedStepCosts prim.C] (hs : s < P.N) (hfac : FacSpec fac P.N)
+theorem bridge_scan (hs : s < P.N) (hfac : FacSpec fac P.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hdraw : ∀ k, (drawZC prim (P := P)).out (evens (C k)) = some (some (Blind.zval z k)))
     (hclean : ∀ k (w : ZMod P.N), IsUnit w → TailClean prim σ fac s w (odds^[3] (C k)))
@@ -408,7 +408,7 @@ theorem outcome_eq_bOutVal (B : Blind P.N) (ω : Fin M → B.Ω₁) :
 open Polynomial in
 /-- From `BridgeOK` to the value of Steps 3–5: if the collector's run `r` gives a proper divisor
 `d`, the Comp phase's Steps 3–5 return `split d`. -/
-theorem restC_of_bridgeOK [StatedStepCosts prim.C] (hN2 : 2 ≤ P.N) (hUo : UnitsOK σ)
+theorem restC_of_bridgeOK (hN2 : 2 ≤ P.N) (hUo : UnitsOK σ)
     (hdU : ∀ ι, IsUnit
       (((derivative (σ.C.ftil (σ.X.vec ι))).eval (cdS σ ι * (σ.C.mN : ℤ)) : ℤ) : ZMod P.N))
     (ω : ℕ → Bool) (cs : ℕ → ℕ → Bool) (r : BOut P.N M)
@@ -444,7 +444,7 @@ open Polynomial in
 /-- **The bridge** (PDF pp. 47–48): on coins `ω` whose trials' draws give `z` and whose tail coins
 are clean on every unit, if the frozen collector's outcome on `z` is a proper divisor `d`, the Comp
 phase's Steps 3–5 return `split d`. -/
-theorem restC_split_of_frozen [StatedStepCosts prim.C] (M : ℕ) (hfac : FacSpec fac P.N)
+theorem restC_split_of_frozen (M : ℕ) (hfac : FacSpec fac P.N)
     (hfacOk : ∀ m, (fac m).Ok)
     (hN2 : 2 ≤ P.N) (hUo : UnitsOK σ)
     (hdU : ∀ ι, IsUnit

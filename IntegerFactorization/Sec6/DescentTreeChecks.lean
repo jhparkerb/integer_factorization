@@ -494,7 +494,7 @@ theorem out_eH0C (p : ℕ) (ω : ℕ → Bool) : (X.eH0C prim p).out ω = some (
 /-- The value of the three checks "from its prime factorization" on `Δ′ = n` (Definition 4.5(2),
 PDF p. 39): the conditions (ii), (iii′) of `A_alg` (Lemma 3.6(4)) for `Δ′ = n`,
 `y* = |y*_{t,1} y*_{t,2}|`. -/
-theorem out_facChecksC [StatedStepCosts prim.C] (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
+theorem out_facChecksC (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
     (hY : e.2.1 * e.2.2 ≠ 0) (ω : ℕ → Bool) :
     (X.facChecksC prim H e (facList n)).out ω = some (decide (
       Nat.gcd n (e.2.1 * e.2.2).natAbs ≤ X.C.P.Egcd ∧
@@ -606,7 +606,7 @@ theorem one_le_div_ordProj {x q : ℕ} (hx : 1 ≤ x) : 1 ≤ x / q ^ x.factoriz
 
 open Classical in
 /-- The value of the per-ancestor checks (`ancCheckC`). -/
-theorem out_ancCheckC [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ × ℕ))}
+theorem out_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))}
     (hfac : FacSpec fac X.C.N) {q : ℕ}
     (hq : q.Prime) {s : ℤ} (hsN : s < X.C.N) (E : ℤ) (H : List HEntry) (w : ℤ × ℤ) (e : HEntry)
     (hY : e.2.1 * e.2.2 ≠ 0) (ω : ℕ → Bool) :
@@ -660,7 +660,7 @@ theorem out_ancCheckC [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ ×
 
 open Classical in
 /-- The history loop of the second bullet: every ancestor passes its checks. -/
-theorem out_allC_ancCheckC [StatedStepCosts prim.C] {fac : ℕ → Comp (List (ℕ × ℕ))}
+theorem out_allC_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))}
     (hfac : FacSpec fac X.C.N) {q : ℕ}
     (hq : q.Prime) {s : ℤ} (hsN : s < X.C.N) (E : ℤ) (H : List HEntry) (w : ℤ × ℤ)
     (hY : ∀ e ∈ H, e.2.1 * e.2.2 ≠ 0) (ω : ℕ → Bool) :

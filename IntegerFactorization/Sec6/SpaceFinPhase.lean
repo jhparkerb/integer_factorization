@@ -175,7 +175,7 @@ theorem finB_gamC (cd : ℤ) (fl : List ℤ) (ab : List (ℤ × ℤ)) : (prim.ga
   unfold gamC gamPassC linMulC redStepC derivC subMulC; finB_fl_tac
 
 /-- **Lemma 5.2's algorithm has bounded space and finitely many outputs** (on every input). -/
-theorem finB_sqrtC [StatedStepCosts prim.C] (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
+theorem finB_sqrtC (F : FormField) (N M m : ℕ) (ab : Fin m → ℤ × ℤ) :
     (prim.sqrtC F N M m ab).FinB := by
   unfold sqrtC
   refine Comp.finB_bind (prim.finB_gamC _ _ _) fun Γl =>
@@ -222,7 +222,7 @@ theorem finB_gateSideC (C : PolyCtx) (c : C.Vec) : (gateSideC prim C c).FinB := 
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_gateSideC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_step1C [StatedStepCosts prim.C] : (step1C prim P).FinB := by unfold step1C; finB_tac
+theorem finB_step1C : (step1C prim P).FinB := by unfold step1C; finB_tac
 
 theorem finB_charsC (f : Polynomial ℤ) : (charsC prim P f).FinB :=
   Comp.finB_iidDraw (prim.finB_chDraw P f) _
@@ -240,12 +240,12 @@ macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact PhaseC.finB_fbC _ _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_step2C [StatedStepCosts prim.C] (s : S1 P) : (step2C prim P s).FinB := by
+theorem finB_step2C (s : S1 P) : (step2C prim P s).FinB := by
   unfold step2C enumC capsC; finB_tac
   all_goals exact PhaseC.finB_fbC _ _ _ _
 
 /-- **Steps 1–2 of the outer phase** have bounded space and finitely many outputs. -/
-theorem finB_setupC [StatedStepCosts prim.C] : (setupC prim P).FinB :=
+theorem finB_setupC : (setupC prim P).FinB :=
   Comp.finB_bindDC (finB_step1C prim P) (finB_step2C prim P)
 
 /-! ### Step 3 (PDF pp. 45–46) -/
@@ -287,7 +287,7 @@ theorem finB_relCheckC (v : ℤ × ℤ) (fa fb : List (ℕ × ℕ)) : (relCheckC
 
 variable {fac : ℕ → Comp (List (ℕ × ℕ))}
 
-theorem finB_treesC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
+theorem finB_treesC (hfac : ∀ m, (fac m).FinB)
     (qs : List ℕ) : (treesC prim σ fac qs).FinB :=
   Comp.finB_seqC (fun _ => Comp.finB_bindDC (σ.X.finB_descentTreeC prim hfac _) fun _ =>
     Comp.finB_pure _) qs
@@ -301,7 +301,7 @@ macro_rules
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Primitives.finB_lgOutC _ _ _)
 macro_rules | `(tactic| finB_step) => `(tactic| with_reducible exact Comp.finB_pure _)
 
-theorem finB_trialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : ℤ) (ps : List ℕ)
+theorem finB_trialC (hfac : ∀ m, (fac m).FinB) (s : ℤ) (ps : List ℕ)
     (fb₁ fb₂ : List (ℕ × ℕ)) :
     (trialC prim σ fac s ps fb₁ fb₂).FinB := by
   have hfin := hfac
@@ -310,7 +310,7 @@ theorem finB_trialC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB) (s : �
   finB_tac
 
 /-- **Step 3 of the outer phase** has bounded space and finitely many outputs. -/
-theorem finB_step3C [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
+theorem finB_step3C (hfac : ∀ m, (fac m).FinB)
     (D : SetupData P) : (step3C prim fac D).FinB := by
   unfold step3C
   refine Comp.finB_bind (D.1.X.finB_sqrtHalfC prim) fun s => ?_
@@ -333,7 +333,7 @@ theorem finB_step3C [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).FinB)
 
 /-! ### Steps 4–5 (PDF p. 46) -/
 
-theorem finB_sqrtSideC {_sc : StatedStepCosts prim.C} (ι : Side)
+theorem finB_sqrtSideC (ι : Side)
     (ab : List (ℤ × ℤ)) : (sqrtSideC prim σ ι ab).FinB := by
   unfold sqrtSideC
   split
@@ -391,7 +391,7 @@ theorem finB_yzComp (pl zs ms : List ℕ) (L : List (ZMod P.N × PRel))
   unfold yzComp; finB_tac
 
 /-- **Steps 4–5 of the outer phase** have bounded space and finitely many outputs. -/
-theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
+theorem finB_step45C (D : SetupData P) (zs : List ℕ)
     (acc : List (ℕ × Acc)) :
     (step45C prim D zs acc).FinB := by
   unfold step45C
@@ -413,7 +413,7 @@ theorem finB_step45C [StatedStepCosts prim.C] (D : SetupData P) (zs : List ℕ)
 variable (P) in
 /-- **One outer phase of `SingleSplit` has bounded space and finitely many outputs** (Definition
 6.1, PDF pp. 45–46: every draw capped), when the recursive `Factor` calls have. -/
-theorem finB_phaseC [StatedStepCosts prim.C]
+theorem finB_phaseC
     (hfac : ∀ m, (fac m).FinB) : (phaseC prim P fac).FinB :=
   Comp.finB_bind (Comp.finB_bindDC (finB_setupC prim P) fun D =>
     Comp.finB_bindDC (finB_step3C prim hfac D) fun _ => finB_step45C prim D _ _) fun _ =>

@@ -127,7 +127,7 @@ noncomputable def kidsV {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ × 
 /-- **`AlgNode` with the count of the nodes it visits**: `algNodeC` (Definition 4.5(2)) step by
 step on the same coins, returning with the outcome `1` (this call) plus the counts of the
 children it called, whatever the outcome. -/
-noncomputable def algNodeV [StatedStepCosts prim.C] (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry →
+noncomputable def algNodeV (s : ℤ) : ℕ → Side → ℕ → ℕ → List HEntry →
     ℤ → Comp (DOut (List NodeOut) × ℕ)
   | 0, _, _, _, _, _ => Comp.pure (.fail, 1)
   | fuel + 1, ι, q, rq, H, σ =>
@@ -167,7 +167,7 @@ noncomputable def algNodeV [StatedStepCosts prim.C] (s : ℤ) : ℕ → Side →
 /-- **`DescentTree(q₀)` with the count of the nodes it visits**: `descentTreeC` (Definition
 4.5(1)) step by step on the same coins, returning with the outcome `1` (the root) plus the counts
 of the `AlgNode` calls on the root's children, whatever the outcome. -/
-noncomputable def descentTreeV [StatedStepCosts prim.C] (q₀ : ℕ) : Comp (DOut TreeOut × ℕ) :=
+noncomputable def descentTreeV (q₀ : ℕ) : Comp (DOut TreeOut × ℕ) :=
   let P := X.C.P
   X.sqrtHalfC prim >>=ᶜ fun s =>
   prim.resC X.C.g₀ X.C.g₁ q₀ >>=ᶜ fun rr =>
@@ -191,7 +191,7 @@ noncomputable def descentTreeV [StatedStepCosts prim.C] (q₀ : ℕ) : Comp (DOu
 /-- **The number of nodes the execution of `DescentTree(q₀)` on the coin sequence `ω` visits**
 (the root and every `AlgNode` called), `none` if the execution does not return
 (`descentVisits_eq_none_iff`). -/
-noncomputable def descentVisits [StatedStepCosts prim.C] (q₀ : ℕ) (ω : ℕ → Bool) : Option ℕ :=
+noncomputable def descentVisits (q₀ : ℕ) (ω : ℕ → Bool) : Option ℕ :=
   ((X.descentTreeV prim fac q₀).out ω).map Prod.snd
 
 /-! ### The instrumented program is the program -/
@@ -219,7 +219,7 @@ theorem proj_kidsV {β : Type} [Sized β] (y : ℕ) (cd : ℤ) (w : ℤ × ℤ) 
     · rcases v with ⟨_ | g | r, m⟩ <;> exact Comp.proj_pure _ _
 
 /-- `algNodeV` projects onto `algNodeC`. -/
-theorem proj_algNodeV [StatedStepCosts prim.C] (s : ℤ) : ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ)
+theorem proj_algNodeV (s : ℤ) : ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ)
     (H : List HEntry) (σ : ℤ),
     Comp.Proj Prod.fst (X.algNodeV prim fac s fuel ι q rq H σ)
       (X.algNodeC prim fac s fuel ι q rq H σ)
@@ -248,7 +248,7 @@ theorem proj_algNodeV [StatedStepCosts prim.C] (s : ℤ) : ∀ (fuel : ℕ) (ι 
     rcases v with ⟨_ | g | rs₂, n₂⟩ <;> exact Comp.proj_pure _ _
 
 /-- `descentTreeV` projects onto `descentTreeC`: the count is that of the program's run. -/
-theorem proj_descentTreeV [StatedStepCosts prim.C] (q₀ : ℕ) :
+theorem proj_descentTreeV (q₀ : ℕ) :
     Comp.Proj Prod.fst (X.descentTreeV prim fac q₀) (X.descentTreeC prim fac q₀) := by
   unfold descentTreeV descentTreeC Comp.bindDC
   refine Comp.proj_bind_same fun s => Comp.proj_bind_same fun rr => Comp.proj_bind_same fun ns =>
@@ -263,7 +263,7 @@ theorem proj_descentTreeV [StatedStepCosts prim.C] (q₀ : ℕ) :
   rcases v with ⟨_ | g | rs, n⟩ <;> exact Comp.proj_pure _ _
 
 /-- The count of a run is defined exactly when the run of `descentTreeC` returns. -/
-theorem descentVisits_eq_none_iff [StatedStepCosts prim.C] (q₀ : ℕ) (ω : ℕ → Bool) :
+theorem descentVisits_eq_none_iff (q₀ : ℕ) (ω : ℕ → Bool) :
     X.descentVisits prim fac q₀ ω = none ↔ (X.descentTreeC prim fac q₀).out ω = none := by
   rw [descentVisits, ← proj_descentTreeV q₀ ω, Option.map_eq_none_iff, Option.map_eq_none_iff]
 
@@ -292,7 +292,7 @@ def NodeCof (s : ℤ) (a : NodeAccTuple) : Prop :=
     a.2.1 = facList a.1.2.2.2.toNat ∧ a.2.2 = facList a.1.2.2.1.toNat
 
 /-- An accepted node trial carries `NodeCof` (for any `E`, box data and ancestors). -/
-theorem allOut_nodeTrialC_cof [StatedStepCosts prim.C] {s : ℤ} (hfac : FacTo fac s) (ι : Side)
+theorem allOut_nodeTrialC_cof {s : ℤ} (hfac : FacTo fac s) (ι : Side)
     (j q : ℕ) (E : ℤ) (bd : BoxData) (H : List HEntry) :
     (X.nodeTrialC prim fac s ι j q E bd H).AllOut fun o => ∀ a, o = .accept a → NodeCof s a := by
   unfold nodeTrialC
@@ -336,7 +336,7 @@ def RootCof (s : ℤ) (a : RootAccTuple) : Prop :=
   (1 ≤ a.2.1.1 ∧ a.2.1.1 ≤ s) ∧ a.2.2.2 = facList a.2.1.1.toNat
 
 /-- An accepted root trial carries `RootCof` (for any `E` and box data). -/
-theorem allOut_rootTrialC_cof [StatedStepCosts prim.C] {s : ℤ} (hfac : FacTo fac s) (q₀ : ℕ)
+theorem allOut_rootTrialC_cof {s : ℤ} (hfac : FacTo fac s) (q₀ : ℕ)
     (E : ℤ) (bd : BoxData) :
     (X.rootTrialC prim fac s q₀ E bd).AllOut fun o => ∀ a, o = .accept a → RootCof s a := by
   unfold rootTrialC
@@ -451,7 +451,7 @@ theorem allOut_kidsV {β : Type} [Sized β] {y : ℕ} {cd : ℤ} {w : ℤ × ℤ
 /-- **`AlgNode` at potential `ρ = ⌊(J − j(q))/2⌋` visits at most `nodeCnt ⌊log₂ N⌋ ρ` nodes**, on
 every coin sequence, whatever it outputs (Lemma 4.6(1), PDF p. 39); a successful run returns as
 many nodes as it visited. -/
-theorem allOut_algNodeV [StatedStepCosts prim.C] (hX : X.Num) {s : ℤ} (hs0 : 0 ≤ s)
+theorem allOut_algNodeV (hX : X.Num) {s : ℤ} (hs0 : 0 ≤ s)
     (hss : s * s ≤ X.C.N) (hfac : FacTo fac s) :
     ∀ (fuel : ℕ) (ι : Side) (q rq : ℕ) (H : List HEntry) (σ : ℤ), X.C.P.B < q →
       q ≤ X.C.P.Q0 → (∃ j, j < X.C.P.J ∧ X.C.P.InBucket j q) →
@@ -545,7 +545,7 @@ def VisitTreeOK (K : ℕ) (v : DOut TreeOut × ℕ) : Prop :=
 /-- **`DescentTree(q₀)` visits at most `nodeCnt ⌊log₂ N⌋ ⌊J/2⌋` nodes**, on every coin sequence,
 whatever it outputs (Lemma 4.6(1), PDF p. 39); a returned tree has visited exactly its root and
 its `nodes`. -/
-theorem allOut_descentTreeV [StatedStepCosts prim.C] (hX : X.Num)
+theorem allOut_descentTreeV (hX : X.Num)
     (hfac : FacTo fac (X.C.P.sqrtHalf : ℤ)) (q₀ : ℕ) :
     (X.descentTreeV prim fac q₀).AllOut
       (VisitTreeOK (nodeCnt (Nat.log 2 X.C.N) (X.C.P.J / 2))) := by

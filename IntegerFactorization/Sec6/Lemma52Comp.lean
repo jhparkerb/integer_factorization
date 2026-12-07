@@ -3,7 +3,7 @@ module
 public import IntegerFactorization.Sec6.ZPolyInt
 public import IntegerFactorization.Sec6.GammaComp
 public import IntegerFactorization.Sec5.Lemma52Bounds
-public import IntegerFactorization.StatedStepCosts
+public import IntegerFactorization.StatedCost
 import IntegerFactorization.AuditAttr
 
 @[expose] public section
@@ -280,13 +280,11 @@ open _root_.IntegerFactorization.Comp
 /-- **The algorithm of Lemma 5.2** (PDF pp. 43–44) on the form field `F` (it reads `f̃_ι`), `N`,
 `M` and the `M_fac = m` pairs `ab`: steps 1–7 of the file docstring. `none` is `NOT_SQUARE`.
 
-No step of this algorithm reads a field of `StatedStepCosts` any more (the four that remain are
-Lemma 2.8's); the instance is kept in the signature so that the Phase C plumbing around
-`Phase.sqrtChargeC` is unchanged. -/
+No step of this algorithm is charged a stated cost: every step is a §2.1 primitive. -/
 @[glue_allow FormField.flist rFlist,
   glue_allow List.ofFn rMove,
   glue_allow List.getD rMove]
-noncomputable def sqrtC [_sc : StatedStepCosts prim.C] (F : FormField) (N M m : ℕ)
+noncomputable def sqrtC (F : FormField) (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : Comp (Option ℤ[X]) :=
   prim.gamC F.cd F.flist (List.ofFn ab) >>=ᶜ fun Γl =>
   prim.bbitC F.d M N m >>=ᶜ fun B =>

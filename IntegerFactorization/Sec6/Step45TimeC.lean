@@ -712,7 +712,7 @@ theorem ok_step45Cont (σ : Setup P) (pl zs : List ℕ) (acc : List (ℕ × Acc)
 /-- One pass of the `λ` loop (PDF p. 46), time: `x = ∑_s λ_s x⁽ˢ⁾` by at most three XORs
 (`xvecC`) and two Lemma 5.2 invocations; the square roots it holds are those Lemma 5.2 returns
 (`Ist`). -/
-theorem tb_lamPass (σ : Setup P) (prim : Primitives) [StatedStepCosts prim.C]
+theorem tb_lamPass (σ : Setup P) (prim : Primitives)
     (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2) (lam : Fin 3 → ZMod 2)
     (st : Option ((Fin 3 → ZMod 2) × (ℤ[X] × ℤ[X]))) {e : ℝ≥0∞} {d B : ℕ}
@@ -831,7 +831,7 @@ def tYZ (C d mm nB R E Eb : ℕ) : ℕ :=
 Gaussian elimination by XORs (`gaussTime`, `detB_gaussC`) `+` the seven `x = ∑_s λ_s x⁽ˢ⁾` of the
 `λ` loop (`3 C R` each, `detB_xvecC`) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF
 p. 49). -/
-theorem tb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+theorem tb_step45C_gen (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K)
     (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P)) {Lr : ℕ} (hLr : lg D.2.1.1 ≤ Lr)
     (zs : List ℕ) (acc : List (ℕ × Acc)) {n T mm E Eb : ℕ} (hN : 2 ≤ P.N)
@@ -1274,7 +1274,7 @@ theorem time_numeric (K C : ℝ) (hK : 0 ≤ K) (hC : 0 ≤ C) : ∀ᶠ N : ℕ 
 
 /-- **Expected time of Steps 4–5** (PDF p. 49) for `P` with `P.Spec`, `LargeN P.N`, the polylog
 and time sums, Lemma 5.2's hypotheses `hS` and the sealed array's bound. -/
-theorem step45C_tb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+theorem step45C_tb_P (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K) {P : Params}
     (hP : P.Spec) (hL : LargeN P.N)
     (hpoly : (6 * prim.C * (283 + 4 * prim.C) ^ 2 +
@@ -1446,7 +1446,7 @@ L_N(1/3, 55)`, at most 14 invocations of Lemma 5.2 take `≤ L_N(1/3, 38)`", and
 gcd(Z − Y, N)` by its §2.1 primitives (`yzComp`) takes `≤ L_N(1/3, 37)` (`yz_total`; the paper
 states `L_N(1/3, 19)`, below the primitives' count); together `≤ L_N(1/3, 55.05)`. Uses the
 sealed array's bound `z_m < 2^{⌈L_N(1/3, 0.1)⌉}` (`Step3OutAll`). -/
-theorem step45C_tb (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step45C_tb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)) (zs : List ℕ) (acc : List (ℕ × Acc)),
     Step45Hyp D zs acc → (∀ z ∈ zs, z < 2 ^ ⌈L13 N 0.1⌉₊) →
     (step45C prim D zs acc).TB (ENNReal.ofReal (L13 N 55.05)) (fun _ => True) := by

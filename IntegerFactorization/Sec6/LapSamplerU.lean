@@ -872,11 +872,11 @@ open _root_.IntegerFactorization.Comp Primitives LatDraw LapCost Params
 `R₀, …, R_d ∼ q̃` (`radiusSampler`), `m_N`, `r_N` (Definition 4.1(2)), then the uncapped lattice
 draw (`latDrawU`: the `(3/4)`-LLL set-up and the LLL-box rejection loop run until acceptance, each
 coordinate by §2.1's uncapped uniform draw). -/
-noncomputable def lapSamplerU [StatedStepCosts prim.C] : Comp C.Vec :=
+noncomputable def lapSamplerU : Comp C.Vec :=
   C.P.radiusSampler prim >>=ᶜ fun R => C.mNC prim >>=ᶜ fun m => C.rNC prim >>=ᶜ fun r =>
     Params.latDrawU prim C.P m r R
 
-theorem meas_lapSamplerU [StatedStepCosts prim.C] : (C.lapSamplerU prim).Meas :=
+theorem meas_lapSamplerU : (C.lapSamplerU prim).Meas :=
   Comp.meas_bind (C.P.meas_radiusSampler prim) fun _ => Comp.meas_bind (C.meas_mNC prim) fun _ =>
     Comp.meas_bind (C.meas_rNC prim) fun _ => Params.meas_latDrawU prim C.P _ _ _
 
@@ -884,7 +884,7 @@ variable {C} (hP : C.P.Spec) (hL : LargeN C.P.N) (hH : C.Hyp) (hR : RadiusParams
 
 include hP hL hH hR in
 /-- **The sampler's law is the mixture over the radii** (PDF p. 30). -/
-theorem lapSamplerU_outProb [StatedStepCosts prim.C] (Q : C.Vec → Prop) :
+theorem lapSamplerU_outProb (Q : C.Vec → Prop) :
     (C.lapSamplerU prim).outProb Q = ∑ R ∈ C.radBox,
       ENNReal.ofReal (C.qR R) * (Params.latDrawU prim C.P C.mN C.rN R).outProb Q := by
   classical
@@ -906,7 +906,7 @@ theorem lapSamplerU_outProb [StatedStepCosts prim.C] (Q : C.Vec → Prop) :
 include hP hL hH hR in
 /-- **The law of the Las Vegas sampler is `P_alg`** (Lemma 4.2(2), PDF p. 29: "outputting
 `c̃ ∈ L̃_N ∩ B̃` with law `P_alg`"): `Pr[c̃] = P_alg(c̃)` for every `c̃`. -/
-theorem outProb_lapSamplerU [StatedStepCosts prim.C] (c : C.Vec) :
+theorem outProb_lapSamplerU (c : C.Vec) :
     (C.lapSamplerU prim).outProb (· = c) = ENNReal.ofReal (C.Palg c) := by
   classical
   rw [lapSamplerU_outProb prim hP hL hH hR, Palg, ENNReal.ofReal_sum_of_nonneg fun R hRb =>
@@ -922,7 +922,7 @@ theorem outProb_lapSamplerU [StatedStepCosts prim.C] (c : C.Vec) :
 include hP hL hH hR in
 /-- **The Las Vegas sampler halts with probability `1`** (Lemma 4.2(2), PDF p. 29: "zero-error
 Las Vegas"). -/
-theorem halt_lapSamplerU [StatedStepCosts prim.C] :
+theorem halt_lapSamplerU :
     (C.lapSamplerU prim).outProb (fun _ => True) = 1 := by
   classical
   refine le_antisymm prob_le_one (le_trans ?_ (Comp.sum_outProb_le_halt
@@ -935,7 +935,7 @@ include hP hL hH in
 /-- **The Las Vegas sampler outputs only points of `L̃_N ∩ B̃`** (zero error), on every run that
 returns, for `W_max ≤ W`: the radii are `≤ W_max` (`radiusSampler_inv`), the loop accepts only
 points of `B_R`, and every proposal lies in the coset of `c̃₀` (`cv_inCoset`). -/
-theorem allOut_lapSamplerU [StatedStepCosts prim.C] (hW : C.P.Wm ≤ C.P.W) :
+theorem allOut_lapSamplerU (hW : C.P.Wm ≤ C.P.W) :
     (C.lapSamplerU prim).AllOut (· ∈ C.LNBt) := by
   classical
   obtain ⟨hN, hc1, hc3⟩ := PolyCtx.ctx_facts hP hL hH
@@ -959,7 +959,7 @@ theorem allOut_lapSamplerU [StatedStepCosts prim.C] (hW : C.P.Wm ≤ C.P.W) :
 include hP hL hH hR in
 /-- **Lemma 4.2(2), the Las Vegas sampler's expected time** (PDF p. 29: "in expected time …
 `(ln N)^{O(1)}`"): `≤ 2^20 (C+1)³ (lg N)^(C+14)`. -/
-theorem expTime_lapSamplerU_le [StatedStepCosts prim.C] :
+theorem expTime_lapSamplerU_le :
     (C.lapSamplerU prim).expTime ≤
       ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 14) : ℕ) : ℝ≥0∞) := by
   classical
@@ -1019,7 +1019,7 @@ theorem expTime_lapSamplerU_le [StatedStepCosts prim.C] :
 /-- **Lemma 4.2(2), the Las Vegas sampler's deterministic space** (PDF p. 29: "deterministic space
 `(ln N)^{O(1)}`"): every run that returns has space `≤ 2^20 (C+1)² (lg N)^(C+8)` (the cost model
 charges `⊤` to a run that never returns). -/
-theorem rspace_lapSamplerU_of [StatedStepCosts prim.C] (hf : C.LapFacts) :
+theorem rspace_lapSamplerU_of (hf : C.LapFacts) :
     (C.lapSamplerU prim).RSpace
       ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞) := by
   have hNL : C.N < 2 ^ lg C.N := lt_two_pow_lg _

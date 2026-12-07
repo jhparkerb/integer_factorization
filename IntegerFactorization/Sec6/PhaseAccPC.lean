@@ -52,7 +52,7 @@ variable (prim : Primitives) (σ) (fac : ℕ → Comp (List (ℕ × ℕ)))
 /-- **The units of `Y` from Step 1's good event** (PDF p. 47: Step 1 produces `(g₀, g₁, f₁, f₂)`
 with `gcd(c_{ι,d} f̃′_ι(c_{ι,d} m_N), N) = 1`; `gcd(g₁, N) = 1` is part of `Hyp`; no prime `≤ B`
 divides `N`): `UnitsOK` and `f̃′_ι(c_{ι,d} m_N)` a unit modulo `N`. -/
-theorem good2_units [StatedStepCosts prim.C] (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
+theorem good2_units (hB : ∀ p, p.Prime → p ∣ P.N → P.B < p)
     {D : SetupData P}
     (hD : Good2 prim P fac D) :
     UnitsOK D.1 ∧ ∀ ι, IsUnit

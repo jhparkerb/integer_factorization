@@ -64,7 +64,7 @@ structure Step45Hyp {P : Params} (D : SetupData P) (zs : List ℕ) (acc : List (
 `|c_i| ≤ 2M`, `f̃ mod 3` irreducible, primitive pairs in `[1, N]²`), the one cost of
 `sqrtChargeC` has time `≤ K d³ B_bit² + K` and space `≤ K d² B_bit + K`, and a returned `β̂`
 has `deg β̂ < d` and `|β̂_j| ≤ 2^{B_bit}`. This is the one place the cost of Lemma 5.2 enters. -/
-def SqrtCostBound (prim : Primitives) [StatedStepCosts prim.C]
+def SqrtCostBound (prim : Primitives)
     (K : ℝ) : Prop := 1 ≤ K ∧ ∀ (F : FormField), F.Hyp →
     ∀ (N M : ℕ), 1 ≤ M →
     (∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) →
@@ -84,7 +84,7 @@ on every coin sequence `prim.sqrtC` (`= sqrtChargeC`, `sqrtChargeC_eq`) runs in 
 returned `β̂` is the square root of the lemma's last clause (`deg β̂ < d`, `|β̂_j| ≤ 2^{B_bit}`);
 `K = sqrtTimeConst + sqrtSpaceConst + 1`. -/
 theorem exists_sqrtCostBound (prim : Primitives)
-    [StatedStepCosts prim.C] : ∃ K : ℝ, SqrtCostBound prim K := by
+    : ∃ K : ℝ, SqrtCostBound prim K := by
   refine ⟨((prim.sqrtTimeConst + prim.sqrtSpaceConst + 1 : ℕ) : ℝ),
       by exact_mod_cast Nat.le_add_left 1 _,
     fun F hF N M hM hc hirr m ab hab => ?_⟩
@@ -156,7 +156,7 @@ theorem formOf_d {ι : Side} {F : FormField} (h : formOf σ ι = some F) : F.d =
 coefficient vector, so every matching form field gives the same computation (value and cost).
 A matching field exists almost surely on the setups the phase accepts (the field `sqrt` of
 `SetupOK`); where none exists, `sqrtSideC` returns `none` at no cost. -/
-theorem sqrtChargeC_eq_of_matches (prim : Primitives) [StatedStepCosts prim.C] {C : PolyCtx}
+theorem sqrtChargeC_eq_of_matches (prim : Primitives) {C : PolyCtx}
     {c : C.Vec} {F F' : FormField} (h : Matches C c F) (h' : Matches C c F') (N M m : ℕ)
     (ab : Fin m → ℤ × ℤ) : sqrtChargeC prim F N M m ab = sqrtChargeC prim F' N M m ab := by
   have hd : F.d = F'.d := h.1.trans h'.1.symm
@@ -174,7 +174,7 @@ theorem sqrtChargeC_eq_of_matches (prim : Primitives) [StatedStepCosts prim.C] {
   rw [hcd, hl, hd]
 
 /-- **Time of one Lemma 5.2 invocation** (`sqrtSideC`), on primitive pairs in `[1, N]²`. -/
-theorem tb_sqrtSideC (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+theorem tb_sqrtSideC (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K)
     {ι : Side} (hS : SideHyp σ ι) (ab : List (ℤ × ℤ)) (hab : ∀ w ∈ ab, PairOK P.N w) :
     (sqrtSideC prim σ ι ab).TB
@@ -290,7 +290,7 @@ theorem Bbit_mono (d M N : ℕ) (hN : 1 ≤ N) (hM : 1 ≤ M) {m m' : ℕ} (h : 
   have : (0 : ℝ) ≤ logb 2 (2 * N) + d * logb 2 (2 * M) := by positivity
   nlinarith
 
-theorem ok_lamCont (prim : Primitives) [StatedStepCosts prim.C] (lam : Fin 3 → ZMod 2)
+theorem ok_lamCont (prim : Primitives) (lam : Fin 3 → ZMod 2)
     (rs : List PRel)
     (o₁ : Option ℤ[X]) :
     (sqrtSideC prim σ .two (pairs rs .two) >>=ᶜ fun o₂ =>
@@ -1332,7 +1332,7 @@ variable {P : Params} (σ : Setup P)
 
 /-- **Space of one Lemma 5.2 invocation** (`sqrtSideC`): `≤ ⌈K d² B_bit + K⌉`, `B_bit` that of
 `mm ≥ |ab|` pairs. -/
-theorem sb_sqrtSideC (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+theorem sb_sqrtSideC (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K) {ι : Side}
     (hS : SideHyp σ ι)
     (hN : 1 ≤ P.N)
@@ -1496,7 +1496,7 @@ theorem bits_st_le {d B : ℕ} (hd1 : 1 ≤ d) {st : Option ((Fin 3 → ZMod 2) 
 
 /-- **One pass of the `λ` loop, space**: `x = ∑_s λ_s x⁽ˢ⁾` by XORs (`xvecC`), held while two
 Lemma 5.2 invocations run, the first result held. -/
-theorem sb_lamPass (prim : Primitives) [StatedStepCosts prim.C] (L : List (ZMod P.N × PRel))
+theorem sb_lamPass (prim : Primitives) (L : List (ZMod P.N × PRel))
     (xs : Fin 3 → Fin L.length → ZMod 2)
     (lam : Fin 3 → ZMod 2) {d B S52 : ℕ} (hd1 : 1 ≤ d)
     (h : ∀ ι, (sqrtSideC prim σ ι (pairs (rsOf L (xvec xs lam)) ι)).SB S52 (Qβ d B))
@@ -1523,7 +1523,7 @@ theorem sb_lamPass (prim : Primitives) [StatedStepCosts prim.C] (L : List (ZMod 
 `D_row`: Gaussian elimination by XORs `(2C + 9) R_t² + 2` (`detB_gaussC_of_le`), the stored null
 vectors `1 + 3R_t`, the `λ` loop (state, `x` by XORs, two Lemma 5.2 invocations), the found
 square roots and `yzComp` (`x` by XORs again, then the §2.1 arithmetic). -/
-theorem sb_step45C_gen (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+theorem sb_step45C_gen (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K) (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P))
     {Lr : ℕ} (hLr : lg D.2.1.1 ≤ Lr) (zs : List ℕ)
     (acc : List (ℕ × Acc)) {Rt : ℕ} (hRt : acc.length ≤ Rt) (hDt : D.2.1.1 - 3 ≤ Rt)
@@ -1903,7 +1903,7 @@ theorem space_total (C : ℕ) {K : ℝ} (hK0 : 0 ≤ K) {N R mm n T Bb d nB E Lr
 /-- **Worst-case space of Steps 4–5** (PDF p. 47): "Step 4 performs Gaussian elimination in
 `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 … in space `≤ L_N(1/3, 19)`"; with the
 `λ` loop's state and the §2.1 arithmetic of `Y, Z, gcd(Z − Y, N)`, `≤ L_N(1/3, 37.3)`. -/
-theorem step45C_sb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
+theorem step45C_sb_P (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K) {P : Params}
     (hP : P.Spec)
     (hL : LargeN P.N)
@@ -2023,7 +2023,7 @@ theorem step45C_sb_P (prim : Primitives) [StatedStepCosts prim.C] {K : ℝ}
   exact space_total prim.C (le_trans (by norm_num) hK.1) hℓ hΛ hpoly hx1 hX hH.rtot hLr hmm' hBb
     hT' hn' hd' hnB rfl
 
-theorem step45C_sb (prim : Primitives) [StatedStepCosts prim.C] : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
+theorem step45C_sb (prim : Primitives) : ∃ N₁ : ℕ, ∀ N, N₁ ≤ N → SSIn N →
     ∀ (D : SetupData (Params.ofN N)) (zs : List ℕ) (acc : List (ℕ × Acc)),
     Step45HypAll D zs acc →
     (PhaseC.step45C prim D zs acc).SB (⌈L13 N 37.3⌉₊ : ℕ∞) (fun _ => True) := by

@@ -271,7 +271,7 @@ theorem finB_mNC : (C.mNC prim).FinB := by unfold mNC; finB_tac
 theorem finB_rNC : (C.rNC prim).FinB := by unfold rNC f0C hornC hornPass; finB_tac
 
 /-- **The sampler of Lemma 4.2(2)** (PDF pp. 29–30), capped. -/
-theorem finB_lapSampler {_sc : StatedStepCosts prim.C} : (C.lapSampler prim).FinB := by
+theorem finB_lapSampler : (C.lapSampler prim).FinB := by
   unfold lapSampler
   exact Comp.finB_bind (C.P.finB_radiusSampler prim) fun _ =>
     Comp.finB_bind (C.finB_mNC prim) fun _ => Comp.finB_bind (C.finB_rNC prim) fun _ =>

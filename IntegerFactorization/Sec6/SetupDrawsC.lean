@@ -119,7 +119,7 @@ variable {C : PolyCtx} (prim : Primitives)
 /-- **Lemma 4.2(2), time** (PDF p. 29; `lemma_4_2_2`): the capped sampler's expected time
 `≤ 2^20 (C+1)³ (lg N)^(C+14)` (`PalgSamplers.cap_expTime`), and an output lies in `L̃_N ∩ B̃`
 on every coin sequence (`PalgSamplers.cap_out`). -/
-theorem tb_lapSampler [StatedStepCosts prim.C] (h : C.PalgSamplers prim) :
+theorem tb_lapSampler (h : C.PalgSamplers prim) :
     (C.lapSampler prim).TB ((2 ^ 20 * (prim.C + 1) ^ 3 * lg C.N ^ (prim.C + 14) : ℕ) : ℝ≥0∞)
       (fun o => ∀ c, o = some c → c ∈ C.LNBt) :=
   ⟨h.cap_meas, h.cap_expTime, Comp.aeOut_of_allOut h.cap_out⟩
@@ -456,7 +456,7 @@ variable (prim : Primitives)
 `lemma_4_2_2`): on every coin sequence the capped sampler returns a value in space
 `≤ 2^20 (C+1)² (lg N)^(C+8)` (`PalgSamplers.cap_space`) with an output of entries `|c̃ᵢ| ≤ W_max`
 (`allOut_lapSampler`). -/
-theorem sb_lapSampler [StatedStepCosts prim.C] {C : PolyCtx} (h : C.PalgSamplers prim) :
+theorem sb_lapSampler {C : PolyCtx} (h : C.PalgSamplers prim) :
     (C.lapSampler prim).SB ((2 ^ 20 * (prim.C + 1) ^ 2 * lg C.N ^ (prim.C + 8) : ℕ) : ℕ∞)
       (fun o => ∀ c, o = some c → ∀ i, |c i| ≤ (C.P.Wm : ℤ)) :=
   Comp.sb_of_space h.cap_returns h.cap_space (allOut_lapSampler prim C)
