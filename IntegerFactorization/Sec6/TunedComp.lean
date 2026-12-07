@@ -354,6 +354,34 @@ theorem lnFixRh_gen {P u v k E : ℕ} (hv : 1 ≤ v) (hvu : v ≤ u) (hu : u < 2
   rw [hcast, Int.natAbs_natCast]
   exact lt_of_lt_of_le hsum (Nat.pow_le_pow_right (by norm_num) (by omega))
 
+/-- **`lnhC` at a coarse `E`**: packages `lnFixBound_gen`/`lnFixRh_gen` into the hypotheses of
+`detB_lnhC`. For `1 ≤ x` (so `x.den ≤ x.num.toNat`), reduced numerator below `2^k`, and coarse `E`
+with `(k+2)(2 lnPrec P_log x.num x.den + 1) < E`. -/
+theorem detB_lnhC_coarse {x : ℚ} {L k E : ℕ} (hx1 : 1 ≤ x)
+    (huk : x.num.toNat < 2 ^ k)
+    (huL : x.num.toNat < 2 ^ L) (hvL : x.den < 2 ^ L) (hLE : L + 2 ≤ E)
+    (hbig : (k + 2) * (2 * FixedPoint.lnPrec P.Plog x.num.toNat x.den + 1) < E) :
+    DetB (Tuned.lnhC prim P x L) (FixedPoint.lnDyNum P.Plog x.num.toNat x.den)
+      ((3 * L + 16 * FixedPoint.lnPrec P.Plog x.num.toNat x.den + 16) * (prim.C * E ^ 2))
+      (23 * (E + 1) + prim.C * E) := by
+  have hxpos : 0 < x := lt_of_lt_of_le zero_lt_one hx1
+  have hnum0 : 0 ≤ x.num := (Rat.num_pos.mpr hxpos).le
+  have hv1 : 1 ≤ x.den := Nat.one_le_iff_ne_zero.mpr x.den_nz
+  have hden0 : (x.den : ℚ) ≠ 0 := by exact_mod_cast x.den_nz
+  have hxd : x * (x.den : ℚ) = (x.num : ℚ) := by
+    rw [eq_comm, ← div_eq_iff hden0]; exact Rat.num_div_den x
+  have hvu : x.den ≤ x.num.toNat := by
+    have hdQ : (0 : ℚ) ≤ (x.den : ℚ) := by positivity
+    have h1 : (x.den : ℚ) ≤ (x.num : ℚ) :=
+      calc (x.den : ℚ) = 1 * x.den := (one_mul _).symm
+        _ ≤ x * x.den := mul_le_mul_of_nonneg_right hx1 hdQ
+        _ = x.num := hxd
+    have h2 : (x.den : ℤ) ≤ x.num := by exact_mod_cast h1
+    have hcast := Int.toNat_of_nonneg hnum0
+    omega
+  exact detB_lnhC prim P hnum0 huL hvL hLE
+    (lnFixBound_gen hv1 hvu huk hbig) (lnFixRh_gen hv1 hvu huk hbig)
+
 /-! ### `Q₀ = max{q : 4 q^{2 r₀} ≤ N}` by the integer root `rootFloorC (2 r₀) ⌊N/4⌋` -/
 
 /-- `Q₀` is the integer `2r₀`-th root of `⌊N/4⌋` (`4 q^{2r₀} ≤ N ⟺ q^{2r₀} ≤ ⌊N/4⌋`). -/
