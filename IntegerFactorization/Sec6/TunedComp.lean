@@ -294,6 +294,74 @@ theorem kappa0C_eq (h : IsDyadic P.Plog P.κ0h) :
     (((P.κ0h.num * 2 ^ P.Plog) / (P.κ0h.den : ℤ) : ℤ) : ℚ) / 2 ^ P.Plog = P.κ0h :=
   dyadic_scale_eq h
 
+/-- The `.out` value of `lnhC` under the operand bounds (extracted from `detB_lnhC`). -/
+theorem out_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
+    (huL : x.num.toNat < 2 ^ L) (hvL : x.den < 2 ^ L) (hLE : L + 2 ≤ E)
+    (hlf : LnFixBound (lnPrec P.Plog x.num.toNat x.den) x.num.toNat x.den E)
+    (hRh : (((lnFix (lnPrec P.Plog x.num.toNat x.den) x.num.toNat x.den : ℕ) : ℤ) +
+      2 ^ (lnPrec P.Plog x.num.toNat x.den - P.Plog - 1)).natAbs < 2 ^ E) (ω : ℕ → Bool) :
+    (Tuned.lnhC prim P x L).out ω = some (FixedPoint.lnDyNum P.Plog x.num.toNat x.den) :=
+  (detB_lnhC prim P hx huL hvL hLE hlf hRh).out ω
+
+/-! ### `u₀(X, Y_k) = ⌈ln̂ X / (4(ln̂ Y_k − ½))⌉` as a dyadic ceil-division -/
+
+/-- The raw `u₀` value for an explicit `Y_k = yk`; `= P.u0raw X k` when `yk = P.Y k`. -/
+noncomputable def u0rawVal (X : ℚ) (yk : ℕ) : ℤ :=
+  ⌈P.lnh X / (4 * (P.lnh (yk : ℚ) - 1 / 2))⌉
+
+theorem u0rawVal_eq (X : ℚ) (k : ℕ) : u0rawVal P X (P.Y k) = P.u0raw X k := rfl
+
+/-- `u₀` from the primitives: `ln̂ X` and `ln̂ Y_k` as numerators (scale `2^{Plog}`), then the
+ceil-division `⌈a / (4(b − 2^{Plog−1}))⌉` (the `−½` becomes `−2^{Plog−1}` at scale). -/
+noncomputable def u0C (X : ℚ) (yk Lx Ly : ℕ) : Comp ℤ :=
+  Tuned.lnhC prim P X Lx >>=ᶜ fun a =>
+  Tuned.lnhC prim P (yk : ℚ) Ly >>=ᶜ fun b =>
+  prim.pow2C (P.Plog - 1) >>=ᶜ fun h =>
+  if hD : (0 : ℤ) < 4 * (b - h) then prim.ceilDivIntC a (4 * (b - h)) hD.ne'
+  else Comp.pure 0
+
+theorem ok_u0C (X : ℚ) (yk Lx Ly : ℕ) : (Tuned.u0C prim P X yk Lx Ly).Ok := by
+  unfold u0C
+  refine Comp.ok_bind (ok_lnhC prim P _ _) fun _ => Comp.ok_bind (ok_lnhC prim P _ _) fun _ =>
+    Comp.ok_bind (prim.ok_pow2C _) fun h => ?_
+  split
+  · exact ok_ceilDivIntC prim _ _ _
+  · exact Comp.ok_pure _
+
+theorem out_u0C (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk) (hP1 : 1 ≤ P.Plog)
+    (hXout : ∀ ω, (Tuned.lnhC prim P X Lx).out ω
+      = some (FixedPoint.lnDyNum P.Plog X.num.toNat X.den))
+    (hYout : ∀ ω, (Tuned.lnhC prim P (yk : ℚ) Ly).out ω
+      = some (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den))
+    (hD : (0 : ℤ) < 4 * (FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den
+      - 2 ^ (P.Plog - 1))) (ω : ℕ → Bool) :
+    (Tuned.u0C prim P X yk Lx Ly).out ω = some (u0rawVal P X yk) := by
+  unfold u0C
+  rw [Comp.out_bind, hXout, Option.bind_some, Comp.out_bind, hYout, Option.bind_some,
+    Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, dif_pos hD,
+    out_ceilDivIntC, ceilDivInt_val _ _ hD]
+  unfold u0rawVal
+  congr 2
+  have ha := lnhC_eq P X hX1
+  have hb := lnhC_eq P (yk : ℚ) (by exact_mod_cast hyk1)
+  have hT0 : (0 : ℚ) < 2 ^ P.Plog := by positivity
+  have hhalf : (2 : ℚ) ^ (P.Plog - 1) = (2 : ℚ) ^ P.Plog / 2 := by
+    rw [eq_div_iff (two_ne_zero), ← pow_succ]; congr 1; omega
+  have hDQ : (0 : ℚ) < 4 * ((FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den : ℚ)
+      - (2 : ℚ) ^ (P.Plog - 1)) := by exact_mod_cast hD
+  rw [hhalf] at hDQ
+  have hd2 : (0 : ℚ) < 4 * ((FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den : ℚ)
+      / 2 ^ P.Plog - 1 / 2) := by
+    rw [show (4 : ℚ) * ((FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den : ℚ)
+        / 2 ^ P.Plog - 1 / 2)
+        = (4 * ((FixedPoint.lnDyNum P.Plog (yk : ℚ).num.toNat (yk : ℚ).den : ℚ)
+          - 2 ^ P.Plog / 2)) / 2 ^ P.Plog by field_simp]
+    exact div_pos hDQ hT0
+  rw [← ha, ← hb]
+  push_cast
+  rw [hhalf, div_eq_div_iff (ne_of_gt hDQ) (ne_of_gt hd2)]
+  field_simp
+
 end Tuned
 
 end IntegerFactorization
