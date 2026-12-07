@@ -90,13 +90,18 @@
       `W = lnPrec P.Plog ∼ ℓ` via `Plog_le_lg`), which fits. Keeps the `Cst`-wrapping shared with
       `cst_eqTtryC` at the same descent step.
     * κ0h dyadicity + `0<u0raw` (`10≤u0raw` in the good case) from `Spec`. (still TODO)
-    * **the `detB_tunedC_coarse` assembly itself** (still TODO): compose `detB_lnhC_coarse` (X and
-      `Y_k`), `detB_kappa0C`, `detB_u0C`, `detB_lstarC`, `detB_ygridC_coarse`/`_zero`, into
-      `detB_tunedC`, discharging each bit-bound operand hypothesis from a `Tuned.Coarse`-style bundle
-      of Num/Spec facts (reduced↔raw num/den: reduction only shrinks, so raw `num,den ≤ N²` give the
-      reduced bounds `detB_lnhC_coarse`/`detB_ygridC_coarse` want). The per-evaluator coarse wrappers
-      and both precision bounds are DONE; what remains is deriving the ~15 bit bounds at
-      `E = operandE(operandB C ℓ)` and plugging them in.
+    * **the `detB_tunedC_coarse` assembly — composition DONE (commit `84f833b`).**
+      `detB_u0C_coarse` (`02e56d1`, bundles two `detB_lnhC_coarse` into `detB_u0C`),
+      `detB_lstarC_coarse` (`15a2bbe`, bundles `lnhC`×2 + `kappa0C` into `detB_lstarC`, takes the
+      `u0C` fact), and `detB_tunedC_coarse` (`84f833b`, composes `hU`/`hL` + a supplied `hYg` ygrid
+      fact via `detB_tunedC`; value `P.tuned X k`). The ygrid `ℓ*=0` split is kept OUT of
+      `detB_tunedC_coarse`: it takes `hYg` as a hypothesis, built by the caller from
+      `detB_ygridC_coarse` (ℓ>0) / `detB_ygridC_zero` (ℓ=0) + `.of_eq (by rw [ygridVal_eq])`.
+      **What REMAINS (the wiring, to delegate):** discharge `detB_tunedC_coarse`'s ~25 bit-bound
+      hypotheses from the `DescCtx` `Num`/`Sz`/`Spec` context at `E = operandE(operandB C ℓ)`
+      (reduced↔raw num/den: reduction only shrinks, so raw `num,den ≤ N²` give the reduced bounds),
+      build `hYg` with the `ℓ*=0` split, wrap into `cst_tunedC` (+ `finB_tunedC`) mirroring
+      `cst_eqTtryC`, rewire `DescCtx.tunedC`, remove the field, gates.
   - **Then:** `DescCtx.cst_tunedC` + `finB_tunedC`; rewire `DescCtx.tunedC` (`DescentTreeComp.lean:608`,
     currently `polyLogC (sc.tuned N) (P.tuned (num/den) k)`) to `Tuned.tunedC`, value via `out_tunedC`,
     discharge the 3 call-site operand conditions; **remove the `tuned` field**; four gates.
