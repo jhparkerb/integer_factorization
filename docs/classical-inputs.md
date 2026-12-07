@@ -41,7 +41,7 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | TAKEN ON FAITH |
 | C9 | `quadZeta` | Montgomery–Vaughan MNT I, Ch. 9 (Thm 9.13 + Notes §9.3) | IMPLIED (secondary: Montgomery–Vaughan) |
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
-| C11 | `riemannZetaNeZero` | Wikipedia "Dirichlet eta function" (identity), plus a derivation | IMPLIED (secondary: Wikipedia, Dirichlet eta function) |
+| C11 | `riemannZetaNeZero` | NIST DLMF 25.2.3 (eta–zeta identity), plus a derivation | IMPLIED (secondary: NIST DLMF 25.2.3) |
 | C12 | `absDiscrPowLe` | Neukirch ANT, III Cor. (2.10), p. 202 (Pitt, phys.) | IMPLIED (primary) |
 | C13 | `quadIsoOfDzetaEq` | Milne, ANT v3.08, Cor. 8.39, Thm 8.38, Thm 3.34 | IMPLIED (secondary: Milne ANT) |
 | C14 | `inertIffNonsquare` | Milne, ANT v3.08, Thm 3.41, Rem. 3.43 | IMPLIED (secondary: Milne ANT) |
@@ -442,11 +442,12 @@ section.
 
 ## C11 `riemannZetaNeZero` (`RiemannZetaNeZeroIoo`)
 
-- **Locator.** Wikipedia, "Dirichlet eta function", for the identity `η(s) = (1 − 2^{1−s}) ζ(s)`
-  (`Re s > 0`).
-  - Titchmarsh §2.2 and Edwards §1.8 were not accessed.
-- **Source statement.** "The following relation holds: η(s)=(1−2^{1−s})ζ(s)", and the series
-  "converges for any complex number having real part greater than zero".
+- **Locator.** NIST DLMF (Digital Library of Mathematical Functions), §25.2, eq. 25.2.3
+  (dlmf.nist.gov/25.2.E3; Version 1.2.8, 2026-09-15). Open-access; DLMF's own source note gives
+  Apostol (1976) p. 292.
+  - Titchmarsh §2.2 and Edwards §1.8 give the same identity but were not accessed.
+- **Source statement** (DLMF 25.2.3): `ζ(s) = (1 − 2^{1−s})⁻¹ ∑_{n=1}^∞ (−1)^{n−1} n^{−s}` for
+  `ℜ s > 0`. Equivalently `η(s) = (1 − 2^{1−s}) ζ(s)` with `η(s) = ∑ (−1)^{n−1} n^{−s}`.
 - **Lean statement.** `riemannZeta β ≠ 0` for real `β ∈ (0, 1)`.
 - **Comparison.**
   - (a) Not applicable.
@@ -459,7 +460,7 @@ section.
      terms, so `η(β) ≥ 1 − 2^{−β} > 0`.
   2. `1 − 2^{1−β} < 0`.
   3. Hence `ζ(β) < 0`.
-- **Verdict.** IMPLIED (secondary: Wikipedia, Dirichlet eta function).
+- **Verdict.** IMPLIED (secondary: NIST DLMF 25.2.3).
 
 ## C12 `absDiscrPowLe` (`AbsDiscrPowLe`)
 

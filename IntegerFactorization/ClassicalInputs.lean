@@ -285,12 +285,13 @@ def DedekindKummer : Prop :=
 /-- **C11** — the Riemann zeta function has no real zero in `(0, 1)` (indeed `ζ(β) < 0` there,
 from `(1 − 2^{1−β}) ζ(β) = ∑ (−1)^{n−1} n^{−β} > 0`).
 
-Citation: Wikipedia, "Dirichlet eta function", for the identity `η(s) = (1 − 2^{1−s}) ζ(s)`
-(`Re s > 0`).
-Verdict: IMPLIED (secondary: Wikipedia, Dirichlet eta function). For `0 < β < 1` the
-alternating series gives `η(β) ≥ 1 − 2^{−β} > 0`, while `1 − 2^{1−β} < 0`, so `ζ(β) < 0`.
+Citation: NIST DLMF (Digital Library of Mathematical Functions), §25.2 eq. 25.2.3
+(dlmf.nist.gov/25.2.E3): `ζ(s) = (1 − 2^{1−s})⁻¹ ∑_{n=1}^∞ (−1)^{n−1} n^{−s}` for `Re s > 0`,
+equivalently `η(s) = (1 − 2^{1−s}) ζ(s)` with `η(s) = ∑ (−1)^{n−1} n^{−s}`.
+Verdict: IMPLIED (secondary: NIST DLMF 25.2.3). For `0 < β < 1` the alternating series
+`∑ (−1)^{n−1} n^{−β} ≥ 1 − 2^{−β} > 0`, while `1 − 2^{1−β} < 0`, so `ζ(β) < 0`.
 E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, §2.2, and H. M. Edwards, *Riemann's
-Zeta Function*, §1.8, were not accessed. -/
+Zeta Function*, §1.8, give the same identity but were not accessed. -/
 def RiemannZetaNeZeroIoo : Prop :=
   ∀ {β : ℝ}, 0 < β → β < 1 → riemannZeta (β : ℂ) ≠ 0
 
@@ -425,7 +426,7 @@ structure ClassicalInputs : Prop where
   quadZeta : QuadraticZetaFactorization
   /-- C10: Dedekind–Kummer for `(ℓ, θ − s)` (Milne, ANT, Thm 3.41; IMPLIED (secondary)). -/
   dedekindKummer : DedekindKummer
-  /-- C11: `ζ(β) ≠ 0` for `β ∈ (0, 1)` (Dirichlet eta function; IMPLIED (secondary)). -/
+  /-- C11: `ζ(β) ≠ 0` for `β ∈ (0, 1)` (NIST DLMF 25.2.3; IMPLIED (secondary)). -/
   riemannZetaNeZero : RiemannZetaNeZeroIoo
   /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); IMPLIED (primary)). -/
   absDiscrPowLe : AbsDiscrPowLe
