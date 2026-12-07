@@ -258,12 +258,12 @@ def strip2 : ℤ → ℕ → ℤ × ℕ
 theorem strip2_succ_even {R : ℤ} {P : ℕ} (h : R % 2 = 0) :
     strip2 R (P + 1) = strip2 (R / 2) P := by
   rw [show strip2 R (P + 1) = if R % 2 = 0 then strip2 (R / 2) P else (R, P + 1) from rfl]
-  exact ite_cond_eq_true _ _ (eq_true h)
+  exact ite_eq_left_of_eq_true _ _ (eq_true h)
 
 theorem strip2_succ_odd {R : ℤ} {P : ℕ} (h : ¬ (R % 2 = 0)) :
     strip2 R (P + 1) = (R, P + 1) := by
   rw [show strip2 R (P + 1) = if R % 2 = 0 then strip2 (R / 2) P else (R, P + 1) from rfl]
-  exact ite_cond_eq_false _ _ (eq_false h)
+  exact ite_eq_right_of_eq_false _ _ (eq_false h)
 
 theorem strip2_le : ∀ (P : ℕ) (R : ℤ), (strip2 R P).2 ≤ P
   | 0, R => le_rfl
@@ -338,7 +338,7 @@ theorem foldl_r2Step : ∀ (P : ℕ) (R : ℤ),
     · have hst : r2Step (R, ((P + 1 : ℕ) : ℤ)) = (R / 2, (P : ℤ)) := by
         unfold r2Step
         split_ifs with hc
-        · exact absurd hc (by push_neg; exact ⟨by push_cast; omega, h⟩)
+        · exact absurd hc (by push Not; exact ⟨by push_cast; omega, h⟩)
         · refine Prod.ext rfl ?_
           push_cast
           ring
@@ -385,7 +385,7 @@ theorem expCeil_eq_num (P : ℕ) {t : ℚ} (ht : 0 ≤ t) :
       (-((-((expSum (expW P t) t.num.toNat t.den (expM t + expW P t + 2) : ℕ) : ℤ))
         / 2 ^ expW P t)).toNat := by
   unfold _root_.IntegerFactorization.expCeil expDy
-  rw [if_pos ht, abs_of_nonneg ht]
+  rw [ite_eq_left ht, abs_of_nonneg ht]
   simpa using natCeil_div_pow2
     ((expSum (expW P t) t.num.toNat t.den (expM t + expW P t + 2) : ℕ) : ℤ) (expW P t)
 
@@ -404,7 +404,7 @@ theorem expFloor_eq_num (P : ℕ) {t : ℚ} (ht : 0 ≤ t) :
     _root_.IntegerFactorization.expFloor P t =
       expSum (expW P t) t.num.toNat t.den (expM t + expW P t + 2) / 2 ^ expW P t := by
   unfold _root_.IntegerFactorization.expFloor expDy
-  rw [if_pos ht, abs_of_nonneg ht]
+  rw [ite_eq_left ht, abs_of_nonneg ht]
   have hd : ((expSum (expW P t) t.num.toNat t.den (expM t + expW P t + 2) : ℕ) : ℚ)
       / 2 ^ expW P t
       = ((expSum (expW P t) t.num.toNat t.den (expM t + expW P t + 2) : ℕ) : ℚ)
@@ -552,7 +552,7 @@ theorem two_pow_le_expSum {W c d n : ℕ} (hn : 1 ≤ n) : 2 ^ W ≤ expSum W c 
 theorem scale_eq_div_nonneg (P : ℕ) {t : ℚ} (ht : 0 ≤ t) (an ad : ℕ) :
     ((an : ℚ) / ad) * expDy P t
       = ((an * expSumAt P t : ℕ) : ℚ) / ((ad * 2 ^ expW P t : ℕ) : ℚ) := by
-  rw [expDy_eq_expSumAt, if_pos ht]
+  rw [expDy_eq_expSumAt, ite_eq_left ht]
   push_cast
   rw [div_mul_div_comm]
 
@@ -561,7 +561,7 @@ theorem scale_eq_div_nonneg (P : ℕ) {t : ℚ} (ht : 0 ≤ t) (an ad : ℕ) :
 theorem scale_eq_div_neg (P : ℕ) {t : ℚ} (ht : ¬ 0 ≤ t) (an ad : ℕ) :
     ((an : ℚ) / ad) * expDy P t
       = ((an * 2 ^ expW P t : ℕ) : ℚ) / ((ad * expSumAt P t : ℕ) : ℚ) := by
-  rw [expDy_eq_expSumAt, if_neg ht]
+  rw [expDy_eq_expSumAt, ite_eq_right ht]
   push_cast
   rw [div_mul_div_comm]
 
@@ -834,7 +834,7 @@ theorem detB_roundDyC {P W E : ℕ} {R : ℤ} (hW : W + 2 ≤ E) (hR : R.natAbs 
   refine (prim.detB_pow2C (E := E) (W - P) (by omega)).bind_le
     (t₂ := prim.C * E ^ 2) (s₂ := 3 * (E + 1) + prim.C * E) ?_
     (mul_add_one_le (by omega)) (by omega)
-  simp only [hD0.ne', dif_neg, not_false_eq_true]
+  simp only [hD0.ne', dite_eq_right, not_false_eq_true]
   exact (prim.detB_divmod hD0.ne' hE1 hRh hD).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
     (by omega) (by omega)
 
@@ -1260,7 +1260,7 @@ theorem detB_rootDyC {k : ℕ} (hk : 1 ≤ k) {num : ℤ} (hnum : 0 ≤ num) {s 
   refine (prim.detB_pow2C (E := E) (s - 30 * k) (by omega)).bind_le
     (t₂ := (1 + L * (3 + k)) * (prim.C * E ^ 2)) (s₂ := 10 * (E + 1) + prim.C * E) ?_
     (add_mul_le (by omega)) (by omega)
-  simp only [hD0.ne', dif_neg, not_false_eq_true]
+  simp only [hD0.ne', dite_eq_right, not_false_eq_true]
   refine (prim.detB_divmod hD0.ne' hE1 hn hD).bind_le
     (t₂ := L * (3 + k) * (prim.C * E ^ 2)) (s₂ := 8 * (E + 1) + prim.C * E) ?_
     (one_add_mul_le (by omega)) (by omega)
@@ -1314,24 +1314,24 @@ theorem detB_r2Pass {R : ℤ} {P E : ℕ} (hR : R.natAbs < 2 ^ E) (hP : P < 2 ^ 
   have e2 := bits_int_le hj1
   dsimp only [r2Pass, r2Step]
   by_cases hz : ((j : ℕ) : ℤ) = 0
-  · rw [dif_pos hz, if_pos (Or.inl hz)]
+  · rw [dite_eq_left hz, ite_eq_left (Or.inl hz)]
     exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
-  · rw [dif_neg hz]
+  · rw [dite_eq_right hz]
     by_cases hpar : R' % 2 = 0
-    · rw [if_neg (by push_neg; exact ⟨hz, hpar⟩)]
+    · rw [ite_eq_right (by push Not; exact ⟨hz, hpar⟩)]
       refine (prim.detB_divmod (by norm_num) hE1 hR'E htwo).bind_le
         (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 2 * (E + 1) + prim.C * E) ?_
         (one_add_mul_le (by omega)) (by omega)
       dsimp only
-      rw [if_pos hpar]
+      rw [ite_eq_left hpar]
       exact (prim.detB_subC hE1 hjE hone).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
         (by omega) (by omega)
-    · rw [if_pos (Or.inr hpar)]
+    · rw [ite_eq_left (Or.inr hpar)]
       refine (prim.detB_divmod (by norm_num) hE1 hR'E htwo).bind_le
         (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 2 * (E + 1) + prim.C * E) ?_
         (one_add_mul_le (by omega)) (by omega)
       dsimp only
-      rw [if_neg hpar]
+      rw [ite_eq_right hpar]
       exact (detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
 
 /-- **`reduce2C`**: value `strip2 R P`, time `3P C E²`, space `6(E + 1) + C E`. -/
@@ -1396,7 +1396,7 @@ theorem detB_expCeilC {W c d n E : ℕ} (h : ExpBound W c d n E) :
     (add_mul_le (by omega)) (by omega)
   refine (prim.detB_pow2C (E := E) W (by have := h.hW; omega)).bind_le
     (t₂ := prim.C * E ^ 2) (s₂ := 13 * (E + 1) + prim.C * E) ?_ (le_of_eq (by ring)) (by omega)
-  simp only [hD0.ne', dif_neg, not_false_eq_true]
+  simp only [hD0.ne', dite_eq_right, not_false_eq_true]
   exact (prim.detB_divmod hD0.ne' hE1 hSN hD).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
     (by omega) (by omega)
 
@@ -1430,7 +1430,7 @@ theorem detB_expFloorC {W c d n E : ℕ} (h : ExpBound W c d n E) :
     (add_mul_le (by omega)) (by omega)
   refine (prim.detB_pow2C (E := E) W (by have := h.hW; omega)).bind_le
     (t₂ := prim.C * E ^ 2) (s₂ := 13 * (E + 1) + prim.C * E) ?_ (le_of_eq (by ring)) (by omega)
-  simp only [hD0.ne', dif_neg, not_false_eq_true]
+  simp only [hD0.ne', dite_eq_right, not_false_eq_true]
   exact (prim.detB_divmod hD0.ne' hE1 hSE hD).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
     (by omega) (by omega)
 
@@ -1476,7 +1476,7 @@ theorem detB_scaleCeilTail {E : ℕ} (hE : 1 ≤ E) {an ad X Y : ℤ}
     (s₂ := 3 * (E + 1) + prim.C * E) ?_ t1 s1
   refine (prim.detB_mul hE had hY).bind_le (t₂ := prim.C * E ^ 2)
     (s₂ := 2 * (E + 1) + prim.C * E) ?_ t2 s2
-  simp only [hq0.ne', dif_neg, not_false_eq_true]
+  simp only [hq0.ne', dite_eq_right, not_false_eq_true]
   exact (prim.detB_divmod hq0.ne' hE hpn hq).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
     (by omega) s3
 
@@ -1658,7 +1658,7 @@ theorem detB_expScaleFloorC {W c d n E an ad : ℕ} (h : ScaleBound W c d n E an
     (s₂ := 3 * (E + 1) + prim.C * E) ?_ tC sC
   refine (prim.detB_mul hE1 had hY).bind_le (t₂ := prim.C * E ^ 2)
     (s₂ := 2 * (E + 1) + prim.C * E) ?_ tD sD
-  simp only [hq0.ne', dif_neg, not_false_eq_true]
+  simp only [hq0.ne', dite_eq_right, not_false_eq_true]
   exact (prim.detB_divmod hq0.ne' hE1 hp hq).bind_le (t₂ := 0) (s₂ := 0) (detB_pure _)
     (by omega) sE
 

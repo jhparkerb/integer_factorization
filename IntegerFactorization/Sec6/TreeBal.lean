@@ -129,7 +129,7 @@ theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.
   have hCne : ∀ s, (X.Cside ι q w s).natAbs ≠ 0 := fun s => by
     have := hCpos s; omega
   have hfsι : X.fs ι w = (q : ℤ) * X.Cside ι q w ι := by
-    simp only [Cside, if_true]
+    simp only [Cside, ite_true]
     exact (Int.mul_ediv_cancel' hdvd).symm
   have hfs : ∀ s, s ≠ ι → X.fs s w = X.Cside ι q w s := fun s hs => by
     simp [Cside, hs]
@@ -143,9 +143,9 @@ theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.
         Nat.factorization_mul hq0 (hCne s), Finsupp.add_apply, hq.factorization,
         Finsupp.single_apply]
       by_cases hpq : p = q
-      · rw [if_pos hpq.symm, if_pos ⟨hs, hpq⟩]
-      · rw [if_neg (fun h => hpq h.symm), if_neg (fun h => hpq h.2)]
-    · rw [hfs s hs, if_neg (fun h => hs h.1), zero_add]
+      · rw [ite_eq_left hpq.symm, ite_eq_left ⟨hs, hpq⟩]
+      · rw [ite_eq_right (fun h => hpq h.symm), ite_eq_right (fun h => hpq h.2)]
+    · rw [hfs s hs, ite_eq_right (fun h => hs h.1), zero_add]
   have hdvdfs : ∀ s, (p : ℤ) ∣ X.fs s w ↔
       ((s = ι ∧ p = q) ∨ (p : ℤ) ∣ X.Cside ι q w s) := by
     intro s
@@ -203,27 +203,27 @@ theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.
         if ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p) then 1 else 0 := by
       simp only [lv, hef, hcalc]
       by_cases hc : ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
-      · rw [if_pos ⟨hdvd, hc⟩, if_pos hc]
-      · rw [if_neg (fun h => hc h.2), if_neg hc]
+      · rw [ite_eq_left ⟨hdvd, hc⟩, ite_eq_left hc]
+      · rw [ite_eq_right (fun h => hc h.2), ite_eq_right hc]
     have hk0 : (if True ∧ p ∈ childPrimes (X.Cside s p w s) B yc (X.cds s) ∧
         ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
-        then 1 else 0) = 0 := if_neg (fun h => hkid h.2.1)
+        then 1 else 0) = 0 := ite_eq_right (fun h => hkid h.2.1)
     have hk1 : (if act ∧ p ∈ childPrimes (X.Cside s p w s) B yc (X.cds s) ∧
         ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)
-        then 1 else 0) = 0 := if_neg (fun h => hkid h.2.1)
+        then 1 else 0) = 0 := ite_eq_right (fun h => hkid h.2.1)
     rw [hlvv, hk1, add_zero]
     by_cases hc : ((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p)
-    · rw [if_pos hc, if_pos ⟨rfl, rfl, hc⟩]
-    · rw [if_neg hc, if_neg (fun h => hc h.2.2)]
+    · rw [ite_eq_left hc, ite_eq_left ⟨rfl, rfl, hc⟩]
+    · rw [ite_eq_right hc, ite_eq_right (fun h => hc h.2.2)]
   · -- a prime different from the special prime
     have hrhs : (if s = ι ∧ p = q ∧ ((t : ℤ) : ZMod p) =
         ((X.cds s : ℤ) : ZMod p) * (rq : ZMod p) then 1 else 0) = 0 := by
-      rw [if_neg]
+      rw [ite_eq_right]
       rintro ⟨h1, h2, -⟩
       exact hspec ⟨h1, h2⟩
     rw [hrhs]
     have hef : (X.fs s w).natAbs.factorization p = (X.Cside ι q w s).natAbs.factorization p := by
-      rw [hfac s, if_neg hspec, zero_add]
+      rw [hfac s, ite_eq_right hspec, zero_add]
     have hψφ' : (((t : ℤ) : ZMod p) = ((X.cds s : ℤ) : ZMod p) * (((w.1 : ℤ) : ZMod p) *
         ((w.2 : ℤ) : ZMod p)⁻¹)) ↔ (((t : ℤ) : ZMod p) =
         ((X.cds s : ℤ) : ZMod p) * ((w.1 : ℤ) : ZMod p) * ((w.2 : ℤ) : ZMod p)⁻¹) := by
@@ -244,37 +244,37 @@ theorem bal_core (ι : Side) (q rq : ℕ) (w : ℤ × ℤ) (yc B : ℕ) (hq : q.
             ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p) := by
           rw [hcast]; exact hψφ'.2 hψ
         have hlvv : X.lv s p t w = (X.Cside ι q w s).natAbs.factorization p := by
-          simp only [lv, hef]; rw [if_pos ⟨hdv, hψ⟩]
+          simp only [lv, hef]; rw [ite_eq_left ⟨hdv, hψ⟩]
         rw [hlvv]
         rcases Nat.even_or_odd ((X.Cside ι q w s).natAbs.factorization p) with he | ho
         · have hm : p ∉ childPrimes (X.Cside ι q w s) B yc (X.cds s) := by
             intro hm
             obtain ⟨-, -, -, -, ho⟩ := mem_childPrimes.1 hm
             exact (Nat.not_even_iff_odd.2 ho) he
-          rw [if_neg (fun h => hm h.2.1)]
+          rw [ite_eq_right (fun h => hm h.2.1)]
           obtain ⟨k, hk⟩ := he
           omega
         · have hm : p ∈ childPrimes (X.Cside ι q w s) B yc (X.cds s) :=
             mem_childPrimes.2 ⟨Finset.mem_Ioc.2 ⟨hpB, hpy⟩, hp, hpC, hpc, ho⟩
-          rw [if_pos ⟨hact', hm, hφ⟩]
+          rw [ite_eq_left ⟨hact', hm, hφ⟩]
           obtain ⟨k, hk⟩ := ho
           omega
       · have hlvv : X.lv s p t w = 0 := by
-          simp only [lv]; rw [if_neg (fun h => hψ h.2)]
+          simp only [lv]; rw [ite_eq_right (fun h => hψ h.2)]
         have hφ : ¬ (((t : ℤ) : ZMod p) =
             ((X.cds s : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)) := by
           rw [hcast]; exact fun h => hψ (hψφ'.1 h)
-        rw [hlvv, if_neg (fun h => hφ h.2.2)]
+        rw [hlvv, ite_eq_right (fun h => hφ h.2.2)]
     · have hlvv : X.lv s p t w = 0 := by
         simp only [lv]
-        rw [if_neg]
+        rw [ite_eq_right]
         rintro ⟨hd, -⟩
         rcases (hdvdfs s).1 hd with h | h
         · exact hspec h
         · exact hpC h
       have hkid : p ∉ childPrimes (X.Cside ι q w s) B yc (X.cds s) := fun hm =>
         hpC (mem_childPrimes.1 hm).2.2.1
-      rw [hlvv, if_neg (fun h => hkid h.2.1)]
+      rw [hlvv, ite_eq_right (fun h => hkid h.2.1)]
 
 /-! #### Acceptance data of the trials -/
 
@@ -372,35 +372,35 @@ theorem bal_root (w : ℤ × ℤ) (yc B : ℕ) (hpos : 0 < X.fs .one w)
           ((X.cds .one : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p) := by
         rw [hcast]; exact hψφ'.2 hψ
       have hlvv : X.lv .one p t w = (X.fs .one w).natAbs.factorization p := by
-        simp only [lv]; rw [if_pos ⟨hpC, hψ⟩]
+        simp only [lv]; rw [ite_eq_left ⟨hpC, hψ⟩]
       rw [hlvv]
       rcases Nat.even_or_odd ((X.fs .one w).natAbs.factorization p) with he | ho
       · have hm : p ∉ childPrimes (X.fs .one w) B yc (X.cds .one) := by
           intro hm
           obtain ⟨-, -, -, -, ho⟩ := mem_childPrimes.1 hm
           exact (Nat.not_even_iff_odd.2 ho) he
-        rw [if_neg (fun h => hm h.1)]
+        rw [ite_eq_right (fun h => hm h.1)]
         obtain ⟨k, hk⟩ := he
         omega
       · have hm : p ∈ childPrimes (X.fs .one w) B yc (X.cds .one) :=
           mem_childPrimes.2 ⟨Finset.mem_Ioc.2 ⟨hpB, hpy⟩, hp, hpC, hpc, ho⟩
-        rw [if_pos ⟨hm, hφ⟩]
+        rw [ite_eq_left ⟨hm, hφ⟩]
         obtain ⟨k, hk⟩ := ho
         omega
     · have hlvv : X.lv .one p t w = 0 := by
-        simp only [lv]; rw [if_neg (fun h => hψ h.2)]
+        simp only [lv]; rw [ite_eq_right (fun h => hψ h.2)]
       have hφ : ¬ (((t : ℤ) : ZMod p) =
           ((X.cds .one : ℤ) : ZMod p) * ((childRes p w : ℕ) : ZMod p)) := by
         rw [hcast]; exact fun h => hψ (hψφ'.1 h)
-      rw [hlvv, if_neg (fun h => hφ h.2)]
+      rw [hlvv, ite_eq_right (fun h => hφ h.2)]
   · have hlvv : X.lv .one p t w = 0 := by
       simp only [lv]
-      rw [if_neg]
+      rw [ite_eq_right]
       rintro ⟨hd, -⟩
       exact hpC hd
     have hkid : p ∉ childPrimes (X.fs .one w) B yc (X.cds .one) := fun hm =>
       hpC (mem_childPrimes.1 hm).2.2.1
-    rw [hlvv, if_neg (fun h => hkid h.1)]
+    rw [hlvv, ite_eq_right (fun h => hkid h.1)]
 
 end DescCtx
 

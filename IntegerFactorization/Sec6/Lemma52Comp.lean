@@ -777,7 +777,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
   have r5' := r5.mono hX hS2
   by_cases htest : α ^ ((3 ^ d - 1) / 2) % h = 1
   · have htest' : rep 3 (α ^ ((3 ^ d - 1) / 2) % h) = [1] := by rw [htest, rep_one]
-    rw [hV, if_pos htest]
+    rw [hV, ite_eq_left htest]
     set β0 := α ^ ((3 ^ d + 1) / 4) % h with hβ0
     have r7 := (prim.detB_prim2_of_natAbs_le (a := 3 ^ d) (b := 1) hE hlt
         (by rw [hq, Int.natAbs_natCast]; omega)
@@ -832,7 +832,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
         unfold initC
         apply r1'.bind; apply r2'.bind; apply r3'.bind; apply r4'.bind; apply r5'.bind
         apply r6.bind
-        rw [if_pos htest']
+        rw [ite_eq_left htest']
         apply r7.bind; apply r8.bind; apply r9.bind; apply r10'.bind; apply r11.bind
         apply r12.bind
         exact detB_pure _
@@ -851,7 +851,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
     exact hd'.mono hT hS
   · have htest' : rep 3 (α ^ ((3 ^ d - 1) / 2) % h) ≠ [1] := by
       rw [← rep_one (p := 3)]; exact fun e => htest (rep_inj e)
-    rw [hV, if_neg htest]
+    rw [hV, ite_eq_right htest]
     have key : ∃ T S, DetB (prim.initC fl Γl d) none T S ∧
         T ≤ 2 * (n * (prim.C * A ^ 2)) + 700 * (n ^ 3 * u) ∧
         S ≤ 100 * (n * w) + prim.C * A := by
@@ -861,7 +861,7 @@ theorem detB_initC {fl Γl : List ℤ} {d A : ℕ} (hd : 1 ≤ d) (hfl : fl.leng
         unfold initC
         apply r1'.bind; apply r2'.bind; apply r3'.bind; apply r4'.bind; apply r5'.bind
         apply r6.bind
-        rw [if_neg htest']
+        rw [ite_eq_right htest']
         exact detB_pure _
       case hT =>
         generalize n * (prim.C * A ^ 2) = a at *
@@ -892,12 +892,12 @@ theorem sum_range_four_pow (K : ℕ) : ∀ n : ℕ,
     · have e1 : min (n + 1) K = n + 1 := by omega
       have e2 : min n K = n := by omega
       rw [e2] at ih
-      rw [if_pos hn, e1, pow_succ 4 n]
+      rw [ite_eq_left hn, e1, pow_succ 4 n]
       omega
     · have e1 : min (n + 1) K = K := by omega
       have e2 : min n K = K := by omega
       rw [e2] at ih
-      rw [if_neg hn, e1]
+      rw [ite_eq_right hn, e1]
       omega
 
 /-- **The search for `K`** (PDF p. 43): returns the table `[3^{2^0}, …, 3^{2^K}]` and `K`, time
@@ -933,11 +933,11 @@ theorem detB_kC (B : ℕ) :
       · have hnd : ¬ (2 : ℤ) ^ (B + 2) < (3 : ℤ) ^ 2 ^ min y K := by
           rw [show min y K = y by omega]
           exact_mod_cast HenselSqrt.Kf_min B hy
-        simp only [hnd, ↓reduceIte, if_pos hy]
+        simp only [hnd, ↓reduceIte, ite_eq_left hy]
         have hyK : 2 ^ (y + 1) ≤ 2 ^ K := Nat.pow_le_pow_right (by norm_num) hy
         unfold kPass
         simp only [HenselSqrt.getLastD_pow3Table]
-        rw [if_neg hnd]
+        rw [ite_eq_right hnd]
         refine ⟨?_, prim.C * 2 ^ (y + 1) + (2 ^ (y + 2) + 1), ?_, ?_⟩
         · rw [show min y K = y by omega, show min (y + 1) K = y + 1 by omega,
             HenselSqrt.pow3Table_succ, ← pow_two, ← pow_mul, pow_succ]
@@ -963,10 +963,10 @@ theorem detB_kC (B : ℕ) :
       · have hd : (2 : ℤ) ^ (B + 2) < (3 : ℤ) ^ 2 ^ min y K := by
           rw [show min y K = K by omega]
           exact_mod_cast HenselSqrt.Kf_spec B
-        simp only [hd, ↓reduceIte, if_neg hy]
+        simp only [hd, ↓reduceIte, ite_eq_right hy]
         unfold kPass
         simp only [HenselSqrt.getLastD_pow3Table]
-        rw [if_pos hd]
+        rw [ite_eq_left hd]
         refine ⟨by rw [show min y K = K by omega, show min (y + 1) K = K by omega], 0,
           (detB_pure _).mono le_rfl le_rfl, ?_⟩
         have b := hbits (min y K) (by omega)

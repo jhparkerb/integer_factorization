@@ -166,7 +166,7 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   have hq0 : 0 < q := hq.pos
   obtain ⟨cacc, hcacc⟩ := X.boxDrawC_some prim hT hq0 rfl hb
   have hY : ∀ e ∈ H, e.2.1 * e.2.2 ≠ 0 := fun e he => (mul_pos (hH e he).1 (hH e he).2).ne'
-  rw [X.nodeTrial_eq, if_neg (not_not.2 hne)]
+  rw [X.nodeTrial_eq, ite_eq_right (not_not.2 hne)]
   unfold nodeTrialC
   dsimp only
   refine TrialLE.box hne (X.ok_boxDrawC prim _ _).1 (X.ok_boxDrawC prim _ _).2
@@ -184,8 +184,8 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_gcdC _ _)) (prim.out_gcdC _ _) ?_
   by_cases h1 : Int.gcd w.1 w.2 = 1
   swap
-  · rw [if_neg h1, if_pos h1]; exact TrialLE.pure_skip _ _ _
-  rw [if_pos h1, if_neg (not_not.2 h1)]
+  · rw [ite_eq_right h1, ite_eq_left h1]; exact TrialLE.pure_skip _ _ _
+  rw [ite_eq_left h1, ite_eq_right (not_not.2 h1)]
   -- `g* = gcd(a g₁ − b g₀, N)` and its gate
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
@@ -194,11 +194,11 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   unfold Comp.gateC
   set g := Int.gcd (w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) (X.C.P.N : ℤ) with hg
   by_cases h2 : 1 < g ∧ g < X.C.P.N
-  · rw [if_pos h2, if_pos h2]; exact TrialLE.pure_split _ _ _ _
-  rw [if_neg h2, if_neg h2]
+  · rw [ite_eq_left h2, ite_eq_left h2]; exact TrialLE.pure_split _ _ _ _
+  rw [ite_eq_right h2, ite_eq_right h2]
   by_cases h3 : g = X.C.P.N
-  · rw [if_pos h3, if_pos h3]; exact TrialLE.pure_skip _ _ _
-  rw [if_neg h3, if_neg h3]
+  · rw [ite_eq_left h3, ite_eq_left h3]; exact TrialLE.pure_skip _ _ _
+  rw [ite_eq_right h3, ite_eq_right h3]
   have hg1 : g = 1 := by
     have : g ≠ 0 := by
       rw [hg]; intro h0
@@ -214,34 +214,34 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   have hiff := X.ancOK_iff H hH hw h1 hg1
   by_cases h4 : ∀ e ∈ H, X.ancOK q s (X.C.P.Efun q) H w e
   swap
-  · rw [decide_eq_false h4, if_neg Bool.false_ne_true, if_pos (fun h => h4 (hiff.1 h))]
+  · rw [decide_eq_false h4, ite_eq_right Bool.false_ne_true, ite_eq_left (fun h => h4 (hiff.1 h))]
     exact TrialLE.pure_skip _ _ _
-  rw [decide_eq_true h4, if_pos rfl, if_neg (not_not.2 (hiff.2 h4))]
+  rw [decide_eq_true h4, ite_eq_left rfl, ite_eq_right (not_not.2 (hiff.2 h4))]
   -- `C_ι = f_ι(a)/q`
   refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_divC _ _)) (prim.out_divC _ _) ?_
   dsimp only
   by_cases h5 : (q : ℤ) ∣ X.fs ι w
   swap
-  · rw [if_neg (fun h => h5 (Int.dvd_of_emod_eq_zero h)), if_pos h5]
+  · rw [ite_eq_right (fun h => h5 (Int.dvd_of_emod_eq_zero h)), ite_eq_left h5]
     exact TrialLE.pure_skip _ _ _
-  rw [if_pos (Int.emod_eq_zero_of_dvd h5), if_neg (not_not.2 h5)]
+  rw [ite_eq_left (Int.emod_eq_zero_of_dvd h5), ite_eq_right (not_not.2 h5)]
   -- `C_{ι′}` and the range checks
   refine TrialLE.det_bind_v (Comp.Ok.meas (X.ok_fC prim _ _)) (X.out_fC prim _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   by_cases h6 : 1 ≤ X.fs ι w / q ∧ X.fs ι w / q ≤ s
   swap
-  · rw [decide_eq_false h6, if_neg Bool.false_ne_true,
-      if_pos (fun h => h6 ⟨h.1, h.2.1⟩)]
+  · rw [decide_eq_false h6, ite_eq_right Bool.false_ne_true,
+      ite_eq_left (fun h => h6 ⟨h.1, h.2.1⟩)]
     exact TrialLE.pure_skip _ _ _
-  rw [decide_eq_true h6, if_pos rfl]
+  rw [decide_eq_true h6, ite_eq_left rfl]
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_rangeC _ _)) (out_rangeC _ _) ?_
   by_cases h6' : 1 ≤ X.fs ι.other w ∧ X.fs ι.other w ≤ s
   swap
-  · rw [decide_eq_false h6', if_neg Bool.false_ne_true,
-      if_pos (fun h => h6' ⟨h.2.2.1, h.2.2.2⟩)]
+  · rw [decide_eq_false h6', ite_eq_right Bool.false_ne_true,
+      ite_eq_left (fun h => h6' ⟨h.2.2.1, h.2.2.2⟩)]
     exact TrialLE.pure_skip _ _ _
-  rw [decide_eq_true h6', if_pos rfl, if_neg (not_not.2 ⟨h6.1, h6.2, h6'.1, h6'.2⟩)]
+  rw [decide_eq_true h6', ite_eq_left rfl, ite_eq_right (not_not.2 ⟨h6.1, h6.2, h6'.1, h6'.2⟩)]
   -- the tuned parameters
   refine TrialLE.det_bind_v (Comp.Ok.meas (prim.ok_powC _ _)) (prim.out_powC _ _) ?_
   refine TrialLE.det_bind_v (Comp.Ok.meas (DetCost.ok_run _)) (DetCost.out_run _) ?_
@@ -258,10 +258,10 @@ theorem nodeTrialC_trialLE {fac : ℕ → Comp (List (ℕ × ℕ))}
   by_cases h7 : (2 : ℤ) ^ 100 ≤ ((X.tunedNode j q w).1.2 : ℤ) ∧
       (2 : ℤ) ^ 100 ≤ ((X.tunedNode j q w).2.2 : ℤ)
   swap
-  · rw [if_neg h7, if_pos (by
+  · rw [ite_eq_right h7, ite_eq_left (by
       by_contra hc; push Not at hc; exact h7 ⟨by exact_mod_cast hc.1, by exact_mod_cast hc.2⟩)]
     exact TrialLE.pure_skip _ _ _
-  rw [if_pos h7, if_neg (by
+  rw [ite_eq_left h7, ite_eq_right (by
     push Not; exact ⟨by exact_mod_cast h7.1, by exact_mod_cast h7.2⟩)]
   -- `FactorPos(C_ι)`, `FactorPos(C_{ι′})`, `p_acc`
   refine TrialLE.det_bind_v (Comp.Ok.meas (ok_factorPosC fac hfacOk _))

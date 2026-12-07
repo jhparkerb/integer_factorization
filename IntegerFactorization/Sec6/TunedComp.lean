@@ -84,14 +84,14 @@ theorem out_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) (ω : ℕ → Bool) :
   unfold Primitives.ceilDivIntC
   rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
   by_cases hz : (a / b, a % b).2 = 0
-  · rw [if_pos hz]
+  · rw [ite_eq_left hz]
     have hr : a % b = 0 := hz
-    simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, hr, if_pos]
+    simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, hr, ite_eq_left]
     ring
-  · rw [if_neg hz]
+  · rw [ite_eq_right hz]
     have hr : a % b ≠ 0 := hz
     rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
-    simp only [Comp.out, Comp.pure, Option.map_some, if_neg hr]
+    simp only [Comp.out, Comp.pure, Option.map_some, ite_eq_right hr]
 
 theorem ok_ceilDivIntC (a b : ℤ) (hb : b ≠ 0) : (prim.ceilDivIntC a b hb).Ok := by
   unfold Primitives.ceilDivIntC
@@ -108,12 +108,12 @@ theorem ceilDivInt_val (a b : ℤ) (hb : 0 < b) :
   rw [hceil]
   have h1 := Int.mul_ediv_add_emod a b
   by_cases hr : a % b = 0
-  · rw [if_pos hr]; rw [hr] at h1
+  · rw [ite_eq_left hr]; rw [hr] at h1
     have key : (-a) / b = -(a / b) := by
       have heq : (-a) = 0 + b * (-(a / b)) := by linear_combination h1
       rw [heq, Int.add_mul_ediv_left _ _ hb.ne', Int.zero_ediv, zero_add]
     rw [key]; ring
-  · rw [if_neg hr]
+  · rw [ite_eq_right hr]
     have hrpos : 0 < a % b := lt_of_le_of_ne (Int.emod_nonneg a hb.ne') (Ne.symm hr)
     have hml := Int.emod_lt_of_pos a hb
     have key : (-a) / b = -(a / b) - 1 := by
@@ -171,7 +171,7 @@ theorem detB_ceilDivIntC {a b : ℤ} {E : ℕ} (hb : b ≠ 0) (hE : 2 ≤ E)
       refine (prim.detB_divmod hb (by omega) ha hb').bind_le (t₂ := prim.C * E ^ 2) (s₂ := 0)
         ?_ ?_ ?_
       · dsimp only
-        rw [if_pos hz]
+        rw [ite_eq_left hz]
         exact (Comp.detB_pure (a / b)).mono (Nat.zero_le _) (Nat.zero_le _)
       · nlinarith [Nat.zero_le (prim.C * E ^ 2)]
       · change max (prim.C * E) (Sized.bits (a / b) + Sized.bits (a % b) + 0)
@@ -184,7 +184,7 @@ theorem detB_ceilDivIntC {a b : ℤ} {E : ℕ} (hb : b ≠ 0) (hE : 2 ≤ E)
       refine (prim.detB_divmod hb (by omega) ha hb').bind_le (t₂ := prim.C * E ^ 2)
         (s₂ := 3 * (E + 1) + prim.C * E) ?_ ?_ ?_
       · dsimp only
-        rw [if_neg hz]
+        rw [ite_eq_right hz]
         refine (prim.detB_add (by omega) h1
             (by simpa using Nat.one_lt_two_pow (show E ≠ 0 by omega))).bind_le
           (t₂ := 0) (s₂ := E + 1)
@@ -547,7 +547,7 @@ theorem detB_ygridC {yk ℓ E : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
     rw [FixedPoint.scaleFloor_neg (P := P.Plog) ht (max 1 yk) 1, hexp]
   unfold ygridC
   refine hmain.of_eq ?_
-  simp only [if_true]
+  simp only [ite_true]
   rw [hgrid, Int.toNat_of_nonneg (by apply Int.ediv_nonneg (by positivity); positivity)]
 
 /-- **`ygridC` at a coarse `E`** (the `ℓ > 0` branch): packages `scaleBound_gen` into `detB_ygridC`.
@@ -605,7 +605,7 @@ theorem detB_ygridC_zero {yk E : ℕ}
     rw [abs_zero, Rat.num_zero, Int.toNat_zero, Rat.den_zero]
     exact expSum_zero_one (by omega)
   have hexpdy : FixedPoint.expDy P.Plog (ygT P 0) = 1 := by
-    rw [FixedPoint.expDy_eq_expSumAt, if_pos hz.ge, hsa, Nat.cast_pow, Nat.cast_two,
+    rw [FixedPoint.expDy_eq_expSumAt, ite_eq_left hz.ge, hsa, Nat.cast_pow, Nat.cast_two,
       div_self (by positivity)]
   have hgv : (ygridVal P yk 0 : ℤ) = ((max 1 yk : ℕ) : ℤ) := by
     unfold ygridVal
@@ -613,7 +613,7 @@ theorem detB_ygridC_zero {yk E : ℕ}
   have hmain := prim.detB_expScaleFloorC hsc true
   unfold ygridC
   refine hmain.of_eq ?_
-  simp only [if_true]
+  simp only [ite_true]
   rw [hES, Nat.cast_one, one_mul, Nat.cast_pow, Nat.cast_two,
     Int.mul_ediv_cancel _ (by positivity : (2 : ℤ) ^ expW P.Plog (ygT P 0) ≠ 0), hgv]
 
@@ -737,7 +737,7 @@ theorem out_u0C (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk) (hP
   unfold u0C
   rw [Comp.out_bind, hXout, Option.bind_some, Comp.out_bind, hYout, Option.bind_some,
     Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some,
-    Comp.out_bind, Primitives.out_subC, Option.bind_some, dif_pos hD,
+    Comp.out_bind, Primitives.out_subC, Option.bind_some, dite_eq_left hD,
     out_ceilDivIntC, ceilDivInt_val _ _ hD]
   unfold u0rawVal
   congr 2
@@ -802,7 +802,7 @@ theorem detB_u0C {X : ℚ} {yk Lx Ly E tX sX tY sY : ℕ} (hX1 : 1 ≤ X) (hyk1 
           (t₂ := 3 * (prim.C * E ^ 2)) (s₂ := 6 * (E + 1) + prim.C * E) ?_ (le_refl _) ?_
         · refine (prim.detB_subC (by omega) hbE hP1E).bind_le
             (t₂ := 2 * (prim.C * E ^ 2)) (s₂ := 5 * (E + 1) + prim.C * E) ?_ (by omega) ?_
-          · rw [dif_pos hD]
+          · rw [dite_eq_left hD]
             exact detB_ceilDivIntC prim hD.ne' hE haE hdivE
           · have bh := LapCost.bits_int_le hbhE
             omega
@@ -871,7 +871,7 @@ theorem out_lstarC (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk)
     Comp.out_bind, Primitives.out_subC, Option.bind_some,
     Comp.out_bind, DetCost.out_run, Option.bind_some,
     Comp.out_bind, DetCost.out_run, Option.bind_some]
-  rw [dif_pos hden, out_floorDivIntC_eq prim _ _ hden]
+  rw [dite_eq_left hden, out_floorDivIntC_eq prim _ _ hden]
   congr 1
   unfold lstarRawVal
   have ha := lnhC_eq P X hX1
@@ -955,7 +955,7 @@ theorem detB_lstarC {X : ℚ} {yk Lx Ly E : ℕ} {u0 a b c : ℤ} {tX sX tY sY t
                       (s₂ := 6 * (E + 1) + prim.C * E) ?_ (by omega) ?_
                     · refine (prim.detB_mul hE1 hu0E hPE).bind_le (t₂ := 2 * (prim.C * E ^ 2))
                         (s₂ := 5 * (E + 1) + prim.C * E) ?_ (by omega) ?_
-                      · rw [dif_pos hden0]
+                      · rw [dite_eq_left hden0]
                         exact detB_floorDivIntC prim hden0.ne' hE hnumE hdenE
                       · omega
                     · omega
@@ -991,12 +991,12 @@ theorem tuned_eq (X : ℚ) (k : ℕ) :
   unfold Params.tuned
   by_cases h0 : TunedIn P X k
   · by_cases h1 : TunedOut P (P.u0raw X k) (P.ℓstar X k)
-    · rw [if_pos h0, if_pos h1, if_pos]
+    · rw [ite_eq_left h0, ite_eq_left h1, ite_eq_left]
       exact ⟨h0.1, h0.2.1, h0.2.2.1, h0.2.2.2.1, h0.2.2.2.2, h1⟩
-    · rw [if_pos h0, if_neg h1, if_neg]
+    · rw [ite_eq_left h0, ite_eq_right h1, ite_eq_right]
       rintro ⟨a, b, c, d, e, f, g, h⟩
       exact h1 ⟨f, g, h⟩
-  · rw [if_neg h0, if_neg]
+  · rw [ite_eq_right h0, ite_eq_right]
     rintro ⟨a, b, c, d, e, -⟩
     exact h0 ⟨a, b, c, d, e⟩
 
@@ -1044,20 +1044,20 @@ theorem detB_tunedC {X : ℚ} {k Lx Ly E : ℕ} {tU sU tL sL tG sG : ℕ} (hin :
       (max sU ((E + 1) + max sL ((E + 1) + max sG (E + 1)))) := by
   have bu := LapCost.bits_int_le hu0E
   have bl := LapCost.bits_int_le hlsE
-  rw [tuned_eq, if_pos hin]
+  rw [tuned_eq, ite_eq_left hin]
   unfold tunedC
-  rw [if_pos hin]
+  rw [ite_eq_left hin]
   refine hU.bind_le (t₂ := tL + tG) (s₂ := max sL ((E + 1) + max sG (E + 1)))
     ?_ (by omega) (max_le_max (le_refl _) (by omega))
   refine hL.bind_le (t₂ := tG) (s₂ := max sG (E + 1)) ?_ (by omega)
     (max_le_max (le_refl _) (by omega))
   by_cases hg : TunedOut P (P.u0raw X k) (P.ℓstar X k)
-  · rw [if_pos hg, if_pos hg]
+  · rw [ite_eq_left hg, ite_eq_left hg]
     have bg := LapCost.bits_int_le (hygE hg)
     refine (hYg hg).bind_le (t₂ := 0) (s₂ := 0) ?_ (by omega) ?_
     · exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
     · exact max_le_max (le_refl _) (by omega)
-  · rw [if_neg hg, if_neg hg]
+  · rw [ite_eq_right hg, ite_eq_right hg]
     exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
 
 /-! ### Coarse assembly: `u₀`, `ℓ*`, `tuned` at a single operand bound `E` -/

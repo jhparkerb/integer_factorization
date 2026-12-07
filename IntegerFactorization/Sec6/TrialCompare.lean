@@ -223,7 +223,7 @@ theorem drawB (prim : Primitives) {P Q T : ℕ} (hPQ : P ≤ Q) (hQ : 1 ≤ Q) (
     · rw [k2]; exact Comp.meas_pure _
     · rw [k1]; exact Comp.meas_pure _
   have hd : prim.drawB P Q T = (prim.bernoulli P Q T hPQ hQ hT).1 := by
-    unfold Primitives.drawB; rw [dif_pos (⟨hPQ, hQ, hT⟩ : P ≤ Q ∧ 1 ≤ Q ∧ 1 ≤ T)]
+    unfold Primitives.drawB; rw [dite_eq_left (⟨hPQ, hQ, hT⟩ : P ≤ Q ∧ 1 ≤ Q ∧ 1 ≤ T)]
   rw [hd]
   obtain ⟨⟨hm, -, -⟩, hf, -, -⟩ := (prim.bernoulli P Q T hPQ hQ hT).2
   set f := failProb (prim.bernoulli P Q T hPQ hQ hT).1 with hfdef
@@ -249,7 +249,8 @@ theorem drawB (prim : Primitives) {P Q T : ℕ} (hPQ : P ≤ Q) (hQ : 1 ≤ Q) (
   · rw [outProb_bernoulli_bind prim hPQ hQ hT hkm, k0, k1, k2, hacc, e0 _ id, e1 _ id, zero_mul,
       zero_add, zero_mul, add_zero]
     by_cases hb : proj a = b
-    · rw [outProb_pure_true (TrialStep.accept a) (TrialStep.IsAcc proj b) hb, if_pos hb, one_mul,
+    · rw [outProb_pure_true (TrialStep.accept a) (TrialStep.IsAcc proj b) hb, ite_eq_left hb,
+      one_mul,
         hofr]
       exact ENNReal.div_le_div_right (mul_le_of_le_one_left zero_le hf1) _
     · rw [outProb_pure_false (TrialStep.accept a) (TrialStep.IsAcc proj b) hb, zero_mul]
@@ -257,10 +258,11 @@ theorem drawB (prim : Primitives) {P Q T : ℕ} (hPQ : P ≤ Q) (hQ : 1 ≤ Q) (
   · rw [outProb_bernoulli_bind prim hPQ hQ hT hkm, k0, k1, k2, hacc, e0 _ id, e1 _ id, zero_mul,
       zero_add, zero_mul, add_zero]
     by_cases hb : proj a = b
-    · rw [outProb_pure_true (TrialStep.accept a) (TrialStep.IsAcc proj b) hb, if_pos hb, one_mul,
+    · rw [outProb_pure_true (TrialStep.accept a) (TrialStep.IsAcc proj b) hb, ite_eq_left hb,
+      one_mul,
         hofr, ← mul_div_assoc]
       exact ENNReal.div_le_div_right (mul_le_mul' hfT le_rfl) _
-    · rw [if_neg hb, ENNReal.ofReal_zero, mul_zero]; exact zero_le
+    · rw [ite_eq_right hb, ENNReal.ofReal_zero, mul_zero]; exact zero_le
   · rw [outProb_bernoulli_bind prim hPQ hQ hT hkm, k0, k1, k2, hskip, hofs,
       e0 _ (by simp), outProb_pure_false _ (· = TrialStep.skip) (by simp),
       outProb_pure_true _ (· = TrialStep.skip) rfl, zero_mul, zero_add, zero_mul, zero_add, one_mul]
@@ -292,7 +294,7 @@ theorem box {γ : Type} [DecidableEq γ] [Sized γ] [Countable γ] {S : Finset �
   have hae : coinMeasure {ω | ∀ v ∈ insert none (S.image some), bx.out ω ≠ some v} = 0 := by
     refine measure_mono_null (t := ⋃ w : γ, ⋃ (_ : w ∉ S), {ω | bx.out ω = some (some w)})
       (fun ω hω => ?_) (measure_iUnion_null fun w => measure_iUnion_null fun hw => by
-        have := hu w; rw [if_neg hw] at this; simpa [Comp.outProb] using this)
+        have := hu w; rw [ite_eq_right hw] at this; simpa [Comp.outProb] using this)
     simp only [Set.mem_ofPred_eq, Finset.mem_insert, Finset.mem_image] at hω
     obtain ⟨⟨v, k'⟩, hv⟩ := Option.isSome_iff_exists.1 (hhalt ω)
     have ho : bx.out ω = some v := by simp [Comp.out, hv]
@@ -307,7 +309,7 @@ theorem box {γ : Type} [DecidableEq γ] [Sized γ] [Countable γ] {S : Finset �
     rw [Comp.outProb_bind_out hbx hkm, Comp.lintegral_out_eq_sum hbx _ hae,
       Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h)]
     congr 1
-    exact Finset.sum_congr rfl fun w hw => by rw [hu w, if_pos hw]
+    exact Finset.sum_congr rfl fun w hw => by rw [hu w, ite_eq_left hw]
   -- total mass
   have hsum : (S.card : ℝ≥0∞) * u + bx.outProb (· = none) = 1 := by
     have h1 : ∫⁻ ω, (bx.out ω).elim 0 (fun _ => (1 : ℝ≥0∞)) ∂coinMeasure = 1 := by
@@ -317,7 +319,7 @@ theorem box {γ : Type} [DecidableEq γ] [Sized γ] [Countable γ] {S : Finset �
       simp [this]
     rw [Comp.lintegral_out_eq_sum hbx _ hae, Finset.sum_insert (by simp),
       Finset.sum_image (fun _ _ _ _ h => Option.some.inj h)] at h1
-    rw [Finset.sum_congr rfl fun w hw => by rw [hu w, if_pos hw], Finset.sum_const,
+    rw [Finset.sum_congr rfl fun w hw => by rw [hu w, ite_eq_left hw], Finset.sum_const,
       nsmul_eq_mul] at h1
     simpa [add_comm] using h1
   -- the exact law
@@ -368,7 +370,7 @@ theorem box {γ : Type} [DecidableEq γ] [Sized γ] [Countable γ] {S : Finset �
           Finset.sum_le_sum fun w hw => mul_le_mul' ((hR w hw).skip_le) le_rfl
       _ = (∑ w ∈ S, ENNReal.ofReal ((F w).prob (· = .skip))) * u := by rw [Finset.sum_mul]
       _ ≤ _ := hule _
-  · rw [hlaw, hk0, Comp.outProb_pure, if_pos rfl, one_mul]
+  · rw [hlaw, hk0, Comp.outProb_pure, ite_eq_left rfl, one_mul]
     refine add_le_add hnone ?_
     calc ∑ w ∈ S, (k (some w)).outProb (· = .fail) * u ≤ ∑ w ∈ S, δ * u :=
           Finset.sum_le_sum fun w hw => mul_le_mul' (hR w hw).fail_le le_rfl
@@ -456,7 +458,7 @@ theorem trialLoopC_ok_succ {trial : Comp (TrialStep α)} (h : trial.Meas) (proj 
     · simp [outProb_pure_false _ _ (show ¬ DOut.IsOk proj b DOut.fail from id), TrialStep.IsAcc]
     · simp [outProb_pure_false _ _ (show ¬ DOut.IsOk proj b (DOut.split g) from id),
         TrialStep.IsAcc]
-    · simp only [Option.elim_some, reduceCtorEq, if_false]
+    · simp only [Option.elim_some, reduceCtorEq, ite_false]
       rw [Comp.outProb_pure]
       simp only [DOut.IsOk, TrialStep.IsAcc]
       congr

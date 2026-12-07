@@ -251,7 +251,7 @@ theorem Spec.Ttry_win (hP : P.Spec) (q : ℕ) (_ : P.B < q) (_ : q ≤ P.Q0) (κ
   have hk : ((kappaQ κ : ℚ) : ℝ) = κ := by
     rcases hκ with rfl | rfl
     · simp [kappaQ]
-    · rw [kappaQ, if_neg (by norm_num)]; norm_num
+    · rw [kappaQ, ite_eq_right (by norm_num)]; norm_num
   have hN : (0 : ℝ) ≤ log P.N := Real.log_natCast_nonneg _
   have h1 := (abs_le.1 hP.L1h_err).1
   have hL : (0 : ℝ) ≤ P.L1h + 1 := by

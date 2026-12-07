@@ -234,7 +234,7 @@ theorem cuberoot_le {A : ℤ} {P K : ℕ} (hP : 30 ≤ P) (hA : A ≤ 2 ^ (3 * P
   have hcube : rootFloor 3 (A / 2 ^ (3 * P - 90)).toNat ^ 3 ≤ 2 ^ 93 * K ^ 3 := le_trans hc1 hnat
   have heq : (2 ^ 31 * K) ^ 3 = 2 ^ 93 * K ^ 3 := by ring
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hlt := Nat.pow_lt_pow_left hcon (n := 3) (by omega)
   omega
 
@@ -277,7 +277,7 @@ theorem rtL1q_le {N E : ℕ} (h : BOK N E) : rtL1q N ≤ 2 ^ 31 * (E + 3) := by
   set r := rootFloor 4 (L1sc N).toNat with hr
   have h4 : r ^ 4 ≤ 2 ^ 90 * (2 ^ 31 * (E + 3)) := le_trans hc1 hnat
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hlt := Nat.pow_lt_pow_left hcon (n := 4) (by omega)
   have hE3 : E + 3 ≤ (E + 3) ^ 4 := Nat.le_self_pow (by omega) _
   have : (2 ^ 31 * (E + 3)) ^ 4 = 2 ^ 124 * (E + 3) ^ 4 := by ring
@@ -509,7 +509,7 @@ theorem pb_paramExpC {Pl : ℕ} {c d : ℤ} {E : ℕ} (hE : 10000 ≤ E) (hPl : 
         max (15 * (EX E + 1) + prim.C * EX E) (EX E + 1 + 0)))) := by
     rw [paramExpC]
     refine h1.bind_bits hb1 ?_
-    rw [dif_neg hdne]
+    rw [dite_eq_right hdne]
     refine h2.bind_bits hb2 ?_
     dsimp only
     exact h3.bind_bits hb3 (detB_pure _)
@@ -844,13 +844,13 @@ theorem pb_paramExpKC {Pl : ℕ} {k c d : ℤ} {E : ℕ} (hE : 10000 ≤ E) (hPl
       (-((-(k * ((expSum W c d n : ℕ) : ℤ))) / 2 ^ W)).toNat (prim.Tq E) (prim.Sq E) := by
     rw [paramExpKC]
     refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
-    rw [dif_neg hdne]
+    rw [dite_eq_right hdne]
     refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
     dsimp only
     refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
     refine DetB.chain h4 hb4 ?_ ?_ ?_ ?_
     refine DetB.chain h5 hb5 ?_ ?_ ?_ ?_
-    rw [dif_neg hD0]
+    rw [dite_eq_right hD0]
     refine DetB.chain h6 hb6 ?_ ?_ ?_ ?_
     exact DetB.pure_le _ _ _
     all_goals omega
@@ -950,13 +950,13 @@ theorem pb_paramExpNegKC {Pl : ℕ} {k c d : ℤ} {E : ℕ} (hE : 10000 ≤ E) (
       (-((-(k * (2 : ℤ) ^ W)) / ((expSum W c d n : ℕ) : ℤ))).toNat (prim.Tq E) (prim.Sq E) := by
     rw [paramExpNegKC]
     refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
-    rw [dif_neg hdne]
+    rw [dite_eq_right hdne]
     refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
     dsimp only
     refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
     refine DetB.chain h4 hb4 ?_ ?_ ?_ ?_
     refine DetB.chain h5 hb5 ?_ ?_ ?_ ?_
-    rw [dif_neg hSne]
+    rw [dite_eq_right hSne]
     refine DetB.chain h6 hb6 ?_ ?_ ?_ ?_
     exact DetB.pure_le _ _ _
     all_goals omega
@@ -1257,7 +1257,7 @@ theorem pb_paramWC {a b E : ℕ} (hE : 1 ≤ E) (ha : a < 2 ^ EX E) (hb : b < 2 
       rw [paramWC]
       refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
       refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-      rw [dif_pos hden]
+      rw [dite_eq_left hden]
       exact DetB.pure_le _ _ _
       all_goals omega
     exact ⟨hch.of_eq (by simp), by simpa using hbitsW⟩
@@ -1271,7 +1271,7 @@ theorem pb_paramWC {a b E : ℕ} (hE : 1 ≤ E) (ha : a < 2 ^ EX E) (hb : b < 2 
       rw [paramWC]
       refine DetB.chain h1 hb1 ?_ ?_ ?_ ?_
       refine DetB.chain h2 hb2 ?_ ?_ ?_ ?_
-      rw [dif_neg hden]
+      rw [dite_eq_right hden]
       refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
       exact DetB.pure_le _ _ _
       all_goals omega
@@ -1422,7 +1422,7 @@ theorem pb_paramR2C {N E : ℕ} (h : BOK N E) : prim.PB E (prim.paramR2C N (R1 N
   dsimp only
   rw [Int.toNat_natCast]
   refine DetB.chain h3 hb3 ?_ ?_ ?_ ?_
-  rw [dif_neg hv1ne]
+  rw [dite_eq_right hv1ne]
   exact h4.mono (by omega) (by omega)
   all_goals omega
 
@@ -1535,7 +1535,7 @@ theorem pb_paramPlogC {N E : ℕ} (h : BOK N E) :
     refine DetB.chain h8 hb8 ?_ ?_ ?_ ?_
     refine DetB.chain h9 hb9 ?_ ?_ ?_ ?_
     refine DetB.chain h10 hb10 ?_ ?_ ?_ ?_
-    rw [dif_neg hp60ne]
+    rw [dite_eq_right hp60ne]
     refine DetB.chain h11 hb11 ?_ ?_ ?_ ?_
     exact DetB.pure_le _ _ _
     all_goals omega
@@ -1700,7 +1700,7 @@ theorem pb_paramUpsC {N E : ℕ} (h : BOK N E) :
   rw [paramUpsC]
   refine DetB.chain h1' hb1 ?_ ?_ ?_ ?_
   refine DetB.chain h2' hb2 ?_ ?_ ?_ ?_
-  rw [dif_neg hR2]
+  rw [dite_eq_right hR2]
   refine DetB.chain h3' hb3 ?_ ?_ ?_ ?_
   exact h4'.mono (by omega) (by omega)
   all_goals omega

@@ -94,7 +94,7 @@ theorem prob_skip_add_acceptKey_le {α κ : Type} [DecidableEq κ] (d : Dist (Tr
   | fail => simp
   | split g => simp
   | accept b =>
-    simp only [reduceCtorEq, if_false, zero_add, TrialStep.accept.injEq, exists_eq_left']
+    simp only [reduceCtorEq, ite_false, zero_add, TrialStep.accept.injEq, exists_eq_left']
     rw [Finset.sum_ite_eq]
     split_ifs <;> norm_num
 
@@ -156,7 +156,7 @@ theorem coin_map_probKey (p : ℝ) (w : ℤ × ℤ) (n : ℤ) :
 theorem prob_acceptKey_pure {o : TrialStep ((ℤ × ℤ) × ℤ)} (w : ℤ × ℤ) (h : ∀ b, o ≠ .accept b) :
     (Dist.pure o).prob (fun o' => ∃ x, o' = .accept x ∧ x.1 = w) = 0 := by
   simp only [Dist.prob, Dist.expect_pure]
-  rw [if_neg]
+  rw [ite_eq_right]
   rintro ⟨x, hx, -⟩; exact h x hx
 
 /-- The acceptance probability of `w` after drawing `w` is at most `X_w^{(0)}(c̃⁽¹⁾)`. -/
@@ -178,7 +178,7 @@ theorem rootTrial_prob_accept (q₀ : ℕ) {w : ℤ × ℤ}
       (X.rootF q₀ w).prob (fun o => ∃ x, o = .accept x ∧ x.1 = w) /
         (X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)).card := by
   classical
-  rw [rootTrial_eq, if_neg (not_not.2 ⟨w, hw⟩)]
+  rw [rootTrial_eq, ite_eq_right (not_not.2 ⟨w, hw⟩)]
   unfold Dist.prob
   rw [Dist.expect_bind, Dist.expect_uniform]
   congr 1
@@ -389,8 +389,9 @@ theorem rootF_accept_eq (q₀ : ℕ) (w : ℤ × ℤ) (h1 : Int.gcd w.1 w.2 = 1)
       max 0 (min 1 (wt (X.C.tuned0 w).2 (X.C.tuned0 w).1 (X.fs .one w) : ℝ)) := by
   classical
   unfold rootF
-  rw [if_neg (not_not.2 h1), h2, if_neg (by omega), if_neg (by omega), if_neg (not_not.2 h4),
-    if_neg h5, if_neg (not_not.2 h6)]
+  rw [ite_eq_right (not_not.2 h1), h2, ite_eq_right (by omega), ite_eq_right (by omega),
+    ite_eq_right (not_not.2 h4),
+    ite_eq_right h5, ite_eq_right (not_not.2 h6)]
   exact coin_map_probKey _ _ _
 
 end DescCtx
@@ -423,7 +424,7 @@ theorem DescCtx.root_pass {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) (hC 
     have : 0 < q₀ := hqp.pos
     exact_mod_cast this
   have hz1 : 1 ≤ z := by
-    by_contra h; rw [← hzz] at hwt; unfold wt at hwt; rw [if_neg (by omega)] at hwt
+    by_contra h; rw [← hzz] at hwt; unfold wt at hwt; rw [ite_eq_right (by omega)] at hwt
     exact lt_irrefl _ hwt
   have hzG : z ≤ C.P.G := by
     obtain ⟨b1, b2, b3, b4⟩ := Params.box_facts haB
@@ -702,7 +703,7 @@ theorem slice_rootKid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P =
       refine Finset.prod_eq_one fun t₁ _ => Finset.prod_eq_one fun t₂ _ => ?_
       have h1 := t₁.2; have h2 := t₂.2
       simp only [NodeData.anc, TNode.toND, hl1] at h1 h2
-      rw [if_neg]
+      rw [ite_eq_right]
       intro hlt
       have : (t₁ : ℕ) < t₂ := hlt
       omega
@@ -787,21 +788,21 @@ theorem E2_rootStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
     unfold DescCtx.rootStep
     by_cases hLG : X.LocGoodRoot q₀
     swap
-    · rw [if_neg hLG, mul_zero]; exact hR0
-    rw [if_pos hLG, Finset.mul_sum]
+    · rw [ite_eq_right hLG, mul_zero]; exact hR0
+    rw [ite_eq_left hLG, Finset.mul_sum]
     calc _ ≤ ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀),
           (if w ∈ R then 2 / μ * (Xw w c c' * Ψ w c c') else 0) :=
           Finset.sum_le_sum fun w _ => by
             by_cases hN : X.NiceRoot q₀ w
             · have hwR : w ∈ R := hN.1
-              rw [if_pos hN, if_pos hwR]
+              rw [ite_eq_left hN, ite_eq_left hwR]
               have ha := hacc C rfl hHyp q₀ hq₀ c (C.LNBt_subset hc) c' (C.LNBt_subset hc') hLG
                 hμpos w hwR
               have hS0 := DescCtx.list_sum_map_nonneg (fun k => hφ k c c') (X.rootKids w)
               have hcs := mul_nonneg (C.core_nonneg c c') hS0
               by_cases hXp : 0 < C.X0a w c
               · have hΨw : Ψ w c c' = C.core c c' * ((X.rootKids w).map fun k => φ k c c').sum := by
-                  simp only [Ψ, ← hX, if_pos (And.intro hN hXp), List.sum_map_mul_left]
+                  simp only [Ψ, ← hX, ite_eq_left (And.intro hN hXp), List.sum_map_mul_left]
                 rw [hΨw]
                 have ha' : X.accRoot q₀ w ≤ 2 / μ * Xw w c c' := by
                   calc X.accRoot q₀ w ≤ 2 * C.X0a w c / μ := ha
@@ -820,7 +821,7 @@ theorem E2_rootStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
                 have hacc0 : X.accRoot q₀ w = 0 := le_antisymm hle (X.accRoot_nonneg q₀ w)
                 rw [hacc0, zero_mul, mul_zero]
                 exact mul_nonneg (by positivity) (mul_nonneg (hXw0 w c c') (hΨ0 w c c'))
-            · rw [if_neg hN, mul_zero, mul_zero]
+            · rw [ite_eq_right hN, mul_zero, mul_zero]
               split_ifs
               · exact mul_nonneg (by positivity) (mul_nonneg (hXw0 w c c') (hΨ0 w c c'))
               · exact le_rfl
@@ -853,7 +854,8 @@ theorem E2_rootStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
           refine C.E2_mono fun d hd d' hd' => le_of_eq ?_
           have h1 := (Finset.mem_filter.1 hd).2
           have h2 := (Finset.mem_filter.1 hd').2
-          simp only [Ψ, if_pos ((hcond d hd d' hd').2 hN), DescCtx.rootKids_congr w h1 h2, ← hX]
+          simp only [Ψ, ite_eq_left ((hcond d hd d' hd').2 hN), DescCtx.rootKids_congr w h1 h2,
+            ← hX]
         refine hle.trans ?_
         rw [C.E2_list_sum]
         have hk : ∀ k ∈ X.rootKids w,
@@ -891,7 +893,7 @@ theorem E2_rootStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
           ((le_of_eq (C.E2_zero_fun F1 F2)).trans (mul_nonneg hLg0 hK))
         have hn : ¬ ((DescCtx.mk C d d').NiceRoot q₀ w ∧ 0 < C.X0a w d) :=
           fun h => hN ((hcond d hd d' hd').1 h)
-        simp only [Ψ, if_neg hn, le_refl]
+        simp only [Ψ, ite_eq_right hn, le_refl]
   -- assembly
   set e := exp (-26 * C.P.llN ^ 2) with he
   have hνsum : ∑ w ∈ R, C.ν0 w = μ := rfl
@@ -979,7 +981,7 @@ theorem one_le_crossInd {w : ℤ × ℤ} {c c' : C.Vec} (hc' : c' ∈ C.Bt) {p :
       = 1 := by
     have hm1 : p ∈ C.crossP w c := Finset.mem_filter.2 ⟨hmem, hp, h1, hb⟩
     have hm2 : c' ∈ C.divF p w := Finset.mem_filter.2 ⟨hc', h2⟩
-    rw [if_pos hm1, if_pos hm2, one_mul]
+    rw [ite_eq_left hm1, ite_eq_left hm2, one_mul]
   calc (1 : ℝ) = _ := hterm.symm
     _ ≤ C.crossInd w c c' :=
       Finset.single_le_sum (f := fun p => (if p ∈ C.crossP w c then (1 : ℝ) else 0) *
@@ -1052,7 +1054,7 @@ theorem E2_X0a_crossInd_le (U : Finset C.Vec) (w : ℤ × ℤ) {ε Lg : ℝ} (h�
           exact mul_le_mul_of_nonneg_left (hcr p hpp.1 h1 h2 hpp.2)
             (C.E0_nonneg fun c _ => hφ0 p c)
         · have : φ p = fun _ => 0 := by
-            funext c; simp only [φ]; rw [if_neg, mul_zero]; intro hm
+            funext c; simp only [φ]; rw [ite_eq_right, mul_zero]; intro hm
             obtain ⟨-, h1, -, h3⟩ := Finset.mem_filter.1 hm; exact hpp ⟨h1, h3⟩
           rw [this, C.E0_zero_fun, zero_mul, zero_mul]
     _ = ε * C.E0 U (fun c => C.X0a w c * ((C.crossP w c).card : ℝ)) := by
@@ -1098,8 +1100,8 @@ theorem DescCtx.rootBad_pt {C : PolyCtx} {q₀ : ℕ} {c c' : C.Vec} (hc' : c' �
   unfold DescCtx.rootBad
   by_cases hLG : X.LocGoodRoot q₀
   swap
-  · rw [if_neg hLG, if_pos (not_le.1 hLG)]; linarith
-  rw [if_pos hLG, if_pos hns, zero_add, if_neg (not_lt.2 hLG), zero_add]
+  · rw [ite_eq_right hLG, ite_eq_left (not_le.1 hLG)]; linarith
+  rw [ite_eq_left hLG, ite_eq_left hns, zero_add, ite_eq_right (not_lt.2 hLG), zero_add]
   have hbox : ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀),
       X.accRoot q₀ w * (if X.NiceRoot q₀ w then 0 else 1) ≤
       ∑ w ∈ R, (2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
@@ -1109,10 +1111,10 @@ theorem DescCtx.rootBad_pt {C : PolyCtx} {q₀ : ℕ} {c c' : C.Vec} (hc' : c' �
             2 / μ * (C.X0a w c * C.crossInd w c c') else 0) :=
           Finset.sum_le_sum fun w _ => by
             by_cases hwR : w ∈ R
-            · rw [if_pos hwR]
+            · rw [ite_eq_left hwR]
               by_cases hN : X.NiceRoot q₀ w
-              · rw [if_pos hN, mul_zero]; exact hterm0 w
-              · rw [if_neg hN, mul_one]
+              · rw [ite_eq_left hN, mul_zero]; exact hterm0 w
+              · rw [ite_eq_right hN, mul_one]
                 have ha : X.accRoot q₀ w ≤ 2 / μ * C.X0a w c := by
                   have := hacc hLG w hwR
                   calc X.accRoot q₀ w ≤ 2 * C.X0a w c / μ := this
@@ -1120,7 +1122,7 @@ theorem DescCtx.rootBad_pt {C : PolyCtx} {q₀ : ℕ} {c c' : C.Vec} (hc' : c' �
                 have hc0 : 0 ≤ 2 / μ * (C.X0a w c * C.crossInd w c c') :=
                   mul_nonneg (by positivity) (mul_nonneg (hX0 w) (C.crossInd_nonneg w c c'))
                 by_cases hE : C.Esk0 w c
-                · rw [if_pos hE]; linarith
+                · rw [ite_eq_left hE]; linarith
                 · have hex : ∃ p : ℕ, p.Prime ∧ C.P.B < p ∧ p ≤ C.P.Y 2 ∧ ¬ (p : ℤ) ∣ w.2 ∧
                       (p : ℤ) ∣ C.f c w.1 w.2 ∧ (p : ℤ) ∣ C.f c' w.1 w.2 := by
                     by_contra hno
@@ -1128,12 +1130,12 @@ theorem DescCtx.rootBad_pt {C : PolyCtx} {q₀ : ℕ} {c c' : C.Vec} (hc' : c' �
                       hno ⟨p, hp, hB, hY, hb, hpq.1, hpq.2⟩⟩
                   obtain ⟨p, hp, hB, hY, hb, h1, h2⟩ := hex
                   have h1c := C.one_le_crossInd hc' hp hB hY hb h1 h2
-                  rw [if_neg hE, mul_zero, zero_add]
+                  rw [ite_eq_right hE, mul_zero, zero_add]
                   calc X.accRoot q₀ w ≤ 2 / μ * C.X0a w c := ha
                     _ ≤ 2 / μ * (C.X0a w c * C.crossInd w c c') :=
                       mul_le_mul_of_nonneg_left (le_mul_of_one_le_right (hX0 w) h1c)
                         (by positivity)
-            · rw [if_neg hwR, hzero w hwR, zero_mul]
+            · rw [ite_eq_right hwR, hzero w hwR, zero_mul]
       _ = ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀) ∩ R,
           (2 / μ * (if C.Esk0 w c then C.X0a w c else 0) +
             2 / μ * (C.X0a w c * C.crossInd w c c')) := Finset.sum_ite_mem _ _ _
@@ -1200,7 +1202,7 @@ theorem rootTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
     hcard.trans (Nat.le_ceil _)
   have hTv := X.valid_rootTrial q₀
   have hfail : (X.rootTrial q₀).prob (fun o => o = .fail) = 0 := by
-    rw [DescCtx.rootTrial_eq, if_neg (not_not.2 hne)]
+    rw [DescCtx.rootTrial_eq, ite_eq_right (not_not.2 hne)]
     unfold Dist.prob
     rw [Dist.expect_bind, Dist.expect_uniform]
     have hz : ∀ a ∈ box,
@@ -1261,7 +1263,7 @@ theorem P0_prime_dvd_f_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp
   have hzz : z = Params.zab C.g₀ C.g₁ q₀ w := rfl
   have hnz : n = q₀ * z := (Int.mul_ediv_cancel' hdvd).symm
   have hz1 : 0 < z := by
-    by_contra h; rw [← hzz] at hwt; unfold wt at hwt; rw [if_neg h] at hwt
+    by_contra h; rw [← hzz] at hwt; unfold wt at hwt; rw [ite_eq_right h] at hwt
     exact lt_irrefl _ hwt
   -- `p ∤ z` since `z` is `B`-smooth
   have hzq : ((z : ℤ) : ℚ) = ((n : ℤ) : ℚ) / q₀ := by

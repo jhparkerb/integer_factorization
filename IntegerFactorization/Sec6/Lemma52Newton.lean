@@ -113,9 +113,9 @@ theorem monic_eq_fz {f : ℤ[X]} (hf : f.Monic) :
   ext j
   rw [coeff_add, coeff_X_pow, coeff_toPolyR, Int.cast_id]
   rcases lt_trichotomy j f.natDegree with hj | rfl | hj
-  · rw [if_neg (by omega), List.getD_eq_getElem _ _ (by simpa using hj)]; simp
-  · rw [if_pos rfl, List.getD_eq_default _ _ (by simp), hf.coeff_natDegree]; simp
-  · rw [if_neg (by omega), List.getD_eq_default _ _ (by simp; omega),
+  · rw [ite_eq_right (by omega), List.getD_eq_getElem _ _ (by simpa using hj)]; simp
+  · rw [ite_eq_left rfl, List.getD_eq_default _ _ (by simp), hf.coeff_natDegree]; simp
+  · rw [ite_eq_right (by omega), List.getD_eq_default _ _ (by simp; omega),
       coeff_eq_zero_of_natDegree_lt hj]; simp
 
 theorem cast_emod_pow {n m : ℕ} (h : n ≤ m) (a : ℤ) :
@@ -462,7 +462,7 @@ theorem sum_chainT (d K C : ℕ) :
   rw [min_self, ← List.range_eq_range'] at h
   have h2 : ((List.range K).map fun y => if y < K then 4 ^ (y + 1) else 0) =
       (List.range K).map fun y => 4 ^ (y + 1) :=
-    List.map_congr_left fun y hy => if_pos (List.mem_range.1 hy)
+    List.map_congr_left fun y hy => ite_eq_left (List.mem_range.1 hy)
   rw [h2] at h
   generalize ((List.range K).map fun y => 4 ^ (y + 1)).sum = S at *
   have h4 := Nat.mul_le_mul_left (d * C) h
@@ -816,7 +816,8 @@ theorem detB_finalC {fl Γl βK : List ℤ} {N B d H : ℕ} (hd1 : 1 ≤ d) (hfl
     unfold fZ
     rw [coeff_add, coeff_X_pow, coeff_toPolyR, Int.cast_id]
     by_cases hj : j < fl.length
-    · rw [if_neg (by omega), List.getD_eq_getElem _ _ hj]; simpa using hH _ (List.getElem_mem hj)
+    · rw [ite_eq_right (by omega),
+      List.getD_eq_getElem _ _ hj]; simpa using hH _ (List.getElem_mem hj)
     · rw [List.getD_eq_default _ _ (by omega)]; split_ifs <;> simp; omega
   have hfZd : (fZ fl).natDegree = d := by
     unfold fZ
@@ -1051,7 +1052,7 @@ theorem detB_gamListC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
       rcases hN with h | h
       · omega
       · exact h
-    have hNq' : Nq = N := by rw [hNq, if_neg (by omega)]
+    have hNq' : Nq = N := by rw [hNq, ite_eq_right (by omega)]
     rw [hVdef, hNq']
     exact growth_le_cube hM hN1 h8M
   have hWQ3 : 1 ≤ m → (2 * N * H) ^ 3 ≤ Q ^ 3 := fun hm1 =>
@@ -1065,7 +1066,7 @@ theorem detB_gamListC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
   have h2VG : 2 * V ≤ 2 * V * (1 + V) := Nat.le_mul_of_pos_right _ (by omega)
   have h2VQ : 2 * V ≤ Q ^ 3 := by
     rcases Nat.eq_zero_or_pos m with rfl | hm1
-    · have hVH : V = H := by rw [hVdef, hNq, if_pos rfl]; ring
+    · have hVH : V = H := by rw [hVdef, hNq, ite_eq_left rfl]; ring
       rw [hVH]
       exact le_trans h2HQ hQ3
     · exact le_trans h2VG (le_trans (hGW hm1) (hWQ3 hm1))
@@ -1137,7 +1138,7 @@ theorem detB_gamListC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     simp only [List.mem_ofFn] at huv
     obtain ⟨ν, rfl⟩ := huv
     have hm1 : 1 ≤ m := ν.pos
-    have hNq' : Nq = N := by rw [hNq, if_neg (by omega)]
+    have hNq' : Nq = N := by rw [hNq, ite_eq_right (by omega)]
     obtain ⟨h1, h2, h3, h4⟩ := hab ν
     have ha : (ab ν).1.natAbs ≤ N := by omega
     have hb : (ab ν).2.natAbs ≤ N := by omega

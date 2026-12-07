@@ -382,18 +382,18 @@ theorem irredRaw_support (Ci d : ℕ) :
       (some none : Option (Option (ZMod 3)[X]))) = some (some a) → a ∈ IrredF3 d := by
     intro a ha
     by_cases h2 : Irreducible (decode d u)
-    · rw [if_pos h2] at ha
+    · rw [ite_eq_left h2] at ha
       cases ha
       exact ⟨(decode_monic d u).1, h2, (decode_monic d u).2⟩
-    · rw [if_neg h2] at ha
+    · rw [ite_eq_right h2] at ha
       cases ha
   by_cases h1 : u < 3 ^ d
-  · rw [if_pos h1]
+  · rw [ite_eq_left h1]
     intro ω v hv a ha
     simp only [out, charge, Option.map_some, Option.some.injEq] at hv
     subst hv
     exact key a ha
-  · rw [if_neg h1]
+  · rw [ite_eq_right h1]
     exact allOut_pure fun a ha => by cases ha
 
 /-- A proposal accepts only a monic irreducible of degree `d`, on every coin sequence. -/

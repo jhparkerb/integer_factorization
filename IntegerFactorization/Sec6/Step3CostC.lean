@@ -969,7 +969,7 @@ theorem tsp_tV {S₁ S₂ : ℝ≥0∞} {T : ℕ∞} {L Kc Sd : ℕ} {e_d : ℝ�
     fun _ => trA_ne σ fun _ _ h => by cases h) fun _ => ?_
   refine TSP.ite (fun _ => tsp_pure_any (trI_reject σ hz)
     fun _ => trA_ne σ fun _ _ h => by cases h) fun hchk => ?_
-  push_neg at hchk
+  push Not at hchk
   exact tsp_tFac prim σ fac h hz hw ⟨hchk.1, hchk.2.1, hchk.2.2.1, hchk.2.2.2.1⟩ _
     fun hh => hpd hh.1.1
 

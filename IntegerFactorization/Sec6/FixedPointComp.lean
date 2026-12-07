@@ -37,7 +37,7 @@ theorem expStep_state {W c d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
     have : (0 : ℤ) < d := by exact_mod_cast hd
     positivity
   unfold expStep expState
-  simp only [hden, if_false]
+  simp only [hden, ite_false]
   refine Prod.ext (by push_cast; ring) (Prod.ext (by push_cast [Nat.factorial_succ]; ring)
     (Prod.ext ?_ (by push_cast; ring)))
   simp only [expSum, Finset.sum_range_succ, expTerm]
@@ -59,7 +59,7 @@ theorem atanhStep_state {W a b : ℕ} (hb : 1 ≤ b) (j : ℕ) :
     have : (0 : ℤ) < b := by exact_mod_cast hb
     positivity
   unfold atanhStep atanhState
-  simp only [hden, if_false]
+  simp only [hden, ite_false]
   refine Prod.ext (by push_cast; ring) (Prod.ext (by push_cast; ring)
     (Prod.ext ?_ (by push_cast; ring)))
   simp only [atanhSum, Finset.sum_range_succ, atanhTerm]
@@ -165,9 +165,9 @@ theorem detB_expPass {W c d n E : ℕ} (h : ExpBound W c d n E) {j : ℕ} (hj : 
     positivity
   have hval := expStep_state (W := W) (c := c) h.hd j
   unfold expStep expState at hval
-  simp only [hd0.ne', if_false] at hval
+  simp only [hd0.ne', ite_false] at hval
   unfold expPass expState
-  simp only [hd0.ne', dif_neg, not_false_eq_true]
+  simp only [hd0.ne', dite_eq_right, not_false_eq_true]
   rw [← hval]
   set num : ℤ := 2 ^ W * (c : ℤ) ^ j
   set den : ℤ := (d : ℤ) ^ j * (j.factorial : ℤ)
@@ -346,7 +346,7 @@ theorem detB_atanhPass {W a b n E : ℕ} (h : AtanhBound W a b n E) {j : ℕ} (h
     positivity
   have hval := atanhStep_state (W := W) (a := a) h.hb j
   unfold atanhStep atanhState at hval
-  simp only [hd0.ne', if_false] at hval
+  simp only [hd0.ne', ite_false] at hval
   unfold atanhPass atanhState
   rw [← hval]
   set num : ℤ := 2 ^ W * (a : ℤ) ^ (2 * j + 1)
@@ -385,7 +385,7 @@ theorem detB_atanhPass {W a b n E : ℕ} (h : AtanhBound W a b n E) {j : ℕ} (h
   set U := prim.C * E
   refine (prim.detB_mul hE1 hk hbp).bind_le (t₂ := 5 * T) (s₂ := 6 * (E + 1) + U) ?_
     (by omega) (by omega)
-  simp only [hd0.ne', dif_neg, not_false_eq_true]
+  simp only [hd0.ne', dite_eq_right, not_false_eq_true]
   refine (prim.detB_divmod hd0.ne' hE1 hn hden).bind_le (t₂ := 4 * T) (s₂ := 4 * (E + 1) + U)
     ?_ (by omega) (by omega)
   refine (prim.detB_add hE1 hsm hq).bind_le (t₂ := 3 * T) (s₂ := 3 * (E + 1) + U) ?_

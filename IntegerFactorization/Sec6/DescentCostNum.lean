@@ -25,7 +25,7 @@ theorem dyadic_num_den_le_local {k N : ℕ} {q : ℚ} (hd : IsDyadic k q) (h0 : 
     (h : (q : ℝ) * 2 ^ k ≤ N) (hk : 2 ^ k ≤ N) (hN : 0 < N) :
     q.num.natAbs ≤ N ∧ q.den ≤ N := by
   set a : ℤ := (q * 2 ^ k).num with ha
-  have hqa : ((a : ℚ)) = q * 2 ^ k := Rat.coe_int_num_of_den_eq_one hd
+  have hqa : ((a : ℚ)) = q * 2 ^ k := Rat.intCast_num_of_den_eq_one hd
   have ha0 : 0 ≤ a := by
     have : (0 : ℚ) ≤ a := by rw [hqa]; positivity
     exact_mod_cast this

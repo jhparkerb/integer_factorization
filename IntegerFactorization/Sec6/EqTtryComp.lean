@@ -80,12 +80,12 @@ theorem out_ceilDivNatC (a b : ℕ) (hb : 0 < b) (ω : ℕ → Bool) :
   by_cases hd : (b : ℤ) ∣ (a : ℤ)
   · have hd' : b ∣ a := Int.ofNat_dvd.1 hd
     have h0 : a % b = 0 := Nat.dvd_iff_mod_eq_zero.1 hd'
-    rw [show ((a % b : ℕ) : ℤ) = 0 by rw [h0]; rfl, if_pos rfl]
+    rw [show ((a % b : ℕ) : ℤ) = 0 by rw [h0]; rfl, ite_eq_left rfl]
     simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq, Int.toNat_natCast]
     have hneg := Int.neg_ediv (a := (a : ℤ)) (b := (b : ℤ))
     have hsign : ((b : ℤ)).sign = 1 := Int.sign_eq_one_of_pos (by exact_mod_cast hb)
     have hif : (if (b : ℤ) ∣ (a : ℤ) then (0 : ℤ) else (b : ℤ).sign) = 0 := by
-      rw [if_pos hd]
+      rw [ite_eq_left hd]
     rw [hneg, hif]
     have hmain : -(-((a : ℤ) / (b : ℤ)) : ℤ) = ((a / b : ℕ) : ℤ) := by
       rw [hq]; ring
@@ -95,7 +95,7 @@ theorem out_ceilDivNatC (a b : ℕ) (hb : 0 < b) (ω : ℕ → Bool) :
     have hcond : ¬ ((↑(a / b), ↑(a % b)) : ℤ × ℤ).2 = 0 := by
       simp only
       exact_mod_cast h0
-    rw [if_neg hcond]
+    rw [ite_eq_right hcond]
     rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
     simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq]
     rw [show ((↑(a / b) + 1 : ℤ)) = ((↑(a / b + 1) : ℕ) : ℤ) by push_cast; ring]
@@ -103,7 +103,7 @@ theorem out_ceilDivNatC (a b : ℕ) (hb : 0 < b) (ω : ℕ → Bool) :
     have hneg := Int.neg_ediv (a := (a : ℤ)) (b := (b : ℤ))
     have hsign : ((b : ℤ)).sign = 1 := Int.sign_eq_one_of_pos (by exact_mod_cast hb)
     have hif : (if (b : ℤ) ∣ (a : ℤ) then (0 : ℤ) else (b : ℤ).sign) = 1 := by
-      rw [if_neg hd, hsign]
+      rw [ite_eq_right hd, hsign]
     rw [hneg, hif]
     have hmain : -(-((a : ℤ) / (b : ℤ)) - 1) = ((a / b + 1 : ℕ) : ℤ) := by
       rw [hq]; push_cast; ring
@@ -177,16 +177,16 @@ theorem out_r2Pass (u : Unit) (s : ℤ × ℤ) (ω : ℕ → Bool) :
     (Primitives.r2Pass (prim := prim) u s).out ω = some (r2Step s) := by
   unfold Primitives.r2Pass
   by_cases hz : s.2 = 0
-  · rw [dif_pos hz]
+  · rw [dite_eq_left hz]
     simp [r2Step, hz, Comp.out, Comp.pure]
-  · rw [dif_neg hz]
+  · rw [dite_eq_right hz]
     rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
     by_cases h2 : (s.1 / 2, s.1 % 2).2 = 0
-    · rw [if_pos h2]
+    · rw [ite_eq_left h2]
       rw [Comp.out_bind, Primitives.out_subC prim, Option.bind_some]
       have hmod : s.1 % 2 = 0 := h2
       simp [r2Step, hz, hmod, Comp.out, Comp.pure]
-    · rw [if_neg h2]
+    · rw [ite_eq_right h2]
       have hmod : s.1 % 2 ≠ 0 := h2
       simp [r2Step, hz, hmod, Comp.out, Comp.pure]
 
@@ -311,7 +311,7 @@ theorem out_expScaleCeilC_nonneg {P W c d n an ad : ℕ} {t : ℚ}
   simp only [Bool.false_eq_true, ite_false]
   have hq0 : ((ad : ℤ) * 2 ^ W) ≠ 0 := by
     exact mul_ne_zero (by exact_mod_cast had.ne') (by positivity)
-  rw [dif_neg hq0]
+  rw [dite_eq_right hq0]
   rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
   simp only [Bool.false_eq_true, ite_false, Comp.out, Comp.pure]
   rw [hW, hc, hden, hn]
@@ -357,7 +357,7 @@ theorem out_expScaleCeilC_neg {P W c d n an ad : ℕ} {t : ℚ}
         (FixedPoint.two_pow_le_expSum (by omega))
       exact_mod_cast this
     exact mul_ne_zero (by exact_mod_cast had.ne') hS.ne'
-  rw [dif_neg hq0]
+  rw [dite_eq_right hq0]
   rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
   simp only [ite_true, Comp.out, Comp.pure]
   rw [hW, hc, hden, hn]
@@ -484,13 +484,13 @@ theorem out_ttryC (P : Params) (q : ℕ) (κ : ℚ) (E : ℕ)
     (ω : ℕ → Bool) :
     (ttryC prim P q κ E).out ω = some (ttryVal P.L1h P.Λ13h E q κ) := by
   unfold ttryC
-  rw [dif_neg hq]
+  rw [dite_eq_right hq]
   dsimp only
   rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
   rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
   have hq31 : (0 : ℤ) < 31 * (q : ℤ) := by
     exact mul_pos (by norm_num) (by exact_mod_cast (Nat.pos_of_ne_zero hq))
-  rw [dif_pos hq31]
+  rw [dite_eq_left hq31]
   have hE2 : (((E : ℤ) * (E : ℤ)).toNat) = E ^ 2 := by
     rw [show (E : ℤ) * (E : ℤ) = ((E ^ 2 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
   rw [hE2]
@@ -1608,7 +1608,7 @@ theorem detB_ceilDivNatC {a b E : ℕ} (hb0 : 0 < b) (hE : 2 ≤ E) (ha : (a : �
       refine (prim.detB_divmod (by omega : (b : ℤ) ≠ 0) (by omega) ha hb).bind_le
         (t₂ := prim.C * E ^ 2) (s₂ := 0) ?_ ?_ ?_
       · dsimp only
-        rw [if_pos hz]
+        rw [ite_eq_left hz]
         exact (IntegerFactorization.Comp.detB_pure (((a : ℤ) / (b : ℤ)).toNat)).mono
           (Nat.zero_le _) (Nat.zero_le _)
       · ring_nf; rfl
@@ -1639,7 +1639,7 @@ theorem detB_ceilDivNatC {a b E : ℕ} (hb0 : 0 < b) (hE : 2 ≤ E) (ha : (a : �
       refine (prim.detB_divmod (by omega : (b : ℤ) ≠ 0) (by omega) ha hb).bind_le
         (t₂ := prim.C * E ^ 2) (s₂ := 3 * (E + 1) + prim.C * E) ?_ ?_ ?_
       · dsimp only
-        rw [if_neg hz]
+        rw [ite_eq_right hz]
         refine (prim.detB_add (by omega : 1 ≤ E) (by
             exact lt_of_le_of_lt (Int.natAbs_ediv_le_natAbs _ _) ha)
             (by
@@ -1949,14 +1949,14 @@ theorem detB_ttryC {E : ℕ} (hE : 5 ≤ E) (P : Params) (q : ℕ) (κ : ℚ) (E
           ℤ)))).toNat)
     ?_ (fun ω => out_ttryC prim P q κ Eval hq0 hEval hL1 hΛ hκ ω)
   unfold ttryC
-  rw [dif_neg hq0]
+  rw [dite_eq_right hq0]
   refine (prim.detB_mul hE1 hEvalE hEvalE).bind_le
     (t₂ := (13 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
     (s₂ := 20 * (E + 1) + prim.C * E) ?_ ?_ ?_
   · refine (prim.detB_mul hE1 h31E hqE).bind_le
       (t₂ := (12 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
       (s₂ := 19 * (E + 1) + prim.C * E) ?_ ?_ ?_
-    · rw [dif_pos hqpos, hE2]
+    · rw [dite_eq_left hqpos, hE2]
       refine hceil.bind_le
         (t₂ := (10 + (2 * ttW P κ + 6 * ttN P κ + 3)) * (prim.C * E ^ 2))
         (s₂ := 18 * (E + 1) + prim.C * E) ?_ ?_ ?_

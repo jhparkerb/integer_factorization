@@ -56,7 +56,7 @@ theorem outProb_bind_ge_sum {α β : Type} [Sized α] [DecidableEq α] {c : Comp
         · have e : ∀ x ∈ S, {ω | c.out ω = some x}.indicator (fun _ => (f x).outProb Q) ω =
               if v = x then (f v).outProb Q else 0 := fun x _ => by
             rw [Set.indicator_apply]
-            simp only [Set.mem_setOf_eq, h, Option.some.injEq]
+            simp only [Set.mem_ofPred_eq, h, Option.some.injEq]
             split_ifs with hx <;> simp_all
           rw [Finset.sum_congr rfl e, Finset.sum_ite_eq]
           simp only [Option.elim]
@@ -67,7 +67,7 @@ theorem outProb_eq_one_of_out {α : Type} {c : Comp α} {v : α} (h : ∀ ω, c.
     {Q : α → Prop} (hQ : Q v) : c.outProb Q = 1 := by
   unfold Comp.outProb
   have : {ω | ∃ w, c.out ω = some w ∧ Q w} = Set.univ := by
-    ext ω; simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]; exact ⟨v, h ω, hQ⟩
+    ext ω; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]; exact ⟨v, h ω, hQ⟩
   rw [this, measure_univ]
 
 /-! ### The context of Step 1 -/
@@ -115,7 +115,7 @@ theorem out_gateSideC_ok (C : PolyCtx) (c : C.Vec) (hN : 1 < C.N) (hcop : Nat.Co
   show some (gateRes C.N 1 1) = _
   unfold gateRes
   simp only [lt_irrefl, false_and, ↓reduceIte, or_self]
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
 
 /-- The good event of Step 1 (`G₁`): `(g₀, g₁) ∈ G_box`, `Hyp`, `c̃⁽¹⁾, c̃⁽²⁾ ∈ L̃_N ∩ B̃`, and the
 conclusion of Lemma 4.6(2) over `Comp` (`DescentReadyC`). -/
@@ -292,7 +292,7 @@ theorem hC_ge (g : ℕ × ℕ) (hd : 3 ≤ P.d) (b : ℝ≥0∞)
   have hcard : (T.card : ℝ≥0∞) = Nat.card (IrredF3 P.d) := by
     rw [Nat.card_eq_card_finite_toFinset hfin]
   have hpos := IrredF3_card_pos (d := P.d) (by omega)
-  have hD : drawH0 prim P = c.1 := by unfold drawH0; rw [dif_pos hd]
+  have hD : drawH0 prim P = c.1 := by unfold drawH0; rw [dite_eq_left hd]
   have hsp : ∀ h, (drawH0 prim P).outProb (· = some h) = sampleProb c.1 h := fun h => by
     rw [hD]; unfold Comp.outProb sampleProb; congr 1; ext ω; simp
   have hsum : ∑ h ∈ T, (drawH0 prim P).outProb (· = some h) = 1 - failProb c.1 := by
@@ -594,7 +594,7 @@ theorem step1C_ge (hC : ClassicalInputs) : EvParams fun P =>
       intro h0
       rw [Nat.cast_eq_zero, Finset.card_eq_zero] at h0
       rw [h0, Finset.coe_empty, ProbabilityTheory.uniformOn_empty_meas,
-        MeasureTheory.Measure.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero,
+        FunLike.coe_zero, Pi.zero_apply, nonpos_iff_eq_zero,
         ENNReal.ofReal_eq_zero] at hprob
       norm_num at hprob
     have hset : (P.Gbox : Set (ℕ × ℕ)) ∩ {g | (4 : ℝ) / 5 * (P.rootPrimes g.1 g.2).card ≤

@@ -575,7 +575,7 @@ theorem detB_tunedC_ctx (hC : 1 ≤ prim.C) (h : Coarse P ℓ) (X : ℚ) (k : �
       nlinarith [h2]
     · omega
   · unfold tunedC
-    rw [if_neg hin, tuned_eq, if_neg hin]
+    rw [ite_eq_right hin, tuned_eq, ite_eq_right hin]
     exact (Comp.detB_pure _).mono (Nat.zero_le _) (Nat.zero_le _)
 
 /-- The time of `tunedC` in units `V`: `2^74 (ℓ+1)² (B+1)²` for `B = (C+3)·16ℓ²`. -/

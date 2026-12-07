@@ -625,7 +625,7 @@ theorem rt_le_K {N E : ℕ} (h : BOK N E) :
   have hcube : rt N ^ 3 ≤ 2 ^ 93 * K ^ 3 := le_trans hc1 hnat
   have heq : (2 ^ 31 * K) ^ 3 = 2 ^ 93 * K ^ 3 := by ring
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hlt := Nat.pow_lt_pow_left hcon (n := 3) (by omega)
   omega
 
@@ -1536,13 +1536,13 @@ theorem detB_paramBCore {N E : ℕ} (h : BOK N E) :
     rw [paramBCore]
     refine h1.bind (h2.bind (h3.bind ?_))
     dsimp only
-    rw [dif_neg hv1ne]
+    rw [dite_eq_right hv1ne]
     refine h4.bind (h5.bind (h6.bind (h7.bind (h8.bind (h9.bind (h10.bind ?_))))))
-    rw [dif_neg hp60ne]
+    rw [dite_eq_right hp60ne]
     refine h11.bind (h12.bind (h13.bind (h14.bind (h15.bind (h16.bind (h17.bind
       (h18'.bind ?_)))))))
     dsimp only
-    rw [dif_neg hddne]
+    rw [dite_eq_right hddne]
     refine h19.bind ?_
     dsimp only
     rw [pq_Plog N, mq_mE N]

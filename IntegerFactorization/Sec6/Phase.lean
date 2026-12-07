@@ -147,7 +147,7 @@ theorem mem_fbList {cd : ℤ} {f : ℤ[X]} {ps : List ℕ} {x : ℕ × ℕ} :
       exact ⟨hp, hcd, hs.1, hs.2⟩
   · rintro ⟨hp, hcd, hb, hdvd⟩
     refine ⟨a, hp, ?_⟩
-    rw [if_neg hcd]
+    rw [ite_eq_right hcd]
     exact List.mem_map.2 ⟨b, by simpa using ⟨hb, hdvd⟩, rfl⟩
 
 theorem nodup_fbList (cd : ℤ) (f : ℤ[X]) {ps : List ℕ} (hps : ps.Nodup) :

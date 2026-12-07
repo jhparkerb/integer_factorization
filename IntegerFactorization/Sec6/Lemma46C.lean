@@ -84,8 +84,8 @@ theorem bad_le_badBoundC (hN : C.N ≠ 0) (hlog : 0 < log C.N)
   have hB₁ := C.LNBt_subset h₁
   have hB₂ := C.LNBt_subset h₂
   by_cases hR : C.DescentReadyC prim fac c₁ c₂
-  · rw [if_pos hR]; exact C.badBoundC_nonneg prim fac c₁ c₂
-  rw [if_neg hR]
+  · rw [ite_eq_left hR]; exact C.badBoundC_nonneg prim fac c₁ c₂
+  rw [ite_eq_right hR]
   have hA1 := C.ind_nonneg (C.Bt \ C.Bcore) c₁
   have hA2 := C.ind_nonneg (C.Bt \ C.Bcore) c₂
   have hS1 := Finset.sum_nonneg fun p (_ : p ∈ C.N.primeFactors) => C.pTerm_nonneg p c₁ c₂
@@ -176,7 +176,7 @@ theorem bad_le_badBoundC (hN : C.N ≠ 0) (hlog : 0 < log C.N)
         exact hng' ⟨hdv, (ENNReal.ofReal_le_iff_le_toReal (Comp.outProb_ne_top _ _)).2 (not_lt.1 h)⟩
       have htf' : C.treeFailC prim fac q₀ c₁ c₂ =
           1 - (((DescCtx.mk C c₁ c₂).descentTreeC prim fac q₀).outProb DOut.NotFail).toReal := by
-        unfold treeFailC; rw [if_pos ⟨hcore.1, hcore.2, hdv, hg.1⟩]
+        unfold treeFailC; rw [ite_eq_left ⟨hcore.1, hcore.2, hdv, hg.1⟩]
       have hrp : (log C.N) ^ (-(2 : ℝ)) = ((log C.N) ^ 2)⁻¹ := by
         rw [Real.rpow_neg hlog.le]; norm_cast
       rw [hrp] at hlt

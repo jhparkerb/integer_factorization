@@ -246,9 +246,9 @@ theorem foldl_tdVal (n : ℕ) : ∀ (ts : List ℕ) (s : Option ℕ),
     | some d => rfl
     | none =>
       by_cases ht : t ∣ n
-      · rw [show tdVal n t none = some t from if_pos ht]
+      · rw [show tdVal n t none = some t from ite_eq_left ht]
         simp only [decide_eq_true ht, Option.some_or, Option.none_or]
-      · rw [show tdVal n t none = none from if_neg ht]
+      · rw [show tdVal n t none = none from ite_eq_right ht]
         simp only [decide_eq_false ht, Option.none_or]
 
 /-! ### The parameter record held by `SingleSplit` -/
@@ -480,13 +480,13 @@ theorem out_strip2C {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
       simp only [Bool.not_eq_true] at hd
       subst hd
       by_cases h : m % 2 = 0
-      · simp only [halveStep, h, if_true]
+      · simp only [halveStep, h, ite_true]
         refine ⟨⟨?_, fun h => by simp at h⟩, Or.inr (by omega)⟩
         rw [← hs.1, pow_succ]
         have : m = 2 * (m / 2) := by omega
         conv_rhs => rw [this]
         ring
-      · simp only [halveStep, h, if_false]
+      · simp only [halveStep, h, ite_false]
         exact ⟨⟨hs.1, fun _ => by omega⟩, Or.inl (by simp)⟩)
     (fun s hs _ => by
       obtain ⟨m, v, b⟩ := s
@@ -578,7 +578,7 @@ theorem out_ppExtC {N1 : ℕ} (h2 : 2 ≤ N1) (ω : ℕ → Bool) :
       subst hd
       obtain ⟨hs1, hn, hs3, -⟩ := hs
       simp only at hs1 hn hs3
-      simp only [ppStep, Bool.false_eq_true, if_false, dif_pos hn]
+      simp only [ppStep, Bool.false_eq_true, ite_false, dite_eq_left hn]
       have hspec := (prim.perfectPower n hn).spec
       rcases hv : (prim.perfectPower n hn).val with _ | ⟨m, k'⟩
       · exact ⟨⟨hs1, hn, hs3, fun _ => hspec.1.1 hv⟩, Or.inl rfl⟩
@@ -729,7 +729,7 @@ theorem out_finishC {ps : List ℕ} {N : ℕ} (hp : ∀ p ∈ ps, p.Prime) (hpro
       have h2 := (hL pe (List.mem_cons_self ..)).two_le
       rw [Comp.out_iterate_cons]
       have : (prim.aksPass pe true).out (evens ω) = some true := by
-        simp only [aksPass, dif_pos h2, Comp.out_bind, DetCost.out_run, Option.bind_some]
+        simp only [aksPass, dite_eq_left h2, Comp.out_bind, DetCost.out_run, Option.bind_some]
         simp [Comp.out, Comp.pure, hL pe (List.mem_cons_self ..)]
       rw [this, Option.bind_some]
       exact ih (fun q hq => hL q (List.mem_cons_of_mem _ hq)) _
@@ -777,12 +777,12 @@ theorem baseFold_spec {N : ℕ} (hN : 1 ≤ N) :
       ((List.range (lg N)).foldl (fun s _ => baseStep s) (N, [])).2.prod = N := by
   let I : ℕ × List ℕ → Prop := fun s => (∀ p ∈ s.2, p.Prime) ∧ s.2.prod * s.1 = N ∧ 1 ≤ s.1
   have key := foldl_halving (fun _ s => baseStep s) I (fun s => s.1 ≤ 1) (fun s => s.1)
-    (fun _ s hs hd => by simp only [baseStep, if_pos hd]; exact ⟨hs, hd⟩)
+    (fun _ s hs hd => by simp only [baseStep, ite_eq_left hd]; exact ⟨hs, hd⟩)
     (fun _ s hs hd => by
       obtain ⟨m, ps⟩ := s
       simp only at hd hs ⊢
       have hm : 2 ≤ m := by omega
-      simp only [baseStep, if_neg hd, find?_minFac hm]
+      simp only [baseStep, ite_eq_right hd, find?_minFac hm]
       have hp := Nat.minFac_prime (by omega : m ≠ 1)
       have hdvd := Nat.minFac_dvd m
       have hle : 2 * (m / m.minFac) ≤ m := by
@@ -1042,16 +1042,16 @@ theorem allOut_procC : ∀ N1, Odd N1 →
       calc n0 = n0 ^ 1 := (pow_one n0).symm
         _ ≤ n0 ^ k0 := Nat.pow_le_pow_right (by omega) hk
     have hodd0 : Odd n0 := Odd.of_dvd_nat hodd (hpow ▸ dvd_pow_self n0 (by omega))
-    simp only [dif_pos (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)] at hO
+    simp only [dite_eq_left (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)] at hO
     rw [Comp.out_bind, DetCost.out_run, Option.bind_some] at hO
     by_cases hP : n0.Prime
-    · rw [if_pos (decide_eq_true hP)] at hO
+    · rw [ite_eq_left (decide_eq_true hP)] at hO
       simp only [Comp.out, Comp.pure, Option.map_some, Option.some.injEq] at hO
       subst hO
       refine ⟨fun p hp => ?_, by rw [List.prod_replicate, hpow]⟩
       rw [List.eq_of_mem_replicate hp]
       exact hP
-    · rw [if_neg (fun h => hP (of_decide_eq_true h))] at hO
+    · rw [ite_eq_right (fun h => hP (of_decide_eq_true h))] at hO
       revert hO
       suffices h : (prim.findDivC fac n0 >>=ᶜ fun d => prim.dvdC d n0 >>=ᶜ fun ok =>
           if h : 1 < d ∧ d < n0 ∧ ok = true then
@@ -1066,7 +1066,7 @@ theorem allOut_procC : ∀ N1, Odd N1 →
         · omega
       refine Comp.allOut_bind (prim.allOut_findDivC fac hodd0 h30 hnp) fun d hd => ?_
       refine Comp.allOut_det_bind (fun ω => prim.out_dvdC d n0 ω) ?_
-      rw [dif_pos ⟨hd.1, hd.2.1, decide_eq_true (Int.natCast_dvd_natCast.2 hd.2.2)⟩]
+      rw [dite_eq_left ⟨hd.1, hd.2.1, decide_eq_true (Int.natCast_dvd_natCast.2 hd.2.2)⟩]
       have hdo : Odd d := Odd.of_dvd_nat hodd0 hd.2.2
       have hqo : Odd (n0 / d) := Odd.of_dvd_nat hodd0 (Nat.div_dvd_of_dvd hd.2.2)
       have hlt : n0 / d < N1 := lt_of_lt_of_le (Nat.div_lt_self (by omega) hd.1) hle
@@ -1166,7 +1166,7 @@ theorem facSpec_facBelow {N N2 : ℕ}
   have hlt : m < N := lt_of_lt_of_le hm h
   have hok := (prim.ok_factorC m).2 ω
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (Comp.out_isSome (prim.ok_factorC m).2 ω)
-  simp only [facBelow, if_pos hlt]
+  simp only [facBelow, ite_eq_left hlt]
   rw [hr, prim.allOut_factorC (by omega) ω r hr]
 
 
@@ -1346,7 +1346,7 @@ every coin sequence (`timeBdd_factorC`; Step 1, PDF p. 46). -/
 theorem halts_factorC (prim : Primitives)
     (N : ℕ) : (prim.factorC N).Halts := fun ω => by
   obtain ⟨T, hT⟩ := prim.timeBdd_factorC N
-  exact lt_of_le_of_lt (hT ω) (ENat.coe_lt_top T)
+  exact lt_of_le_of_lt (hT ω) (ENat.natCast_lt_top T)
 
 /-- **Proof of Theorem 1.1, Step 1** (PDF p. 46): "Every prime factor output by `Factor(N)`
 is certified deterministically by AKS, and `∏ pᵢ^{eᵢ} = N` is verified directly, ensuring zero

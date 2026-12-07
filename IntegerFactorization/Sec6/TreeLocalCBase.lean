@@ -64,8 +64,8 @@ theorem allOut_bind_any [Sized α] {c : Comp α} {f : α → Comp β} {P : β �
 theorem allOut_ite {p : Prop} [Decidable p] {a b : Comp α} {P : α → Prop}
     (ha : p → a.AllOut P) (hb : ¬ p → b.AllOut P) : (if p then a else b).AllOut P := by
   by_cases h : p
-  · rw [if_pos h]; exact ha h
-  · rw [if_neg h]; exact hb h
+  · rw [ite_eq_left h]; exact ha h
+  · rw [ite_eq_right h]; exact hb h
 
 theorem allOut_gateC {N g : ℕ} {mk : ℕ → α} {onN : α} {k : Comp α} {P : α → Prop}
     (h1 : P (mk g)) (h2 : P onN) (hk : k.AllOut P) : (gateC N g mk onN k).AllOut P := by
@@ -131,7 +131,7 @@ theorem outProb_congr_allOut {c : Comp α} {R P Q : α → Prop} (hc : c.AllOut 
   unfold Comp.outProb
   congr 1
   ext ω
-  simp only [Set.mem_setOf_eq]
+  simp only [Set.mem_ofPred_eq]
   constructor
   · rintro ⟨v, hv, hp⟩; exact ⟨v, hv, (h v (hc _ _ hv)).1 hp⟩
   · rintro ⟨v, hv, hq⟩; exact ⟨v, hv, (h v (hc _ _ hv)).2 hq⟩
@@ -335,11 +335,11 @@ theorem out_childOkC (y : ℕ) (cd : ℤ) (pe : ℕ × ℕ) (ω : ℕ → Bool) 
       (pe.1 : ℤ) ≤ (y : ℤ)) ∧ ¬ (pe.1 : ℤ) ∣ cd ∧ pe.2 % 2 = 1)) := by
   unfold childOkC
   by_cases h : (X.C.P.B : ℤ) < (pe.1 : ℤ) ∧ (pe.1 : ℤ) ≤ (y : ℤ)
-  · rw [if_pos h, Comp.out_bind, prim.out_dvdC, Option.bind_some]
+  · rw [ite_eq_left h, Comp.out_bind, prim.out_dvdC, Option.bind_some]
     by_cases h3 : (pe.1 : ℤ) ∣ cd
     · simp [h3, Comp.out, Comp.pure]
     · simp [h3, h, Comp.out, Comp.pure]
-  · rw [if_neg h, decide_eq_false (fun h' => h h'.1)]
+  · rw [ite_eq_right h, decide_eq_false (fun h' => h h'.1)]
     rfl
 
 /-! ### What the capped draw and an accepted trial carry -/
@@ -530,13 +530,13 @@ theorem fail_kidsC_le {β : Type} [Sized β] {y : ℕ} (hyN : y < X.C.N) (s' : S
         · exact Comp.meas_pure _)]
     by_cases hok : ((X.C.P.B : ℤ) < (pe.1 : ℤ) ∧ (pe.1 : ℤ) ≤ (y : ℤ)) ∧
         ¬ (pe.1 : ℤ) ∣ X.cds s' ∧ pe.2 % 2 = 1
-    · rw [decide_eq_true hok, if_pos rfl]
+    · rw [decide_eq_true hok, ite_eq_left rfl]
       obtain ⟨⟨hB, hy⟩, hcd, hodd⟩ := hok
       have hmem : pe.1 ∈ cp := by
         rw [hcp, mem_childPrimes]
         refine ⟨Finset.mem_Ioc.2 ⟨by exact_mod_cast hB, by exact_mod_cast hy⟩, hpp, hpm, hcd, ?_⟩
         rw [hmn, ← hpe2]; exact Nat.odd_iff.2 hodd
-      rw [if_pos hmem]
+      rw [ite_eq_left hmem]
       have hb : ¬ (pe.1 : ℤ) ∣ w.2 :=
         X.C.not_dvd_snd hpp hgcd (c := X.vec s') (hdiv _ hpp hpm) (by cases s' <;> exact hcd)
       unfold childGateC
@@ -554,18 +554,19 @@ theorem fail_kidsC_le {β : Type} [Sized β] {y : ℕ} (hyN : y < X.C.N) (s' : S
         have := Nat.le_of_dvd hpp.pos (h ▸ Nat.gcd_dvd_left pe.1 X.C.N)
         omega
       by_cases h1 : 1 < Nat.gcd pe.1 X.C.N ∧ Nat.gcd pe.1 X.C.N < X.C.N
-      · rw [if_pos h1, TrialLE.outProb_pure_false _ _ (by simp)]
+      · rw [ite_eq_left h1, TrialLE.outProb_pure_false _ _ (by simp)]
         simpa using hΨ pe.1
-      rw [if_neg h1, if_neg hgN]
+      rw [ite_eq_right h1, ite_eq_right hgN]
       rw [Comp.outProb_det (prim.ok_dvdC _ _).1 (prim.out_dvdC _ _)
         (by
           split
           · exact Comp.meas_pure _
           · exact (Comp.ok_bind (prim.ok_resC _ _ _) fun _ => hcall _ _).1)]
-      rw [decide_eq_false hb, if_neg Bool.false_ne_true]
+      rw [decide_eq_false hb, ite_eq_right Bool.false_ne_true]
       rw [Comp.outProb_det (prim.ok_resC _ _ _).1 (prim.out_resC hpp _ _ hb) (hcall _ _).1]
       exact hrec pe.1 hmem
-    · rw [decide_eq_false hok, if_neg Bool.false_ne_true, TrialLE.outProb_pure_false _ _ (by simp)]
+    · rw [decide_eq_false hok, ite_eq_right Bool.false_ne_true,
+      TrialLE.outProb_pure_false _ _ (by simp)]
       simp only [ENNReal.toReal_zero]
       split_ifs
       · exact hΨ _

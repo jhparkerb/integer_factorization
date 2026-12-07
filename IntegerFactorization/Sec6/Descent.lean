@@ -152,8 +152,8 @@ theorem Ttry_eq_TtryQ (q : ℕ) {κ : ℚ} (h : κ = 2 ∨ κ = 11 / 4) :
   have hk : kappaQ ((κ : ℚ) : ℝ) = κ := by
     unfold kappaQ
     rcases h with rfl | rfl
-    · exact if_pos (by norm_num)
-    · exact if_neg (by norm_num)
+    · exact ite_eq_left (by norm_num)
+    · exact ite_eq_right (by norm_num)
   show P.Tfun q ((κ : ℚ) : ℝ) = _
   unfold Params.Tfun TtryQ
   rw [hk]

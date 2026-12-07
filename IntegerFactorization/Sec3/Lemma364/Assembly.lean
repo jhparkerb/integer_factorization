@@ -360,7 +360,7 @@ theorem cleanSet_acleanOf (hC : ClassicalInputs) : EvParams fun P =>
   (lemma_3_6_4 hC).mono fun P _ h g₀ g₁ D hD => by
     have hex := h g₀ g₁ D hD
     unfold Params.acleanOf
-    rw [dite_cond_eq_true (eq_true hex)]
+    rw [dite_eq_left_of_eq_true (eq_true hex)]
     exact hex.choose_spec
 
 end IntegerFactorization

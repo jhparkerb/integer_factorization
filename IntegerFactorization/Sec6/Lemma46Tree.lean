@@ -205,7 +205,7 @@ theorem nodeBad_nonneg (v : TNode) : 0 ≤ X.nodeBad v := by
   classical
   unfold nodeBad
   by_cases hg : X.LocGood v
-  · rw [if_pos hg]
+  · rw [ite_eq_left hg]
     have h1 : 0 ≤ (X.trialOut v).prob (fun o => o = .fail) :=
       Dist.prob_nonneg (valid_trialLoop _ (X.valid_nodeTrial _ _ _ _ _)).1 _
     have h2 : 0 ≤ ∑ w ∈ X.C.P.latBox v.q v.rq, X.acc v w * (if X.Nice v w then 0 else 1) :=
@@ -213,13 +213,13 @@ theorem nodeBad_nonneg (v : TNode) : 0 ≤ X.nodeBad v := by
     have h3 : (0 : ℝ) ≤ if Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H
         then 1 else 0 := by split_ifs <;> norm_num
     linarith
-  · rw [if_neg hg]; norm_num
+  · rw [ite_eq_right hg]; norm_num
 
 theorem rootBad_nonneg (q₀ : ℕ) : 0 ≤ X.rootBad q₀ := by
   classical
   unfold rootBad
   by_cases hg : X.LocGoodRoot q₀
-  · rw [if_pos hg]
+  · rw [ite_eq_left hg]
     have h1 : 0 ≤ (X.rootOut q₀).prob (fun o => o = .fail) :=
       Dist.prob_nonneg (valid_trialLoop _ (X.valid_rootTrial _)).1 _
     have h2 : 0 ≤ ∑ w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀),
@@ -228,7 +228,7 @@ theorem rootBad_nonneg (q₀ : ℕ) : 0 ≤ X.rootBad q₀ := by
     have h3 : (0 : ℝ) ≤ if X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀) then 0 else 1 := by
       split_ifs <;> norm_num
     linarith
-  · rw [if_neg hg]; norm_num
+  · rw [ite_eq_right hg]; norm_num
 
 end DescCtx
 
@@ -275,7 +275,7 @@ theorem Params.bucket_eq {P : Params} (hP : P.Spec) (hL : LargeN P.N) {j q : ℕ
   classical
   have hex : ∃ j, j < P.J ∧ P.InBucket j q := ⟨j, hj, hq⟩
   unfold Params.bucket
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   have hspec := Nat.find_spec hex
   have hmin : Nat.find hex ≤ j := Nat.find_min' hex ⟨hj, hq⟩
   by_contra hne
@@ -301,7 +301,7 @@ theorem PolyCtx.not_dvd_snd (C : PolyCtx) {c : C.Vec} {p : ℕ} (hp : p.Prime) {
       (b : ZMod p) ^ (C.d - i) = 0 := by
     refine Finset.sum_eq_zero fun i _ => ?_
     rw [hb0, zero_pow (by have := i.2; omega), mul_zero]
-  simp only [Fin.coe_castSucc] at hf0
+  simp only [Fin.val_castSucc] at hf0
   rw [hrest, zero_add, Fin.val_last, Nat.sub_self, pow_zero, mul_one] at hf0
   rcases mul_eq_zero.1 hf0 with h | h
   · exact hcd ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 h)

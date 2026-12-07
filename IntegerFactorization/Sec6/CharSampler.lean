@@ -429,7 +429,7 @@ theorem czNext_proper (R S : Finset (ZMod p)) (Sp Sl : List (Finset (ZMod p)))
   have hc : czNext (prl S) (Sp.map prl) (Sl.map prl) (prl A, prl B) =
       ((Sp ++ [A, B].filter fun T => 2 ≤ T.card).map prl,
         (Sl ++ [A, B].filter fun T => T.card = 1).map prl) := by
-    rw [czNext, if_pos (by simp only [prl, length_rep_prodLin]; omega), ← czPlace_prl]
+    rw [czNext, ite_eq_left (by simp only [prl, length_rep_prodLin]; omega), ← czPlace_prl]
     rfl
   rw [hc]
   refine ⟨⟨_, _, rfl, fun T hT => ?_, fun T hT => ?_, ?_⟩, ?_⟩
@@ -453,7 +453,7 @@ theorem czNext_proper (R S : Finset (ZMod p)) (Sp Sl : List (Finset (ZMod p)))
 theorem czNext_improper (S : Finset (ZMod p)) (rest lin : List (List ℤ)) (m : ℕ) (u : ZMod p)
     (h : ¬ (0 < (czSet m u S).card ∧ (czSet m u S).card < S.card)) :
     czNext (prl S) rest lin (prl (czSet m u S), prl (czSetCompl m u S)) = (prl S :: rest, lin) := by
-  rw [czNext, if_neg (by simp only [prl, length_rep_prodLin]; omega)]
+  rw [czNext, ite_eq_right (by simp only [prl, length_rep_prodLin]; omega)]
 
 /-- **One pass keeps the invariant** and never raises the potential: on every coin sequence its
 result is a timeout or a state satisfying the invariant. -/
@@ -596,7 +596,7 @@ theorem czFinishC_out (R : Finset (ZMod p)) (st : CZState) (hI : CZInv R st) (ω
     simp only [List.pure_def, List.bind_eq_flatMap]
     rw [hfm, List.map_map]
     rfl
-  · rw [if_neg (by simp)]
+  · rw [ite_eq_right (by simp)]
     rfl
 
 /-- The starting state `g` placed in the state satisfies the invariant. -/
@@ -786,13 +786,13 @@ theorem czPass_none_le (T m : ℕ) (hT : 1 ≤ T) (st : CZState) :
               Comp.pure (some (czNext g₁ rest lin hq)) else Comp.pure none :
             Comp (Option CZState)).outProb (· = none) = 0 := by
         intro u hu
-        dsimp only; rw [if_pos (Finset.mem_range.1 hu)]
+        dsimp only; rw [ite_eq_left (Finset.mem_range.1 hu)]
         obtain ⟨v, hv⟩ := prim.det_czSplitC p m g₁ u
         rw [Comp.outProb_of_out (hv.bind (f := fun hq => Comp.pure (some (czNext g₁ rest lin hq)))
           (Comp.detVal_pure _)).out]
         simp
       rw [Finset.sum_congr rfl fun u hu => by rw [h0 u hu, zero_mul], Finset.sum_const_zero,
-        add_zero, Comp.outProb_pure, if_pos rfl, one_mul]
+        add_zero, Comp.outProb_pure, ite_eq_left rfl, one_mul]
       exact ((prim.uniformCapped p T hp1 hT).2.2.1).le
     · rcases o with _ | u
       · exact Comp.meas_pure _
@@ -840,9 +840,9 @@ theorem czPass_low_ge (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R S : Finset (ZMod 
         ((prim.detVal_czSplitC m S (Finset.mem_range.1 hur)).bind (f := fun hq =>
           Comp.pure (some (czNext (prl S) (Sp.map prl) (Sl.map prl) hq)))
           (Comp.detVal_pure _)).out
-      dsimp only; rw [if_pos (Finset.mem_range.1 hur), Comp.outProb_of_out hv]
+      dsimp only; rw [ite_eq_left (Finset.mem_range.1 hur), Comp.outProb_of_out hv]
       obtain ⟨hI', hpot⟩ := czNext_proper R S Sp Sl hS hp2 hl1 hsum m _ hpr.1 hpr.2
-      rw [if_pos ⟨_, rfl, hI', (Nat.lt_succ_self _).trans_eq hpot⟩]
+      rw [ite_eq_left ⟨_, rfl, hI', (Nat.lt_succ_self _).trans_eq hpot⟩]
     refine le_trans ?_ (Finset.sum_le_sum_of_subset_of_nonneg
       (show good ⊆ Finset.range p from Finset.filter_subset _ _) (fun _ _ _ => zero_le))
     rw [Finset.sum_congr rfl fun u hu => by rw [hterm u hu]]
@@ -903,7 +903,7 @@ theorem czG_step (T n k : ℕ) (hk : 1 ≤ k) (e₀ a b : ℝ≥0∞) (he : e₀
         2 ^ j * (7 * 8⁻¹) ^ n * (2 * 2⁻¹) by ring,
         ENNReal.mul_inv_cancel (by norm_num) (by norm_num), mul_one]
   have hB : czG T n k = X + n * ε := by
-    unfold czG; rw [if_neg (by omega)]
+    unfold czG; rw [ite_eq_right (by omega)]
   calc e₀ + czG T n (k - 1) * (4⁻¹ + a') + czG T n k * b
       = e₀ + czG T n (k - 1) * 4⁻¹ + (czG T n (k - 1) * a' + czG T n k * b) := by ring
     _ ≤ ε + czG T n (k - 1) * 4⁻¹ + (czG T n k * a' + czG T n k * b) := by gcongr
@@ -914,7 +914,7 @@ theorem czG_step (T n k : ℕ) (hk : 1 ≤ k) (e₀ a b : ℝ≥0∞) (he : e₀
     _ = czG T (n + 1) k := by
         rw [seven_eighths, quarter_add]
         unfold czG
-        rw [if_neg (by omega)]
+        rw [ite_eq_right (by omega)]
         simp only [X, pow_succ, Nat.cast_add, Nat.cast_one]
         ring
 
@@ -931,7 +931,7 @@ theorem czLoop_bad_le (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R : Finset (ZMod p)
     split_ifs with hb
     · have hk : czPot st ≠ 0 := fun h0 => hb st rfl (czPot_eq_zero R st hI h0)
       unfold czG
-      rw [if_neg hk, pow_zero, mul_one, Nat.cast_zero, zero_mul, add_zero]
+      rw [ite_eq_right hk, pow_zero, mul_one, Nat.cast_zero, zero_mul, add_zero]
       exact one_le_pow₀ (by norm_num)
     · exact zero_le
   | n + 1, st, hI => by
@@ -947,7 +947,7 @@ theorem czLoop_bad_le (T : ℕ) (hT : 2 ≤ T) (hp : 9 < p) (R : Finset (ZMod p)
       simp only [hout, Option.elim_some, lintegral_const, measure_univ, mul_one]
       refine (czLoop_bad_le T hT hp R n _ ⟨[], Sl, rfl, by simp, hl1, hsum⟩).trans ?_
       unfold czG
-      simp only [List.map_nil, czPot, List.sum_nil, if_true, zero_add, Nat.cast_add,
+      simp only [List.map_nil, czPot, List.sum_nil, ite_true, zero_add, Nat.cast_add,
         Nat.cast_one]
       gcongr
       exact le_self_add
@@ -1169,13 +1169,13 @@ theorem mh_chBody (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) (v k : �
   split_ifs
   · refine mh_bind (mh_det (Comp.det_run _)) fun lz => ?_
     by_cases h2 : 2 ≤ lz.toNat
-    · rw [dif_pos h2]
+    · rw [dite_eq_left h2]
       refine mh_bind (mh_det (Comp.det_runSpec _)) fun b => ?_
       by_cases hb : b.1 = true
-      · rw [dif_pos hb]
+      · rw [dite_eq_left hb]
         exact @Primitives.mh_chPrime prim P Tcz ft lz.toNat ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k
-      · rw [dif_neg hb]; exact mh_pure _
-    · rw [dif_neg h2]; exact mh_pure _
+      · rw [dite_eq_right hb]; exact mh_pure _
+    · rw [dite_eq_right h2]; exact mh_pure _
   · exact mh_pure _
 
 theorem mh_chProp (P : Params) (Tcz : ℕ) (ft : List ℤ) (h hp : ℕ) :
@@ -1224,7 +1224,7 @@ theorem chBounds_toNat (P : Params) :
   unfold Params.xch
   rcases h : P.Kch with _ | k
   · simp
-  · simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, if_false]
+  · simp only [Nat.add_sub_cancel, Nat.succ_ne_zero, ite_false]
     have h2 : (2 : ℕ) ^ (k + 1) = 2 * 2 ^ k := by ring
     have h3 : (2 : ℤ) ^ k = ((2 ^ k : ℕ) : ℤ) := by push_cast; rfl
     rw [h3, h2]

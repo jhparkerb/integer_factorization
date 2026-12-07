@@ -325,7 +325,7 @@ theorem out_roundDyC (P W : ℕ) (R : ℤ) (ω : ℕ → Bool) :
   have hD : ((2 : ℤ) ^ (W - P)) ≠ 0 := by positivity
   rw [roundDyC, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
     DetCost.out_run, Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim,
-    Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run, Option.bind_some]
+    Option.bind_some, dite_eq_right hD, Comp.out_bind, DetCost.out_run, Option.bind_some]
   rfl
 
 theorem ok_paramL1hC (N : ℕ) (R1 : ℤ) : (prim.paramL1hC N R1).Ok := prim.ok_roundDyC _ _ _
@@ -407,7 +407,7 @@ theorem out_paramUpsC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
     (fits_qUps h) (rootInputU_lt h)
     (le_BE hE (a := 0) (b := 0) (c := 3) (d := 97) (by omega) (by norm_num))
   rw [paramUpsC, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
-    DetCost.out_run, Option.bind_some, dif_neg hR2, Comp.out_bind, DetCost.out_run,
+    DetCost.out_run, Option.bind_some, dite_eq_right hR2, Comp.out_bind, DetCost.out_run,
     Option.bind_some]
   exact hroot.out _
 
@@ -546,7 +546,7 @@ theorem out_expCeilC (W c d n : ℕ) (hd : 1 ≤ d) (ω : ℕ → Bool) :
   have hD : ((2 : ℤ) ^ W) ≠ 0 := by positivity
   unfold expCeilC
   rw [Comp.out_bind, EqTtry.FixedPoint.out_expSumC prim W c d n hd, Option.bind_some, Comp.out_bind,
-    Primitives.out_pow2C prim, Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run,
+    Primitives.out_pow2C prim, Option.bind_some, dite_eq_right hD, Comp.out_bind, DetCost.out_run,
     Option.bind_some]
   rfl
 
@@ -602,7 +602,8 @@ theorem out_paramExpC (Pl : ℕ) (c d : ℤ) (hc : 0 ≤ c) (hd : 0 < d) (ω : �
   have hdne : ((d : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (by omega : d ≠ 0)
   have ht0 : (0 : ℚ) ≤ ((c : ℤ) : ℚ) / ((d : ℤ) : ℚ) := by positivity
   have hq : (((c : ℤ) : ℚ) / ((d : ℤ) : ℚ)) = ((c : ℕ) : ℚ) / ((d : ℕ) : ℚ) := by push_cast; ring
-  rw [paramExpC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne, Comp.out_bind,
+  rw [paramExpC, Comp.out_bind, DetCost.out_run, Option.bind_some, dite_eq_right hdne,
+    Comp.out_bind,
     DetCost.out_run, Option.bind_some, Comp.out_bind,
     prim.out_expCeilC _ c d _ hd1, Option.bind_some, hq]
   change some _ = some _
@@ -933,7 +934,7 @@ theorem expDy_ratio_nonneg (P c d : ℕ) (hd : 1 ≤ d) :
         / 2 ^ expW P ((c : ℚ) / d) := by
   have ht0 : (0 : ℚ) ≤ (c : ℚ) / d := by positivity
   unfold expDy
-  rw [if_pos ht0, abs_of_nonneg ht0, expSum_ratio _ c d _ hd]
+  rw [ite_eq_left ht0, abs_of_nonneg ht0, expSum_ratio _ c d _ hd]
 
 /-- The series at `c = 0` is its first term. -/
 theorem expSum_zero_num (W d n : ℕ) (hn : 1 ≤ n) : expSum W 0 d n = 2 ^ W := by
@@ -972,7 +973,7 @@ theorem expDy_neg_ratio (P c d : ℕ) (hd : 1 ≤ d) :
     have e1 : expSum (expW P 0) 0 d (expM 0 + expW P 0 + 2) = 2 ^ expW P 0 :=
       expSum_zero_num _ _ _ hn
     unfold expDy
-    rw [if_pos le_rfl]
+    rw [ite_eq_left le_rfl]
     simp only [abs_zero, Rat.num_zero, Int.toNat_zero, Rat.den_zero]
     have e2 : expSum (expW P 0) 0 1 (expM 0 + expW P 0 + 2) = 2 ^ expW P 0 :=
       expSum_zero_num _ _ _ hn
@@ -984,7 +985,7 @@ theorem expDy_neg_ratio (P c d : ℕ) (hd : 1 ≤ d) :
       positivity
     have hneg : -((c : ℚ) / d) < 0 := by linarith
     unfold expDy
-    rw [if_neg (not_le.2 hneg), abs_neg, abs_of_nonneg h0, hM, hW, expSum_ratio _ c d _ hd]
+    rw [ite_eq_right (not_le.2 hneg), abs_neg, abs_of_nonneg h0, hM, hW, expSum_ratio _ c d _ hd]
 
 end FixedPoint
 
@@ -1016,12 +1017,12 @@ theorem out_paramWC (Mpre Kxi : ℕ) (ω : ℕ → Bool) :
     Option.bind_some]
   by_cases hK : Kxi = 0
   · subst hK
-    simp only [Nat.cast_zero, mul_zero, dif_pos, Nat.div_zero]
+    simp only [Nat.cast_zero, mul_zero, dite_eq_left, Nat.div_zero]
     rfl
   · have hne : (6 * (Kxi : ℤ)) ≠ 0 := by
       have : (0 : ℤ) < Kxi := by exact_mod_cast Nat.pos_of_ne_zero hK
       omega
-    rw [dif_neg hne, Comp.out_bind, DetCost.out_run, Option.bind_some]
+    rw [dite_eq_right hne, Comp.out_bind, DetCost.out_run, Option.bind_some]
     change some _ = some _
     congr 1
 
@@ -1061,11 +1062,12 @@ theorem out_paramExpKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c) (h
   have hdne : ((d : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (by omega : d ≠ 0)
   have hq : (((c : ℤ) : ℚ) / ((d : ℤ) : ℚ)) = ((c : ℕ) : ℚ) / ((d : ℕ) : ℚ) := by push_cast; ring
   have hD : ((2 : ℤ) ^ (2 * Pl + (-(-(2 * (c : ℤ)) / (d : ℤ))).toNat + 8)) ≠ 0 := by positivity
-  rw [paramExpKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne, Comp.out_bind,
+  rw [paramExpKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dite_eq_right hdne,
+    Comp.out_bind,
     DetCost.out_run, Option.bind_some, Comp.out_bind,
     EqTtry.FixedPoint.out_expSumC prim _ c d _ hd1,
     Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
-    DetCost.out_run, Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run,
+    DetCost.out_run, Option.bind_some, dite_eq_right hD, Comp.out_bind, DetCost.out_run,
     Option.bind_some, hq]
   change some _ = some _
   congr 1
@@ -1155,7 +1157,7 @@ theorem out_paramExpNegKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c)
   have hSne : ((expSum (expW Pl ((c : ℚ) / d)) c d
       (expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2) : ℕ) : ℤ) ≠ 0 := by
     exact_mod_cast hSpos.ne'
-  rw [paramExpNegKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne,
+  rw [paramExpNegKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dite_eq_right hdne,
     Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
     EqTtry.FixedPoint.out_expSumC prim _ c d _ hd1, Option.bind_some, Comp.out_bind,
     Primitives.out_pow2C prim,
@@ -1163,7 +1165,7 @@ theorem out_paramExpNegKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c)
   dsimp only
   rw [← expM_ratio c d hd1]
   have hW : 2 * Pl + expM ((c : ℚ) / d) + 8 = expW Pl ((c : ℚ) / d) := rfl
-  rw [hW, dif_neg hSne, Comp.out_bind, DetCost.out_run, Option.bind_some, hq]
+  rw [hW, dite_eq_right hSne, Comp.out_bind, DetCost.out_run, Option.bind_some, hq]
   change some _ = some _
   congr 1
   rw [expDy_neg_ratio Pl c d hd1]
@@ -1290,7 +1292,7 @@ theorem out_paramR2C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
       (lnFixBound_two h) (lnFixRh_two h)
   rw [paramR2C, Comp.out_bind, h2.out _, Option.bind_some, Comp.out_bind]
   dsimp only
-  rw [Int.toNat_natCast, h3.out _, Option.bind_some, dif_neg hv1ne]
+  rw [Int.toNat_natCast, h3.out _, Option.bind_some, dite_eq_right hv1ne]
   exact h4.out _
 
 /-- `Λ̂_{1/3}` from `R₁`, `R₂`: two `mul`, then `rootDyC 3` (the root step of `paramBCore`). -/
@@ -1350,7 +1352,7 @@ theorem out_paramPlogC (N : ℕ) (ω : ℕ → Bool) :
   rw [paramPlogC, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
     DetCost.out_run, Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim,
     Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
-    DetCost.out_run, Option.bind_some, dif_neg hp60ne, Comp.out_bind, DetCost.out_run,
+    DetCost.out_run, Option.bind_some, dite_eq_right hp60ne, Comp.out_bind, DetCost.out_run,
     Option.bind_some]
   change some _ = some _
   exact congrArg some (pq_Plog N)

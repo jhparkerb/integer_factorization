@@ -755,14 +755,14 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
         else Comp.pure (some none)) else Comp.pure (some none)).Meas := by
     intro lz
     by_cases h2 : 2 ≤ lz.toNat
-    · rw [dif_pos h2]
+    · rw [dite_eq_left h2]
       refine Comp.meas_bind (DetCost.meas_runSpec _) fun b => ?_
       by_cases hb : b.1 = true
-      · rw [dif_pos hb]
+      · rw [dite_eq_left hb]
         exact (@Primitives.mh_chPrime prim P Tcz (repZ f) lz.toNat
           ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k).1
-      · rw [dif_neg hb]; exact Comp.meas_pure _
-    · rw [dif_neg h2]; exact Comp.meas_pure _
+      · rw [dite_eq_right hb]; exact Comp.meas_pure _
+    · rw [dite_eq_right h2]; exact Comp.meas_pure _
   refine ((hadd.1.ebnd (DetCost.meas_run _)).bind hm (b := prim.C * Λ)
     (e₂ := ((prim.C * Λ ^ 11 + ((n + 4) * (prim.C * Λ ^ 2) + (Tcz + 1) * (prim.C * Λ +
         330 * n ^ 3 * Λ * (prim.C * (2 * prim.C * Λ) ^ 2))) : ℕ) : ℝ≥0∞))
@@ -775,10 +775,10 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
     have hlΛ : lg (P.xch / 2 + 1 + v) ≤ Λ := (lg_mono hlx).trans hΛx
     by_cases h2 : 2 ≤ P.xch / 2 + 1 + v
     swap
-    · rw [dif_neg h2]
+    · rw [dite_eq_right h2]
       exact (Comp.ebnd_pure (Q := fun _ => True) trivial).mono zero_le (Nat.zero_le _)
         fun _ h => h
-    rw [dif_pos h2]
+    rw [dite_eq_left h2]
     have hak := (DetCost.bnd_runSpec (prim.aks (P.xch / 2 + 1 + v) h2)).mono
       (Nat.mul_le_mul_left prim.C (Nat.pow_le_pow_left hlΛ 11))
       (Nat.mul_le_mul_left prim.C (Nat.pow_le_pow_left hlΛ 7)) fun _ h => h
@@ -788,14 +788,14 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
       (s₂ := 10 * (prim.C * Λ) + 160 * n * (prim.C * (2 * prim.C * Λ))) (fun b => ?_)
       fun b hb' => ⟨le_rfl, ?_⟩).mono ?_ ?_ fun _ h => h
     · by_cases hb : b.1 = true
-      · rw [dif_pos hb]
+      · rw [dite_eq_left hb]
         exact (@Primitives.mh_chPrime prim P Tcz (repZ f) _
           ⟨of_decide_eq_true (b.2 ▸ hb)⟩ k).1
-      · rw [dif_neg hb]; exact Comp.meas_pure _
+      · rw [dite_eq_right hb]; exact Comp.meas_pure _
     · obtain ⟨b, hb⟩ := b
       subst hb'
       by_cases hpr : (P.xch / 2 + 1 + v).Prime
-      · rw [dif_pos (by simpa using hpr)]
+      · rw [dite_eq_left (by simpa using hpr)]
         have := Fact.mk hpr
         refine (prim.ebnd_chPrime P Tcz f hf (P.xch / 2 + 1 + v) k hdn (by omega) hΛN hlΛ
           hΛf).mono ?_ ?_ fun _ h => h
@@ -806,7 +806,7 @@ theorem ebnd_chBody (P : Params) (Tcz : ℕ) (f : ℤ[X]) (hf : f.Monic) (v k : 
             gcongr)
         · have h1 := prim.uS_le hlΛ
           exact Nat.add_le_add_left (Nat.mul_le_mul_left _ h1) _
-      · rw [dif_neg (by simpa using hpr)]
+      · rw [dite_eq_right (by simpa using hpr)]
         exact (Comp.ebnd_pure (Q := fun _ => True) trivial).mono zero_le (Nat.zero_le _)
           fun _ h => h
     · push_cast; exact le_rfl

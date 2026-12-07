@@ -148,9 +148,9 @@ theorem coin_draw_eq (hN : 2 ≤ P.N) (hT : 1 ≤ P.Tel) {j : ℕ} (hj1 : 1 ≤ 
   rw [lintegral_congr hpt, lintegral_drawZC prim hN hT]
   simp only [reduceCtorEq, ↓reduceIte, zero_mul, zero_add, Option.some.injEq]
   rw [Finset.sum_eq_single (j - 1)]
-  · rw [if_pos (by omega), one_mul]
+  · rw [ite_eq_left (by omega), one_mul]
   · intro k _ hk
-    rw [if_neg (by omega), zero_mul]
+    rw [ite_eq_right (by omega), zero_mul]
   · intro h
     exact absurd (Finset.mem_range.2 (by omega)) h
 

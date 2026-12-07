@@ -96,8 +96,8 @@ theorem accRootC_le (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   unfold accRoot rootOut Dist.prob
   exact Dist.expect_mono (valid_trialLoop _ (X.valid_rootTrial q₀)).1 fun o _ => by
     by_cases h : o = .ok (w, Params.zab X.C.g₀ X.C.g₁ q₀ w)
-    · rw [if_pos h, if_pos ⟨_, h⟩]
-    · rw [if_neg h]; split_ifs <;> norm_num
+    · rw [ite_eq_left h, ite_eq_left ⟨_, h⟩]
+    · rw [ite_eq_right h]; split_ifs <;> norm_num
 
 end DescCtx
 

@@ -100,8 +100,8 @@ theorem out_vcapPass (p : ℤ) (u : Unit) (s : ℤ × ℕ × Bool) (ω : ℕ →
   unfold vcapPass vcapG
   split_ifs with h1 h2
   · rfl
-  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, if_pos h2]; rfl
-  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, if_neg h2]; rfl
+  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, ite_eq_left h2]; rfl
+  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, ite_eq_right h2]; rfl
 
 /-- The passes of `vcapC` from `(Y, m, false)` (`Y ≠ 0`, `p` prime) count `min(k, v_p(Y))`. -/
 theorem foldl_vcap {p : ℕ} (hp : p.Prime) : ∀ (k : ℕ) (Y : ℤ) (m : ℕ), Y ≠ 0 →
@@ -147,8 +147,8 @@ theorem out_stripPass (q : ℤ) (u : Unit) (s : ℤ × Bool) (ω : ℕ → Bool)
   unfold stripPass stripG
   split_ifs with h1 h2
   · rfl
-  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, if_pos h2]; rfl
-  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, if_neg h2]; rfl
+  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, ite_eq_left h2]; rfl
+  · rw [Comp.out_bind, prim.out_divC, Option.bind_some, ite_eq_right h2]; rfl
 
 /-- The passes of `stripC` from `(x, false)` (`x ≥ 1`, `q` prime, `f ≥ v_q(x)` passes). -/
 theorem foldl_strip {q : ℕ} (hq : q.Prime) : ∀ (f : ℕ) (x : ℕ), 1 ≤ x →

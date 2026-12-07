@@ -158,11 +158,11 @@ theorem cmeas_find {A : ℕ → Set (ℕ → Bool)} (hA : ∀ j, MeasurableSet (
     · rintro ⟨v, hv, hω⟩
       rcases v with _ | k
       · simp only [findFibre, Set.mem_iInter, Set.mem_compl_iff] at hω
-        rwa [dite_cond_eq_false (eq_false fun ⟨j, hj⟩ => hω j hj)]
+        rwa [dite_eq_right_of_eq_false (eq_false fun ⟨j, hj⟩ => hω j hj)]
       · simp only [findFibre, Set.mem_inter_iff, Set.mem_iInter, Finset.mem_range,
           Set.mem_compl_iff] at hω
         have h : ∃ j, ω ∈ A j := ⟨k, hω.1⟩
-        rw [dite_cond_eq_true (eq_true h)]
+        rw [dite_eq_left_of_eq_true (eq_true h)]
         have : Nat.find h = k :=
           (Nat.find_eq_iff h).2 ⟨hω.1, fun i hi => hω.2 i hi⟩
         rwa [this]
@@ -195,7 +195,7 @@ theorem cmeas_iSup {X : Type*} [MeasurableSpace X] {g : ℕ → X → ℕ∞} (h
             have h1 : g j x ≤ (m + 1 : ℕ) := h ▸ le_iSup (fun j => g j x) j
             have h2 : g j x < (m + 1 : ℕ) := lt_of_le_of_ne h1 (hne j)
             rw [Nat.cast_succ] at h2
-            exact (ENat.lt_add_one_iff (ENat.coe_ne_top m)).1 h2
+            exact (ENat.lt_add_one_iff (ENat.natCast_ne_top m)).1 h2
           have : (⨆ j, g j x) ≤ m := iSup_le hle
           rw [h] at this
           exact absurd this (by norm_cast; omega)

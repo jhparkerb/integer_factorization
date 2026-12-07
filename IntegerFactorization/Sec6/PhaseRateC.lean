@@ -70,8 +70,8 @@ theorem tailS_hit_ge (hP : P.Spec) (hL : LargeN P.N)
     dsimp only
     rw [hlg]
     dsimp only
-    rw [gA, gB, if_neg (by omega), if_neg (by omega),
-      if_neg (by push Not; exact ⟨twoA, leA.trans hs, twoB, leB.trans hs, rfl, rfl⟩)]
+    rw [gA, gB, ite_eq_right (by omega), ite_eq_right (by omega),
+      ite_eq_right (by push Not; exact ⟨twoA, leA.trans hs, twoB, leB.trans hs, rfl, rfl⟩)]
     simp only [Int.toNat_natCast]
     have hrel : RelOK σ (∏ p ∈ A, p) (∏ p ∈ B, p) := by
       refine ⟨sqA, sqB, by rw [pfA, hAc], by rw [pfB, hBc], by rw [pfA]; exact hA',
@@ -80,7 +80,7 @@ theorem tailS_hit_ge (hP : P.Spec) (hL : LargeN P.N)
       rcases Finset.mem_union.1 hq with hq | hq
       · exact (Finset.mem_filter.1 (hA hq)).2.1
       · exact (Finset.mem_filter.1 (hB hq)).2.1
-    rw [if_pos hrel, pfA, pfB]
+    rw [ite_eq_left hrel, pfA, pfB]
   set L := A.sort (· ≤ ·) ++ B.sort (· ≤ ·) with hLdef
   have hok := ok_treesC prim σ fac hfacOk L
   have hsplit : (treesC prim σ fac L).AllOut (DSplitP P.N) := by
@@ -94,7 +94,7 @@ theorem tailS_hit_ge (hP : P.Spec) (hL : LargeN P.N)
       {c | ∃ o, (treesC prim σ fac L).out c = some o ∧ ¬ o = .fail} ⊆
       {b | ∃ o, tailS prim σ fac s w.val b = some o ∧ TrHit o} := by
     rintro b ⟨o, ho, hne⟩
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     unfold tailS tailV
     rw [hpre]
     dsimp only
@@ -105,7 +105,7 @@ theorem tailS_hit_ge (hP : P.Spec) (hL : LargeN P.N)
     · exact absurd rfl hne
     · have hd := hsplit _ _ ho d rfl
       refine ⟨_, rfl, ?_⟩
-      rw [if_pos ⟨decide_eq_true (Int.natCast_dvd_natCast.2 hd.2.2), hd.1, hd.2.1⟩]
+      rw [ite_eq_left ⟨decide_eq_true (Int.natCast_dvd_natCast.2 hd.2.2), hd.1, hd.2.1⟩]
       trivial
     · obtain ⟨pv, hpv⟩ := Option.isSome_iff_exists.1
         (Comp.out_isSome (ok_parityC prim σ (primesB (P := P)) (factorBase σ .one)
@@ -143,7 +143,7 @@ theorem tailS_hit_ge (hP : P.Spec) (hL : LargeN P.N)
     (fun q => Comp.ok_bindDC (σ.X.ok_descentTreeC prim hfacOk q) fun _ => Comp.ok_pure _) L
   have hsum2 : (L.map fun q => ((Comp.bindDC (σ.X.descentTreeC prim fac q) fun t =>
       Comp.pure (DOut.ok [(q, t)])).outProb (· = .fail)).toReal).sum ≤ L.length * ε := by
-    have := List.sum_le_card_nsmul (L.map fun q => ((Comp.bindDC (σ.X.descentTreeC prim fac q)
+    have := List.sum_le_length_nsmul (L.map fun q => ((Comp.bindDC (σ.X.descentTreeC prim fac q)
       fun t => Comp.pure (DOut.ok [(q, t)])).outProb (· = .fail)).toReal) ε (by
         intro y hy
         obtain ⟨q, hq', rfl⟩ := List.mem_map.1 hy
@@ -318,7 +318,7 @@ theorem hitSet_rate (hC : ClassicalInputs) : EvParams fun P =>
       (if (splitBlind (P := P) Q).IdxHit () (wIdx k) then (1 : ℝ) else 0) ≤ G k := by
     intro k
     by_cases hk : (splitBlind (P := P) Q).IdxHit () (wIdx k)
-    · rw [if_pos hk, mul_one]
+    · rw [ite_eq_left hk, mul_one]
       by_cases hu : Nat.gcd (wIdx k).val P.N ≠ 1
       · have : {b | Nat.gcd (wIdx k).val P.N ≠ 1 ∨
             TrialOut.IsHit (sanT σ prim fac s b (wIdx k))} = Set.univ := by
@@ -340,7 +340,7 @@ theorem hitSet_rate (hC : ClassicalInputs) : EvParams fun P =>
               TrialOut.IsHit (sanT σ prim fac s b (wIdx k))} :=
           measure_mono fun b hb => Or.inr hb
         exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1 ((h1.trans h2).trans h3)
-    · rw [if_neg hk, mul_zero]
+    · rw [ite_eq_right hk, mul_zero]
       exact ENNReal.toReal_nonneg
   -- the measure of `hitSet`
   have hpos : (0 : ℝ) < (P.N : ℝ) - 1 := by

@@ -139,7 +139,7 @@ theorem loopSum_of_first : ∀ (k : ℕ) (ω : ℕ → Bool),
     have h0 : ¬ PhaseSucceeds phase ω 0 := h 0 (by omega)
     have hF : phF phase (evens ω) = 1 := by
       unfold phF
-      rw [if_neg]
+      rw [ite_eq_right]
       exact fun hd => h0 hd
     have hrest : ∀ i < k, ¬ PhaseSucceeds phase (odds ω) i := fun i hi hs =>
       h (i + 1) (by omega) (by unfold PhaseSucceeds at hs ⊢; rwa [phaseCoins_succ])
@@ -152,7 +152,7 @@ theorem failAll_of_none : ∀ (n : ℕ) (ω : ℕ → Bool), (∀ j, ¬ PhaseSuc
   | 0, ω, _ => rfl
   | n + 1, ω, h => by
     have hF : phF phase (evens ω) = 1 := by
-      unfold phF; rw [if_neg]; exact fun hd => h 0 hd
+      unfold phF; rw [ite_eq_right]; exact fun hd => h 0 hd
     rw [failAll, hF, one_mul]
     exact failAll_of_none n (odds ω) fun j hs =>
       h (j + 1) (by unfold PhaseSucceeds at hs ⊢; rwa [phaseCoins_succ])
@@ -175,9 +175,9 @@ theorem lintegral_loopTime_le (hp : phase.Meas) {f : ℝ≥0∞}
             refine MeasurableSet.nullMeasurableSet ?_
             have : ∀ j, MeasurableSet {ω | PhaseSucceeds phase ω j} := fun j =>
               (cmeas_phaseRun hp j).measurableSet fun v => ∃ d, v.map (·.1) = some (some d)
-            simp only [Set.setOf_forall]
+            simp only [Set.ofPred_forall]
             exact MeasurableSet.iInter fun j => by
-              simpa only [Set.compl_setOf] using (this j).compl)]
+              simpa only [Set.compl_ofPred] using (this j).compl)]
           refine lintegral_mono fun ω => ?_
           by_cases hω : ∀ j, ¬ PhaseSucceeds phase ω j
           · rw [Set.indicator_of_mem (by exact hω), failAll_of_none n ω hω]; rfl
@@ -188,7 +188,7 @@ theorem lintegral_loopTime_le (hp : phase.Meas) {f : ℝ≥0∞}
   -- off that null set, `loopTime ≤ ⨆ n, loopSum n`
   have hae : ∀ᵐ ω ∂coinMeasure, (loopTime phase ω : ℝ≥0∞) ≤ ⨆ n, loopSum phase n ω := by
     refine (measure_eq_zero_iff_ae_notMem.1 hnull).mono fun ω hω => ?_
-    simp only [Set.mem_setOf_eq, not_forall, not_not] at hω
+    simp only [Set.mem_ofPred_eq, not_forall, not_not] at hω
     have hex : ∃ j, PhaseSucceeds phase ω j := hω
     classical
     have hk : firstSuccess phase ω = some (Nat.find hex) := by
@@ -210,7 +210,7 @@ theorem lintegral_loopTime_le (hp : phase.Meas) {f : ℝ≥0∞}
         · exact le_rfl
         · calc ∑ i ∈ Finset.range n, (∫⁻ ω, phF phase ω ∂coinMeasure) ^ i
               ≤ ∑ i ∈ Finset.range n, f ^ i := by gcongr
-            _ ≤ ∑' i, f ^ i := ENNReal.sum_le_tsum (Finset.range n)
+            _ ≤ ∑' i, f ^ i := sum_le_tsum (Finset.range n)
             _ = (1 - f)⁻¹ := ENNReal.tsum_geometric f
 
 /-- **Expected time of an admissible race** (PDF p. 49: "Multiplying by 2 for step-for-step

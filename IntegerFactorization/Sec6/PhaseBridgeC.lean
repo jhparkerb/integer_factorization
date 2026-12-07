@@ -271,7 +271,7 @@ theorem bridge_scan (hs : s < P.N) (hfac : FacSpec fac P.N)
     · have hgw : ¬ (Nat.gcd (wOf z m).val P.N ≠ 1) := by
         rw [hwv]; exact fun h => (gcd_sq_ne_one_iff _ _).1 h hg
       have hu : IsUnit (wOf z m) := Blind.isUnit_of_gcd_val (not_not.1 hgw)
-      rw [if_neg hgw, if_pos hg]
+      rw [ite_eq_right hgw, ite_eq_left hg]
       obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 (tailV_isSome prim σ fac (primesB (P := P))
         (factorBase σ .one) (factorBase σ .two) hfacOk s (Blind.zval z m * Blind.zval z m % P.N)
         (odds^[3] (C m)))
@@ -387,7 +387,7 @@ theorem bridge_scan (hs : s < P.N) (hfac : FacSpec fac P.N)
           exact ih (pre ++ [m]) (acc ++ [(m, accRel a)]) accC' (fun k => cs (k + 1)) hpre'
             ⟨hL', hF', hA', hU', hsub'⟩ hlt' hcs'
     · have hgw : Nat.gcd (wOf z m).val P.N ≠ 1 := by rw [hwv]; exact (gcd_sq_ne_one_iff _ _).2 hg
-      rw [if_pos hgw, if_neg hg]
+      rw [ite_eq_left hgw, ite_eq_right hg]
       simp only [Primitives.out_pure, Option.bind_some]
       exact runSeq_collect_split prim fac s _ _ _ _ σ _ _ _
 
@@ -433,11 +433,11 @@ theorem restC_of_bridgeOK (hN2 : 2 ≤ P.N) (hUo : UnitsOK σ)
     rw [hrun, Option.bind_some]
     unfold finRest
     dsimp only
-    rw [if_neg (by omega), out_step45C prim (σ, (Rtot σ, M), (primesB (P := P),
+    rw [ite_eq_right (by omega), out_step45C prim (σ, (Rtot σ, M), (primesB (P := P),
       factorBase σ .one, factorBase σ .two)) zs accC (by simp [Rtot]) rfl
       (fun x hx => (hA x hx).2) (yok_of_accInv σ hN2 hUo hdU accC fun x hx => (hA x hx).1)]
     dsimp only
-    rw [h45, hdd, if_pos ⟨hp.1, hp.2.1⟩]
+    rw [h45, hdd, ite_eq_left ⟨hp.1, hp.2.1⟩]
   · cases hd
 
 open Polynomial in

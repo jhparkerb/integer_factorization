@@ -1139,11 +1139,11 @@ theorem detB_searchLoop {z : ℤ} (hz0 : 0 ≤ z) (hz1 : z < 2 ^ P.prec) (hW : P
       omega
     refine (DetB.iterate_cons' hp (by omega) ih).mono ?_ le_rfl
     by_cases hpr : st.1 + 1 < st.2
-    · rw [if_pos hpr]
+    · rw [ite_eq_left hpr]
       have hs := size_le_of_le_half (show 1 ≤ st.2 - st.1 - 1 by omega) (g3 hpr)
       have := Nat.mul_le_mul_left (8 * (prim.C * E ^ 2) * r + 15 * (prim.C * E ^ 2)) hs
       linarith
-    · rw [if_neg hpr, g4 hpr, zero_add]
+    · rw [ite_eq_right hpr, g4 hpr, zero_add]
 
 theorem foldl_searchStep_le (s : ℕ → ℤ) (u : ℤ) {M : ℕ} :
     ∀ (n : ℕ) (st : ℕ × ℕ), st.1 ≤ M → st.2 ≤ M →

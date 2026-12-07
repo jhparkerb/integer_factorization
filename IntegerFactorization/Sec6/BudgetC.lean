@@ -154,9 +154,9 @@ theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives)
       funext ω
       by_cases h : ∃ d, ph.out ω = some (some d)
       · have hm : ω ∈ A := h
-        simp only [phF, if_pos h, Set.indicator_of_notMem (Set.notMem_compl_iff.2 hm)]
+        simp only [phF, ite_eq_left h, Set.indicator_of_notMem (Set.notMem_compl_iff.2 hm)]
       · have hm : ω ∈ Aᶜ := h
-        simp only [phF, if_neg h, Set.indicator_of_mem hm, Pi.one_apply]
+        simp only [phF, ite_eq_right h, Set.indicator_of_mem hm, Pi.one_apply]
     rw [hphF, lintegral_indicator_one hA.compl, prob_compl_eq_one_sub hA]
     have hle : ph.outProb (fun o => ∃ d, o = some d ∧ Phase.Proper N d) ≤ coinMeasure A := by
       refine measure_mono fun ω hω => ?_
@@ -540,7 +540,7 @@ theorem space_bgC_le (prim : Primitives) (N : ℕ) (ω : ℕ → Bool) :
 theorem dyadic_num_den_le {k N : ℕ} {q : ℚ} (hd : IsDyadic k q) (h0 : 0 ≤ q)
     (h : (q : ℝ) * 2 ^ k ≤ N) (hk : 2 ^ k ≤ N) : q.num.natAbs ≤ N ∧ q.den ≤ N := by
   set a : ℤ := (q * 2 ^ k).num with ha
-  have hqa : ((a : ℚ)) = q * 2 ^ k := Rat.coe_int_num_of_den_eq_one hd
+  have hqa : ((a : ℚ)) = q * 2 ^ k := Rat.intCast_num_of_den_eq_one hd
   have ha0 : 0 ≤ a := by
     have : (0 : ℚ) ≤ a := by rw [hqa]; positivity
     exact_mod_cast this
@@ -991,7 +991,7 @@ theorem singleSplitC_wsp_le (prim : Primitives) :
         rw [prim.out_paramsCoreC hNalg ω] at hv
         rw [← Option.some.inj hv]; simp [hvalid]
       subst this
-      simp only [if_true]
+      simp only [ite_true]
       have hr := (raceAdmissible_race ph (prim.bgC N) ω').2.2
       have h1 : (⨆ j, ph.space (phaseCoins ω' j)) ≤ ph.worstSpace :=
         iSup_le fun j => le_iSup (fun ω => ph.space ω) _

@@ -28,7 +28,7 @@ theorem prod_ite_single {β : Type*} {M : ℕ} (m : Fin M) (g : β → ℝ) (f :
   rw [← mul_prod_erase univ _ (mem_univ m)]
   simp only [↓reduceIte]
   congr 1
-  exact prod_congr rfl fun i hi => by rw [if_neg (ne_of_mem_erase hi)]
+  exact prod_congr rfl fun i hi => by rw [ite_eq_right (ne_of_mem_erase hi)]
 
 theorem sum_P_mul_one {α : Type*} [Fintype α] [DecidableEq α] {M : ℕ} (π g : α → ℝ)
     (hπ1 : ∑ a, π a = 1) (m : Fin M) :
@@ -41,7 +41,7 @@ theorem sum_P_mul_one {α : Type*} [Fintype α] [DecidableEq α] {M : ℕ} (π g
     sum_prod_pi (fun i => if i = m then (fun a => π a * g a) else fun a => π a)]
   rw [← mul_prod_erase univ _ (mem_univ m)]
   simp only [↓reduceIte]
-  rw [prod_congr rfl fun i hi => by rw [if_neg (ne_of_mem_erase hi)]]
+  rw [prod_congr rfl fun i hi => by rw [ite_eq_right (ne_of_mem_erase hi)]]
   simp [hπ1]
 
 theorem sum_P_mul_two {α : Type*} [Fintype α] [DecidableEq α] {M : ℕ} (π g : α → ℝ)
@@ -58,15 +58,15 @@ theorem sum_P_mul_two {α : Type*} [Fintype α] [DecidableEq α] {M : ℕ} (π g
       ← mul_prod_erase (univ.erase m) (fun i => π (x i)) hm']
     have hrest : ∏ i ∈ (univ.erase m).erase m', F i (x i) =
         ∏ i ∈ (univ.erase m).erase m', π (x i) :=
-      prod_congr rfl fun i hi => by simp only [F, if_neg (ne_of_mem_erase hi)]
+      prod_congr rfl fun i hi => by simp only [F, ite_eq_right (ne_of_mem_erase hi)]
     rw [hrest]; simp only [F, ↓reduceIte]; ring
   rw [sum_congr rfl fun x _ => h x, sum_prod_pi]
   rw [← mul_prod_erase univ _ (mem_univ m)]
   have hm' : m' ∈ univ.erase m := mem_erase.2 ⟨hmm.symm, mem_univ _⟩
   rw [← mul_prod_erase (univ.erase m) _ hm']
-  simp only [F, ↓reduceIte, if_neg hmm.symm]
+  simp only [F, ↓reduceIte, ite_eq_right hmm.symm]
   rw [prod_congr rfl fun i hi => by
-    rw [if_neg (ne_of_mem_erase (mem_of_mem_erase hi)), if_neg (ne_of_mem_erase hi)]]
+    rw [ite_eq_right (ne_of_mem_erase (mem_of_mem_erase hi)), ite_eq_right (ne_of_mem_erase hi)]]
   simp [hπ1]; ring
 
 /-- **Binomial tail by Chebyshev**: `M` independent draws from `π`, each in `E` with probability

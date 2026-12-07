@@ -43,7 +43,7 @@ theorem detB_divC_of_ne_zero {a b : ℤ} (hb : b ≠ 0) {E : ℕ} (hE : 1 ≤ E)
     (ha : a.natAbs < 2 ^ E) (hbE : b.natAbs < 2 ^ E) :
     DetB (prim.divC a b) (a / b, a % b) (prim.C * E ^ 2) (prim.C * E) := by
   unfold Primitives.divC
-  rw [dif_neg hb]
+  rw [dite_eq_right hb]
   exact prim.detB_divmod hb hE ha hbE
 
 theorem natAbs_lt_of_nonneg {x : ℤ} {M : ℕ} (h0 : 0 ≤ x) (h : x < M) : x.natAbs < M := by
@@ -334,13 +334,13 @@ theorem detB_fbPrimePass (hc : ∀ i, (C.coeff c i).natAbs < 2 ^ L) {B : ℕ} (h
   by_cases h0 : C.cd c % (p : ℤ) = 0
   · -- `p ∣ c_{ι,d}`: nothing is appended
     have e : fbList (C.cd c) (C.ftil c) (ps₀ ++ [p]) = acc₀ := by
-      rw [fbList_append_single, if_pos (Int.dvd_of_emod_eq_zero h0), List.append_nil]
+      rw [fbList_append_single, ite_eq_left (Int.dvd_of_emod_eq_zero h0), List.append_nil]
     rw [e]
     unfold fbPrimePass
     refine (detB_divC_of_ne_zero prim hp0 hE hcdE hpE).bind_le (t₂ := 0) (s₂ := 0) ?_
       (by omega) (max_le (by omega) (by omega))
     dsimp only
-    rw [if_pos h0]
+    rw [ite_eq_left h0]
     exact detB_pure _
   have hcd : ¬ (p : ℤ) ∣ C.cd c := fun h => h0 (Int.emod_eq_zero_of_dvd h)
   set Pr : ℕ → Bool := fun s => decide ((p : ℤ) ∣ (C.ftil c).eval (s : ℤ))
@@ -366,9 +366,9 @@ theorem detB_fbPrimePass (hc : ∀ i, (C.coeff c i).natAbs < 2 ^ L) {B : ℕ} (h
     intro y acc hI
     rw [hI, List.range_succ, List.filter_append, List.map_append]
     by_cases hdv : (p : ℤ) ∣ (C.ftil c).eval (y : ℤ)
-    · rw [if_pos (Int.emod_eq_zero_of_dvd hdv)]
+    · rw [ite_eq_left (Int.emod_eq_zero_of_dvd hdv)]
       simp [Pr, hdv]
-    · rw [if_neg (fun h => hdv (Int.dvd_of_emod_eq_zero h))]
+    · rw [ite_eq_right (fun h => hdv (Int.dvd_of_emod_eq_zero h))]
       simp [Pr, hdv]
   have hstep : ∀ (y : ℕ) (acc : List (ℕ × ℕ)), y < p →
       DetB (fbRootPass prim p a y acc)
@@ -388,7 +388,7 @@ theorem detB_fbPrimePass (hc : ∀ i, (C.coeff c i).natAbs < 2 ^ L) {B : ℕ} (h
       Sized.bits acc + Sh ≤ C.d * (B + 1) * (2 * (L + 1)) + 1 + Sh := by
     intro y acc hy hI
     have hsub : acc.Sublist (fbList (C.cd c) (C.ftil c) (ps₀ ++ [p])) := by
-      rw [hI, fbList_append_single, if_neg hcd]
+      rw [hI, fbList_append_single, ite_eq_right hcd]
       exact ((((List.range_sublist).2 hy.le).filter _).map _).append_left _
     have := bits_sublist_fbList_le C c hsub hps' hBL hlen'
     omega
@@ -416,7 +416,7 @@ theorem detB_fbPrimePass (hc : ∀ i, (C.coeff c i).natAbs < 2 ^ L) {B : ℕ} (h
   rotate_left
   unfold fbPrimePass
   exact (detB_divC_of_ne_zero prim hp0 hE hcdE hpE).bind_le
-    (by dsimp only; rw [if_neg h0]; exact hrest) le_rfl (max_le (by omega) (by omega))
+    (by dsimp only; rw [ite_eq_right h0]; exact hrest) le_rfl (max_le (by omega) (by omega))
 
 /-- **The factor base of side `ι` over the primes `p ≤ B`** (`B < 2^L`, `|c_{ι,i}| < 2^L`): at most
 `B + 1` primes, each `detB_fbPrimePass`. -/

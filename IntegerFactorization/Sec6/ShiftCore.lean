@@ -213,7 +213,7 @@ theorem card_dvd_le (p : ℕ) (hp : p.Prime) (k a : ℤ) (hk : ¬ (p : ℤ) ∣ 
   have hp0 : 0 < p := hp.pos
   have hinj : Set.InjOn (fun u : ℤ => (u + U0).toNat / p) S := by
     intro u hu u' hu' h
-    simp only [hS, Finset.coe_filter, Finset.mem_Icc, Set.mem_setOf_eq] at hu hu'
+    simp only [hS, Finset.coe_filter, Finset.mem_Icc, Set.mem_ofPred_eq] at hu hu'
     have hdiff : (p : ℤ) ∣ k * (u - u') := by
       have := dvd_sub hu.2 hu'.2
       convert this using 1; ring

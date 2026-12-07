@@ -133,16 +133,16 @@ theorem nodeBadC_nonneg (v : TNode) : 0 ≤ X.nodeBadC prim fac v := by
   classical
   unfold nodeBadC
   by_cases h : X.LocGood v
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     refine add_nonneg (add_nonneg ?_ ENNReal.toReal_nonneg) ?_
     · by_cases h' : Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H
-      · rw [if_pos h']; norm_num
-      · rw [if_neg h']
+      · rw [ite_eq_left h']; norm_num
+      · rw [ite_eq_right h']
     · refine Finset.sum_nonneg fun w _ => mul_nonneg ENNReal.toReal_nonneg ?_
       by_cases h' : X.Nice v w
-      · rw [if_pos h']
-      · rw [if_neg h']; norm_num
-  · rw [if_neg h]; norm_num
+      · rw [ite_eq_left h']
+      · rw [ite_eq_right h']; norm_num
+  · rw [ite_eq_right h]; norm_num
 
 variable (X prim fac) in
 theorem nodeStepC_nonneg {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) (v : TNode) :
@@ -150,12 +150,12 @@ theorem nodeStepC_nonneg {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) (v : TNo
   classical
   unfold nodeStepC
   by_cases h : X.LocGood v
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     refine Finset.sum_nonneg fun w _ => mul_nonneg ENNReal.toReal_nonneg ?_
     by_cases h' : X.Nice v w
-    · rw [if_pos h']; exact DescCtx.list_sum_map_nonneg hψ _
-    · rw [if_neg h']
-  · rw [if_neg h]
+    · rw [ite_eq_left h']; exact DescCtx.list_sum_map_nonneg hψ _
+    · rw [ite_eq_right h']
+  · rw [ite_eq_right h]
 
 variable (X prim fac) in
 theorem badSumC_nonneg : ∀ r v, 0 ≤ X.badSumC prim fac r v
@@ -167,16 +167,16 @@ theorem rootBadC_nonneg (q₀ : ℕ) : 0 ≤ X.rootBadC prim fac q₀ := by
   classical
   unfold rootBadC
   by_cases h : X.LocGoodRoot q₀
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     refine add_nonneg (add_nonneg ?_ ENNReal.toReal_nonneg) ?_
     · by_cases h' : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
-      · rw [if_pos h']
-      · rw [if_neg h']; norm_num
+      · rw [ite_eq_left h']
+      · rw [ite_eq_right h']; norm_num
     · refine Finset.sum_nonneg fun w _ => mul_nonneg ENNReal.toReal_nonneg ?_
       by_cases h' : X.NiceRoot q₀ w
-      · rw [if_pos h']
-      · rw [if_neg h']; norm_num
-  · rw [if_neg h]; norm_num
+      · rw [ite_eq_left h']
+      · rw [ite_eq_right h']; norm_num
+  · rw [ite_eq_right h]; norm_num
 
 variable (X prim fac) in
 theorem rootStepC_nonneg (q₀ : ℕ) {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ ψ k) :
@@ -184,12 +184,12 @@ theorem rootStepC_nonneg (q₀ : ℕ) {ψ : TNode → ℝ} (hψ : ∀ k, 0 ≤ �
   classical
   unfold rootStepC
   by_cases h : X.LocGoodRoot q₀
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     refine Finset.sum_nonneg fun w _ => mul_nonneg ENNReal.toReal_nonneg ?_
     by_cases h' : X.NiceRoot q₀ w
-    · rw [if_pos h']; exact DescCtx.list_sum_map_nonneg hψ _
-    · rw [if_neg h']
-  · rw [if_neg h]
+    · rw [ite_eq_left h']; exact DescCtx.list_sum_map_nonneg hψ _
+    · rw [ite_eq_right h']
+  · rw [ite_eq_right h]
 
 variable (X prim fac) in
 theorem rootSumC_nonneg (q₀ : ℕ) : ∀ r, 0 ≤ X.rootSumC prim fac q₀ r
@@ -239,7 +239,7 @@ theorem nodeBadC_pt (v : TNode) {T : ℝ} (hT0 : 0 ≤ T)
   · have hle' : X.nodeBadC prim fac v ≤ X.nodeBad v - (X.trialOut v).prob (fun o => o = .fail) +
         ((X.trialOutC prim fac v).outProb (· = .fail)).toReal := by
       unfold nodeBadC nodeBad
-      rw [if_pos hLG, if_pos hLG]
+      rw [ite_eq_left hLG, ite_eq_left hLG]
       have : ∑ w ∈ X.C.P.latBox v.q v.rq,
           (X.accC prim fac v w).toReal * (if X.Nice v w then 0 else 1) ≤
           ∑ w ∈ X.C.P.latBox v.q v.rq, X.acc v w * (if X.Nice v w then 0 else 1) :=
@@ -256,8 +256,8 @@ theorem nodeBadC_pt (v : TNode) {T : ℝ} (hT0 : 0 ≤ T)
     · rw [one_mul] at h ⊢; linarith
   · have hI : X.C.Zclean (X.nd v) (X.aclean v) (X.vec v.ι) (X.vec v.ι.other) <
         X.C.μnode (X.nd v) / 2 := not_le.1 hLG
-    have h1 : X.nodeBadC prim fac v = 1 := by unfold nodeBadC; rw [if_neg hLG]
-    rw [h1, if_pos hI]
+    have h1 : X.nodeBadC prim fac v = 1 := by unfold nodeBadC; rw [ite_eq_right hLG]
+    rw [h1, ite_eq_left hI]
     have hc1 : X.C.core X.c₁ X.c₂ ≤ 1 := by unfold PolyCtx.core; split_ifs <;> norm_num
     linarith
 
@@ -297,7 +297,7 @@ theorem DescCtx.rootBadC_pt {C : PolyCtx} {prim : Primitives}
         X.rootBad q₀ - (X.rootOut q₀).prob (fun o => o = .fail) +
           ((X.rootOutC prim fac q₀).outProb (· = .fail)).toReal := by
       unfold DescCtx.rootBadC DescCtx.rootBad
-      rw [if_pos hLG, if_pos hLG]
+      rw [ite_eq_left hLG, ite_eq_left hLG]
       have : ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀),
           (X.accRootC prim fac q₀ w).toReal * (if X.NiceRoot q₀ w then 0 else 1) ≤
           ∑ w ∈ C.P.latBox q₀ (Params.rrat C.g₀ C.g₁ q₀),
@@ -314,8 +314,8 @@ theorem DescCtx.rootBadC_pt {C : PolyCtx} {prim : Primitives}
     · rw [zero_mul]; linarith
     · rw [one_mul] at h ⊢; linarith
   · have hI : C.Zroot q₀ c < C.μroot q₀ / 2 := not_le.1 hLG
-    have h1 : X.rootBadC prim fac q₀ = 1 := by unfold DescCtx.rootBadC; rw [if_neg hLG]
-    rw [h1, if_pos hI]
+    have h1 : X.rootBadC prim fac q₀ = 1 := by unfold DescCtx.rootBadC; rw [ite_eq_right hLG]
+    rw [h1, ite_eq_left hI]
     have hc1 : C.core c c' ≤ 1 := by unfold PolyCtx.core; split_ifs <;> norm_num
     linarith
 

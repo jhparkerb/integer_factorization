@@ -892,7 +892,7 @@ theorem bnd_fsqrtC {X : ℤ} {L E : ℕ} (hX1 : 1 ≤ X) (hX : X.natAbs < 2 ^ L)
   have hXE : X.natAbs < 2 ^ E := lt_pow_mono hX (by omega)
   have hCW := C_mul_le_W prim.C E
   unfold fsqrtC
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   have hinv : CsqInv X (0, X) := ⟨le_rfl, by omega, le_rfl⟩
   have hpot : csqPot (0, X) ≤ L := by
     unfold csqPot; rw [Nat.size_le]; simp only; omega

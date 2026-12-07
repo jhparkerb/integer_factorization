@@ -346,7 +346,7 @@ theorem lnDy_err (P : ℕ) {x : ℚ} (hx : 1 ≤ x) : |(lnDy P x : ℝ) - log x|
   rw [← hW] at hd
   have r := roundDy_err (P := P) (W := W) (by simp only [hW, lnPrec]; omega) (lnFix W u v : ℤ)
   have e : lnDy P x = roundDy P W (lnFix W u v : ℤ) := by
-    unfold lnDy; rw [if_pos hx]
+    unfold lnDy; rw [ite_eq_left hx]
   rw [e, hxR]
   push_cast at r
   calc |(roundDy P W (lnFix W u v : ℤ) : ℝ) - log (u / v)|
@@ -576,14 +576,14 @@ theorem expDy_err (P : ℕ) (t : ℚ) : |(expDy P t : ℝ) - exp t| ≤ 2⁻¹ ^
     nlinarith
   split
   · next h =>
-    rw [if_pos h] at hexp
+    rw [ite_eq_left h] at hexp
     push_cast
     rw [hexp, abs_le]
     constructor
     · rw [le_sub_iff_add_le, le_div_iff₀ hWp]; nlinarith
     · rw [sub_le_iff_le_add, div_le_iff₀ hWp]; nlinarith
   · next h =>
-    rw [if_neg h] at hexp
+    rw [ite_eq_right h] at hexp
     push_cast
     rw [hexp]
     have hApos : 0 < A := by nlinarith

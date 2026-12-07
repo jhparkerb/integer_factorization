@@ -159,7 +159,7 @@ theorem Dg_shift (hd : 2 ≤ C.d) (c : C.Vec) (u : ℤ) :
       (3 * (u • C.vecSh ⟨1, by omega⟩ ⟨0, by omega⟩) k) * (C.g₀ : ℤ) ^ ((k : ℕ) - 1) *
         (C.g₁ : ℤ) ^ (C.d - k) = 3 * u * (C.g₁ : ℤ) ^ C.d := by
     rw [Finset.sum_eq_single (⟨1, by omega⟩ : Fin (C.d + 1))]
-    · simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, if_true]
+    · simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, ite_true]
       have : (C.g₁ : ℤ) ^ C.d = (C.g₁ : ℤ) * (C.g₁ : ℤ) ^ (C.d - 1) := by
         obtain ⟨e, he⟩ : ∃ e, C.d = e + 1 := ⟨C.d - 1, by omega⟩
         rw [he, Nat.add_sub_cancel, pow_succ']
@@ -167,7 +167,7 @@ theorem Dg_shift (hd : 2 ≤ C.d) (c : C.Vec) (u : ℤ) :
     · intro k _ hk
       by_cases k0 : k = ⟨0, by omega⟩
       · subst k0; simp
-      · simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, hk, k0, if_false]; simp
+      · simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, hk, k0, ite_false]; simp
     · simp
   rw [← h2, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ => by ring
@@ -184,7 +184,7 @@ theorem f_shift (hd : 2 ≤ C.d) (c : C.Vec) (u a b : ℤ) :
       ← Finset.add_sum_erase _ _ (show (⟨0, by omega⟩ : Fin (C.d + 1)) ∈
         Finset.univ.erase ⟨1, by omega⟩ by simp [Fin.ext_iff])]
     rw [Finset.sum_eq_zero]
-    · simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, if_true]
+    · simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, ite_true]
       simp [Fin.ext_iff]
       have : b ^ C.d = b * b ^ (C.d - 1) := by
         obtain ⟨e, he⟩ : ∃ e, C.d = e + 1 := ⟨C.d - 1, by omega⟩
@@ -194,7 +194,7 @@ theorem f_shift (hd : 2 ≤ C.d) (c : C.Vec) (u a b : ℤ) :
       simp only [Finset.mem_erase, Finset.mem_univ, and_true] at hk
       have h1 : k ≠ ⟨1, by omega⟩ := hk.2
       have h0 : k ≠ ⟨0, by omega⟩ := hk.1
-      simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, h1, h0, if_false]; simp
+      simp only [Pi.smul_apply, smul_eq_mul, C.vecSh_apply hij, h1, h0, ite_false]; simp
   rw [← h2, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ => by ring
 
@@ -270,7 +270,7 @@ theorem P0_prime_dvd_cd_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hy
       rw [C.cd_add]
       simp only [Pi.smul_apply, smul_eq_mul]
       rw [C.vecSh_apply hij]
-      simp only [i, if_true]
+      simp only [i, ite_true]
       ring
     have hfe : ∀ u ∈ Finset.Icc (-(C.P.shiftU0 : ℤ)) C.P.shiftU0,
         ((p : ℤ) ∣ C.cd (c + u • C.vecSh i j)) ↔ (p : ℤ) ∣ C.cd c + (3 * (C.g₁ : ℤ)) * u := by

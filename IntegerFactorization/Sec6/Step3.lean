@@ -428,7 +428,7 @@ theorem tuned_root_facts : EvParams fun P => ∀ g₀ g₁ : ℕ, (g₀, g₁) �
   obtain ⟨-, -, -, hys, -⟩ := h4
   have hY : P.Y P.J = P.B := by
     unfold Params.Y
-    rw [if_neg (by omega), if_neg (lt_irrefl _)]
+    rw [ite_eq_right (by omega), ite_eq_right (lt_irrefl _)]
   exact ⟨hb.1, hb.2, hY ▸ hys⟩
 
 end IntegerFactorization
@@ -522,11 +522,11 @@ theorem Matches.ftil_eq {C : PolyCtx} {c : C.Vec} {F : FormField} (h : Matches C
   rw [hcd, hd]
   congr 1
   rw [Fin.sum_univ_castSucc]
-  simp only [Fin.coe_castSucc, Fin.is_lt, if_true, Fin.val_last, lt_irrefl, if_false, add_zero]
+  simp only [Fin.val_castSucc, Fin.is_lt, ite_true, Fin.val_last, lt_irrefl, ite_false, add_zero]
   rw [Finset.sum_range]
   refine Finset.sum_congr rfl fun i _ => ?_
   have := hc (Fin.castSucc i)
-  rw [Fin.coe_castSucc] at this
+  rw [Fin.val_castSucc] at this
   rw [this]
 
 /-- The coefficients of `f_{c̃}(X, 1)`. -/
@@ -552,8 +552,8 @@ theorem fX_natDegree (C : PolyCtx) (c : C.Vec) (hcd : 1 ≤ C.cd c) :
     (C.fX c).natDegree = C.d := by
   apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
   · refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj => ?_
-    rw [fX_coeff, dif_neg (show ¬ j < C.d + 1 by omega)]
-  · rw [fX_coeff, dif_pos (show C.d < C.d + 1 by omega)]
+    rw [fX_coeff, dite_eq_right (show ¬ j < C.d + 1 by omega)]
+  · rw [fX_coeff, dite_eq_left (show C.d < C.d + 1 by omega)]
     have : C.coeff c ⟨C.d, by omega⟩ = C.cd c := rfl
     rw [this]; omega
 
@@ -605,8 +605,8 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
   -- the coefficient function of the form field
   obtain ⟨cF, hcF, hcF0⟩ : ∃ cF : ℕ → ℤ, (∀ i : Fin (C.d + 1), cF i = C.coeff c i) ∧
       ∀ i, C.d < i → cF i = 0 :=
-    ⟨fun i => if h : i < C.d + 1 then C.coeff c ⟨i, h⟩ else 0, fun i => dif_pos i.2,
-      fun i hi => dif_neg (by omega)⟩
+    ⟨fun i => if h : i < C.d + 1 then C.coeff c ⟨i, h⟩ else 0, fun i => dite_eq_left i.2,
+      fun i hi => dite_eq_right (by omega)⟩
   have hcFd : cF C.d = C.cd c := hcF (Fin.last _)
   -- `r` is a root of `f_c̃`
   have hr0 : Polynomial.aeval r (C.fX c) = 0 := by
@@ -617,7 +617,7 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     exact h1
   have hlc : (C.fX c).leadingCoeff = C.cd c := by
     rw [Polynomial.leadingCoeff, fX_natDegree C c hcd, fX_coeff,
-      dif_pos (show C.d < C.d + 1 by omega)]
+      dite_eq_left (show C.d < C.d + 1 by omega)]
     rfl
   have hint0 : IsIntegral ℤ ((C.fX c).leadingCoeff • r) :=
     isIntegral_leadingCoeff_smul (C.fX c) r hr0
@@ -664,7 +664,7 @@ theorem exists_formField_of_irred (C : PolyCtx) (c : C.Vec)
     rw [Fin.sum_univ_castSucc, Finset.sum_range]
     congr 1
     · refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Fin.coe_castSucc, ← hcF (Fin.castSucc i), Fin.coe_castSucc]
+      rw [Fin.val_castSucc, ← hcF (Fin.castSucc i), Fin.val_castSucc]
   have h3 : ((C.cd c : ℤ) : AdjoinRoot fQ) * r ^ F0.d +
       ∑ i ∈ Finset.range F0.d, ((F0.c i : ℤ) : AdjoinRoot fQ) * r ^ i = 0 := by
     have := hr0
@@ -941,7 +941,7 @@ theorem exists_xvec_eq_one {R : ℕ} {xs : Fin 3 → Fin R → ZMod 2}
     (hli : LinearIndependent (ZMod 2) xs) {lam : Fin 3 → ZMod 2} (hlam : lam ∈ lambdas) :
     ∃ r, xvec xs lam r = 1 := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have h0 : ∀ r, xvec xs lam r = 0 := fun r => by
     have h := hcon r
     generalize xvec xs lam r = a at h ⊢
@@ -1248,7 +1248,7 @@ theorem nodes_one (σ : Setup P) (hU : UnitsOK σ) (ε : ℤ) (ns : List NodeRec
   rw [γv_eq, γv_eq, zpowN_mul_base hU.cd1 hnu, zpowN_mul_base hU.cd2 hnu]
   generalize ε * nd.σ = s
   by_cases hs : nd.side = Side.one
-  · simp only [hs, if_true, show ¬ (Side.one = Side.two) from by decide, if_false]
+  · simp only [hs, ite_true, show ¬ (Side.one = Side.two) from by decide, ite_false]
     have a := zpowN_mul_neg hU.cd1 s
     have b := zpowN_mul_neg hU.cd2 s
     have c := zpowN_mul_neg hnu s
@@ -1260,7 +1260,7 @@ theorem nodes_one (σ : Setup P) (hU : UnitsOK σ) (ε : ℤ) (ns : List NodeRec
             zpowN ((nd.a.1 - nd.a.2 * (σ.C.mN : ℤ) : ℤ) : ZMod P.N) (-s)) := by ring
       _ = 1 := by rw [a, b', c]; ring
   · have hs2 : nd.side = Side.two := by cases h : nd.side <;> simp_all
-    simp only [hs2, if_false, if_true, show ¬ (Side.two = Side.one) from by decide]
+    simp only [hs2, ite_false, ite_true, show ¬ (Side.two = Side.one) from by decide]
     have a := zpowN_mul_neg hU.cd1 s
     have b := zpowN_mul_neg hU.cd2 s
     have c := zpowN_mul_neg hnu s
@@ -1389,7 +1389,7 @@ theorem zpowN_eq_Rhs_of_treeInv [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (A
   unfold Rhs
   simp only [Int.cast_natCast] at hpp ⊢
   simp only [cdExponent_single, expG_single, expU_single, sideList_single]
-  simp only [if_true, reduceCtorEq, if_false,
+  simp only [ite_true, reduceCtorEq, ite_false,
     List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, List.map_append,
     List.prod_append, zero_add]
   rw [zpowN_add hU.cd1, hpp, hγ, hroot]
@@ -1459,14 +1459,14 @@ theorem eq_Rhs_of_relInv [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) (w : ZMod
     rw [List.map_map]; rfl
   have hA : ∏ q ∈ A, h q = ∏ q ∈ A, ((q : ℕ) : ZMod P.N) :=
     Finset.prod_congr rfl fun q hq => by
-      simp only [hh, if_pos hq]
+      simp only [hh, ite_eq_left hq]
       exact zpowN_one (hunit q (Finset.mem_union_left _ hq))
   have hBn : (∏ q ∈ B, h q) * ∏ q ∈ B, ((q : ℕ) : ZMod P.N) = 1 := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_eq_one fun q hq => ?_
     have hqA : q ∉ A := fun h' => Finset.disjoint_left.1 hdis h' hq
     have hu := hunit q (Finset.mem_union_right _ hq)
-    simp only [hh, if_neg hqA]
+    simp only [hh, ite_eq_right hqA]
     calc zpowN ((q : ℕ) : ZMod P.N) (-1) * ((q : ℕ) : ZMod P.N)
         = zpowN ((q : ℕ) : ZMod P.N) (-1) * zpowN ((q : ℕ) : ZMod P.N) 1 := by
           rw [zpowN_one hu]
@@ -1601,10 +1601,10 @@ theorem list_sign_sq {N : ℕ} (fl : List ((ℤ × ℤ) × ℤ)) (γ : ℤ × �
     rcases hs with hs | hs
     · have h1 : ¬ (y.2 = -1) := by omega
       simp only [List.map_cons, List.prod_cons, List.filter_cons, decide_false,
-        Bool.false_eq_true, if_false, hs, zpowN_one hu,
+        Bool.false_eq_true, ite_false, hs, zpowN_one hu,
         show ¬ ((1 : ℤ) = -1) from by decide]
       rw [← ih']; ring
-    · simp only [List.map_cons, List.prod_cons, List.filter_cons, hs, decide_true, if_true]
+    · simp only [List.map_cons, List.prod_cons, List.filter_cons, hs, decide_true, ite_true]
       have hz : zpowN (γ y.1) (-1) = (γ y.1)⁻¹ := by
         rw [zpowN_eq hu]
         simp [← ZMod.inv_coe_unit]
@@ -1835,10 +1835,10 @@ theorem relInv_units_signs [NeZero P.N] (σ : Setup P) (hU : UnitsOK σ) {w : ZM
     exact hcd.mul (unit_u hg1 a (isUnit_of_gcd_one _ hz))
   rcases List.mem_append.1 hy with h | h
   · by_cases hι : ι = Side.one
-    · rw [if_pos hι] at h
+    · rw [ite_eq_left hι] at h
       rcases List.mem_singleton.1 h with rfl
       exact ⟨hunit _ hI.unit0, hs0⟩
-    · rw [if_neg hι] at h
+    · rw [ite_eq_right hι] at h
       exact absurd h List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 h
     refine ⟨hunit _ (hI.nodeG nd hnd), ?_⟩
@@ -1987,7 +1987,7 @@ theorem ftil_eval_cast (C : PolyCtx) (c : C.Vec) (hd : 1 ≤ C.d) :
     eval_zero, eval_mul, eval_C]
   push_cast
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc]
-  simp only [Fin.coe_castSucc, Fin.is_lt, if_true, Fin.val_last, lt_irrefl, if_false, add_zero]
+  simp only [Fin.val_castSucc, Fin.is_lt, ite_true, Fin.val_last, lt_irrefl, ite_false, add_zero]
   set cd : ZMod C.P.N := ((C.coeff c (Fin.last C.d) : ℤ) : ZMod C.P.N) with hcd
   set M : ZMod C.P.N := ((C.mN : ℕ) : ZMod C.P.N) with hM
   have hsum : ∑ i : Fin C.d, ((C.coeff c i.castSucc : ℤ) : ZMod C.P.N) * cd ^ (C.d - 1 - (i : ℕ)) *
@@ -2395,7 +2395,7 @@ theorem exists_sqrt_of_sq (σ : Setup P) (ι : Side) (F : FormField) (hF : F.Hyp
       have : (ents.map fun e => F.γK e.1.1 e.1.2).prod = 0 :=
         List.prod_eq_zero (List.mem_map.2 ⟨e, he, he0⟩)
       rw [this, mul_zero]; simp
-    · push_neg at h0
+    · push Not at h0
       have hsplit := prod_sq_split ents (fun e => F.γK e.1.1 e.1.2) h0 hs
       refine ⟨D * y₀ * ((ents.filter fun e => e.2 = -1).map fun e => F.γK e.1.1 e.1.2).prod, ?_⟩
       linear_combination
@@ -2502,12 +2502,12 @@ theorem relation_even [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelTreesPost �
       (x.2.nodes.map fun nd => (DescCtx.mk C c₁ c₂).lv ι p t nd.a).sum) :=
     Nat.even_iff.2 hbal
   by_cases hι : ι = .one
-  · simp only [hι, if_true] at this
-    simp only [hι, if_true, List.map_append, List.sum_append, List.map_cons, List.map_nil,
+  · simp only [hι, ite_true] at this
+    simp only [hι, ite_true, List.map_append, List.sum_append, List.map_cons, List.map_nil,
       List.sum_cons, List.sum_nil, add_zero, List.map_map, Function.comp_def]
     exact this
-  · simp only [hι, if_false, zero_add] at this
-    simp only [hι, if_false, List.map_append, List.sum_append, List.map_nil, List.sum_nil,
+  · simp only [hι, ite_false, zero_add] at this
+    simp only [hι, ite_false, List.map_append, List.sum_append, List.map_nil, List.sum_nil,
       zero_add, List.map_map, Function.comp_def]
     exact this
 
@@ -2520,11 +2520,11 @@ theorem sideList_ok [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelTreesPost σ 
   obtain ⟨h1, h2, -⟩ := h x hx
   rcases List.mem_append.1 hy with hy | hy
   · by_cases hι : ι = Side.one
-    · rw [if_pos hι] at hy
+    · rw [ite_eq_left hι] at hy
       rcases List.mem_singleton.1 hy with rfl
       subst hι
       exact ⟨h1.cop, h1.pos⟩
-    · rw [if_neg hι] at hy
+    · rw [ite_eq_right hι] at hy
       exact absurd hy List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
     exact ⟨(h2 nd hnd).cop, (h2 nd hnd).pos ι⟩
@@ -2763,7 +2763,7 @@ theorem prod_pm (l : List ℤ) (h : ∀ x ∈ l, x = 1 ∨ x = -1) :
     rw [List.prod_cons, ih', List.map_cons, List.sum_cons]
     rcases h a List.mem_cons_self with ha | ha
     · simp [ha]
-    · simp only [ha, if_true, neg_mul, one_mul]
+    · simp only [ha, ite_true, neg_mul, one_mul]
       rw [add_comm, pow_succ]
       ring
 
@@ -2999,11 +2999,11 @@ theorem sideList_smooth [NeZero P.N] (σ : Setup P) {r : PRel} (h : RelTreesPost
   obtain ⟨h1, h2, -⟩ := h x hx
   rcases List.mem_append.1 hy with hy | hy
   · by_cases hι : ι = Side.one
-    · rw [if_pos hι] at hy
+    · rw [ite_eq_left hι] at hy
       rcases List.mem_singleton.1 hy with rfl
       subst hι
       exact h1.smooth
-    · rw [if_neg hι] at hy
+    · rw [ite_eq_right hι] at hy
       exact absurd hy List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
     exact (h2 nd hnd).smooth ι
@@ -3223,10 +3223,10 @@ theorem pairOK_of_accInv : EvParams fun P => ∀ σ : Setup P, ∀ L : List (ZMo
   obtain ⟨e1, e2, -⟩ := h x hx
   rcases List.mem_append.1 hy with hy | hy
   · by_cases hι : ι = Side.one
-    · rw [if_pos hι] at hy
+    · rw [ite_eq_left hι] at hy
       rcases List.mem_singleton.1 hy with rfl
       exact ⟨e1.inN.1, e1.inN.2.1, e1.inN.2.2.1, e1.inN.2.2.2, e1.cop⟩
-    · rw [if_neg hι] at hy
+    · rw [ite_eq_right hι] at hy
       exact absurd hy List.not_mem_nil
   · obtain ⟨nd, hnd, rfl⟩ := List.mem_map.1 hy
     have e := e2 nd hnd
@@ -3277,7 +3277,7 @@ theorem finish_spec_of_accInv (hC : ClassicalInputs) : EvParams fun P =>
     dsimp only
     rw [hhead]
     dsimp only
-    exact if_pos hcheck
+    exact ite_eq_left hcheck
   obtain ⟨hne, hlt, hu, hsq⟩ := finish_spec_of_some hadm σ L hfin
   exact ⟨T', Y', hfin, hne, fun i hi => lt_of_lt_of_eq (hlt i hi) hlen', hu, hsq⟩
 

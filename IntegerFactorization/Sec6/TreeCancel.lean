@@ -273,7 +273,7 @@ theorem childPrimes_length_mul_log_le (n : ℤ) (lo hi : ℕ) (c : ℤ) (hlo : 1
     exact Int.natCast_dvd.1 (Finset.mem_filter.1 hp).2.2.1
   have hle : lo ^ S.card ≤ ∏ p ∈ S, p := by
     rw [← Finset.prod_const]
-    exact Finset.prod_le_prod' fun p hp =>
+    exact Finset.prod_le_prod fun p hp =>
       (Finset.mem_Ioc.1 (Finset.mem_filter.1 hp).1).1.le
   have h2 : lo ^ S.card ≤ n.natAbs := hle.trans (Nat.le_of_dvd (Int.natAbs_pos.2 hn) hdvd)
   have h3 : ((lo : ℝ)) ^ S.card ≤ |(n : ℝ)| := by
@@ -567,7 +567,7 @@ theorem prob_zero_of_all {α : Type} {d : Dist α} {Q R : α → Prop} (h : d.Al
   classical
   unfold Dist.prob
   rw [Dist.expect_congr (ψ := fun _ => 0) fun o ⟨wt, ho⟩ => by
-    rw [if_neg (hQR o (h _ ho))]]
+    rw [ite_eq_right (hQR o (h _ ho))]]
   simp [Dist.expect]
 
 theorem nodeTrial_prob_accept (ι : Side) (j q rq : ℕ) (H : List HEntry) {w : ℤ × ℤ}
@@ -575,7 +575,7 @@ theorem nodeTrial_prob_accept (ι : Side) (j q rq : ℕ) (H : List HEntry) {w : 
     (X.nodeTrial ι j q rq H).prob (fun o => o = .accept w) =
       (X.nodeF ι j q rq H w).prob (fun o => o = .accept w) / (X.C.P.latBox q rq).card := by
   classical
-  rw [nodeTrial_eq, if_neg (not_not.2 ⟨w, hw⟩)]
+  rw [nodeTrial_eq, ite_eq_right (not_not.2 ⟨w, hw⟩)]
   unfold Dist.prob
   rw [Dist.expect_bind, Dist.expect_uniform]
   congr 1
@@ -612,7 +612,7 @@ theorem prob_skip_add_accept_le {α : Type} (d : Dist (TrialStep α)) (hd : d.Va
   | fail => simp
   | split g => simp
   | accept b =>
-    simp only [reduceCtorEq, if_false, zero_add, TrialStep.accept.injEq]
+    simp only [reduceCtorEq, ite_false, zero_add, TrialStep.accept.injEq]
     rw [Finset.sum_ite_eq]
     split_ifs <;> norm_num
 
@@ -691,8 +691,9 @@ theorem nodeF_accept_eq (ι : Side) (j q rq : ℕ) (H : List HEntry) (w : ℤ ×
         (wt (X.tunedNode j q w).2.2 (X.tunedNode j q w).2.1 (X.fs ι.other w) : ℝ))) := by
   classical
   unfold nodeF
-  rw [if_neg (not_not.2 h1), h2, if_neg (by omega), if_neg (by omega), if_neg (not_not.2 h4),
-    if_neg (not_not.2 h5), if_neg (not_not.2 h6), if_neg h7]
+  rw [ite_eq_right (not_not.2 h1), h2, ite_eq_right (by omega), ite_eq_right (by omega),
+    ite_eq_right (not_not.2 h4),
+    ite_eq_right (not_not.2 h5), ite_eq_right (not_not.2 h6), ite_eq_right h7]
   exact coin_map_prob _ _
 
 end DescCtx
@@ -967,7 +968,7 @@ theorem PolyCtx.Xa_pos_range {C : PolyCtx} (hP : C.P.Spec) (hL : LargeN C.P.N) {
     intro y u n hy hu hpos hyu
     have hpos' : 0 < wt y u n := by exact_mod_cast hpos
     have hn : 0 < n := by
-      by_contra h; unfold wt at hpos'; rw [if_neg h] at hpos'; exact lt_irrefl _ hpos'
+      by_contra h; unfold wt at hpos'; rw [ite_eq_right h] at hpos'; exact lt_irrefl _ hpos'
     have e : n = ((n.toNat : ℕ) : ℤ) := (Int.toNat_of_nonneg hn.le).symm
     rw [e] at hpos'
     have h35 := lemma_3_5_1 y u n.toNat hy hu hpos'
@@ -1198,11 +1199,11 @@ theorem NodeHyp.child {v : TNode} {pp jj : Fin v.H.length → ℕ}
         rcases hside s v.H[(t : ℕ)] with e | e <;> rw [e]
         · exact ⟨h6, h7, hYS⟩
         · exact ⟨h8, h9, hYO⟩
-      simp only [TNode.toND, dif_pos h, he]
+      simp only [TNode.toND, dite_eq_left h, he]
       exact ⟨h1, h2, h3, h4, h5, (hbd ι').1, (hbd ι').2.1, (hbd ι'.other).1, (hbd ι'.other).2.1,
         (hbd ι'.other).2.2⟩
     · have hn : ¬ (t : ℕ) < v.H.length := by omega
-      simp only [TNode.toND, dif_neg hn, he] at hj hqb ⊢
+      simp only [TNode.toND, dite_eq_right hn, he] at hj hqb ⊢
       have hbd : ∀ s : Side, 1 ≤ (DescCtx.hy s (w, y₁, y₂)).toNat ∧
           (DescCtx.hy s (w, y₁, y₂)).toNat ≤ C.N := by
         intro s; cases s <;> simp only [DescCtx.hy] <;> omega
@@ -1213,18 +1214,18 @@ theorem NodeHyp.child {v : TNode} {pp jj : Fin v.H.length → ℕ}
     have ht₂ := t₂.2
     simp only [TNode.toND, hl] at ht₂
     have ht₁ : (t₁ : ℕ) < v.H.length := by omega
-    simp only [TNode.toND, dif_pos ht₁]
+    simp only [TNode.toND, dite_eq_left ht₁]
     by_cases h2 : (t₂ : ℕ) < v.H.length
-    · rw [dif_pos h2]
+    · rw [dite_eq_left h2]
       exact hstep ⟨t₁, ht₁⟩ ⟨t₂, h2⟩ h12'
-    · rw [dif_neg h2]
+    · rw [dite_eq_right h2]
       exact hlast ⟨t₁, ht₁⟩ (by show (t₁ : ℕ) + 1 = v.H.length; omega)
   · intro t ht
     have ht' : (t : ℕ) + 1 = v.H.length + 1 := by
       have : (t : ℕ) + 1 = (v.H ++ [(w, y₁, y₂)]).length := ht
       omega
     have hn : ¬ (t : ℕ) < v.H.length := by omega
-    simp only [TNode.toND, dif_neg hn]
+    simp only [TNode.toND, dite_eq_right hn]
     exact hpj
   · intro hdvd
     unfold AncestorData.Ranc at hdvd
@@ -1560,13 +1561,13 @@ theorem slice_kid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P = P �
   -- the child
   by_cases hjJ : C.P.bucket v.q + 3 ≤ C.P.J
   swap
-  · unfold DescCtx.kids at hk; rw [if_neg hjJ] at hk; simp at hk
+  · unfold DescCtx.kids at hk; rw [ite_eq_right hjJ] at hk; simp at hk
   obtain ⟨ι', hι', p, hp, rfl⟩ : ∃ ι', (ι' = v.ι ∨ ι' = v.ι.other) ∧ ∃ p ∈
       (DescCtx.childPrimes (X.Cside v.ι v.q w ι') C.P.B (C.P.ycap (C.P.bucket v.q)) 1).filter
         (fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2),
       k = ⟨ι', p, DescCtx.childRes p w, v.H ++ [(w, X.fs .one w, X.fs .two w)]⟩ := by
     unfold DescCtx.kids at hk
-    rw [if_pos hjJ] at hk
+    rw [ite_eq_left hjJ] at hk
     rcases List.mem_append.1 hk with h | h
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h; exact ⟨v.ι, Or.inl rfl, p, hp, rfl⟩
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 h; exact ⟨v.ι.other, Or.inr rfl, p, hp, rfl⟩
@@ -1623,12 +1624,12 @@ theorem slice_kid_eq_and_goodNode : EvParams fun P => ∀ C : PolyCtx, C.P = P �
     apply hN.2
     rcases hι' with h' | h'
     · have hpd' : (p : ℤ) ∣ C.f (X.vec v.ι) w.1 w.2 / v.q := by
-        unfold DescCtx.Cside at hpd; rw [if_pos h'] at hpd; exact hpd
+        unfold DescCtx.Cside at hpd; rw [ite_eq_left h'] at hpd; exact hpd
       have hpy := r1sm p (hfac _ r1lo hpd')
       exact Or.inl ⟨p, Finset.mem_filter.2 ⟨Finset.mem_Ioc.2 ⟨hBp, hpy⟩, hpp, h⟩, hpd'⟩
     · have hpd' : (p : ℤ) ∣ C.f (X.vec v.ι.other) w.1 w.2 := by
         unfold DescCtx.Cside at hpd
-        rw [if_neg (by rw [h']; exact PolyCtx.Side.other_ne v.ι), h'] at hpd; exact hpd
+        rw [ite_eq_right (by rw [h']; exact PolyCtx.Side.other_ne v.ι), h'] at hpd; exact hpd
       have hpy := r2sm p (hfac _ r2lo hpd')
       exact Or.inr (Or.inl ⟨p, Finset.mem_filter.2 ⟨Finset.mem_Ioc.2 ⟨hBp, hpy⟩, hpp, h⟩, hpd'⟩)
   -- no cross-divisibility: `p ∤ f_{ι'′}(a)`
@@ -1803,19 +1804,19 @@ theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
     unfold DescCtx.nodeStep
     by_cases hLG : X.LocGood v
     swap
-    · rw [if_neg hLG, mul_zero]; exact hR0
-    rw [if_pos hLG, Finset.mul_sum]
+    · rw [ite_eq_right hLG, mul_zero]; exact hR0
+    rw [ite_eq_left hLG, Finset.mul_sum]
     calc _ ≤ ∑ w ∈ C.P.latBox v.q v.rq, (if w ∈ A then 2 / μ * (Xw w c c' * Ψ w c c') else 0) :=
           Finset.sum_le_sum fun w _ => by
             by_cases hN : X.Nice v w
             · have hwA : w ∈ A := hN.1
-              rw [if_pos hN, if_pos hwA]
+              rw [ite_eq_left hN, ite_eq_left hwA]
               have ha := hacc C rfl hHyp hg v hv c hc c' hc' hLG w hwA
               have hS0 := DescCtx.list_sum_map_nonneg (fun k => hφ k c c') (X.kids v w)
               have hcs := mul_nonneg (C.core_nonneg c c') hS0
               by_cases hXp : 0 < Xw w c c'
               · have hΨw : Ψ w c c' = C.core c c' * ((X.kids v w).map fun k => φ k c c').sum := by
-                  simp only [Ψ, ← hX, if_pos (And.intro hN hXp), List.sum_map_mul_left]
+                  simp only [Ψ, ← hX, ite_eq_left (And.intro hN hXp), List.sum_map_mul_left]
                 rw [hΨw]
                 have ha' : X.acc v w ≤ 2 / μ * Xw w c c' := by
                   calc X.acc v w ≤ 2 * Xw w c c' / μ := ha
@@ -1835,7 +1836,7 @@ theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
                 have hacc0 : X.acc v w = 0 := le_antisymm hle (X.acc_nonneg v w)
                 rw [hacc0, zero_mul, mul_zero]
                 exact mul_nonneg (by positivity) (mul_nonneg (hXw0 w c c') (hΨ0 w c c'))
-            · rw [if_neg hN, mul_zero, mul_zero]
+            · rw [ite_eq_right hN, mul_zero, mul_zero]
               split_ifs
               · exact mul_nonneg (by positivity) (mul_nonneg (hXw0 w c c') (hΨ0 w c c'))
               · exact le_rfl
@@ -1875,7 +1876,7 @@ theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
             ((X.kids v w).map fun k => C.core d d' * φ k d d').sum) := by
           refine C.E2_mono fun d hd d' hd' => le_of_eq ?_
           have hk := DescCtx.kids_congr (X := DescCtx.mk C d d') (X' := X) rfl v w (hfs d hd d' hd')
-          simp only [Ψ, hk, if_pos ((hcond d hd d' hd').2 hN)]
+          simp only [Ψ, hk, ite_eq_left ((hcond d hd d' hd').2 hN)]
         refine hle.trans ?_
         rw [C.E2_list_sum]
         have hk : ∀ k ∈ X.kids v w,
@@ -1913,7 +1914,7 @@ theorem E2_nodeStep_le (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCt
           ((le_of_eq (C.E2_zero_fun F1 F2)).trans (mul_nonneg hLg0 hK))
         have hn : ¬ ((DescCtx.mk C d d').Nice v w ∧ 0 < Xw w d d') :=
           fun h => hN ((hcond d hd d' hd').1 h)
-        simp only [Ψ, if_neg hn, le_refl]
+        simp only [Ψ, ite_eq_right hn, le_refl]
   -- assembly
   have hνsum := C.sum_νν_le hclean
   have hνnn : ∀ w, 0 ≤ C.νν D w := fun w => C.νν_nonneg D w

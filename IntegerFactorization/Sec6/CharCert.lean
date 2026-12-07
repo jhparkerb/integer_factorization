@@ -96,7 +96,7 @@ theorem lemma_5_1_3 (hC : ClassicalInputs) :
         Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4 :
           Finset _) : Set _) := by
     ext ls
-    simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Finset.coe_filter, Finset.mem_coe]
+    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_coe]
   rw [hset, uniformOn_apply_finset, Finset.inter_eq_right.2 (Finset.filter_subset _ _),
     ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl (by simp)),
     ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_natCast]
@@ -169,7 +169,7 @@ theorem chDraw_jointKernel_card_le_four_ge (hC : ClassicalInputs) : EvParams fun
           Nat.card (F₁.jointKernel h₁ ls.1) * Nat.card (F₂.jointKernel h₂ ls.2) ≤ 4 :
             Finset _) : Set _) := by
       ext ls
-      simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Finset.coe_filter, Finset.mem_coe]
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_coe]
     rw [← uniformOn_inter_self (Finset.finite_toSet _), hset, uniformOn_apply_finset,
       Finset.inter_eq_right.2 (Finset.filter_subset _ _),
       ENNReal.le_div_iff_mul_le (Or.inl hne) (Or.inl (by simp)), hcard] at hprob

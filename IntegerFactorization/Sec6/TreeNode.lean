@@ -130,7 +130,7 @@ theorem NodeHyp.entry_ok (hP : X.C.P.Spec) (hL : LargeN X.C.P.N) (v : TNode)
       have h3 := Finset.dvd_prod_of_mem (fun s₁ : Fin v.H.length => ∏ s₂ : Fin v.H.length,
           if s₁ < s₂ then (((v.H[s₁]).1.2 * (v.H[s₂]).1.1 -
             (v.H[s₁]).1.1 * (v.H[s₂]).1.2).natAbs) else 1) (Finset.mem_univ t₁)
-      rw [if_pos hlt] at h2
+      rw [ite_eq_left hlt] at h2
       exact h1.trans (h2.trans h3)
 
 open Classical in
@@ -170,8 +170,8 @@ theorem nodeBad_pt (v : TNode) {T : ℝ} (hT0 : 0 ≤ T) (hμ : 0 < X.C.μnode (
   unfold DescCtx.nodeBad
   by_cases hLG : X.LocGood v
   swap
-  · rw [if_neg hLG, if_pos (not_le.1 hLG)]; linarith
-  rw [if_pos hLG, if_neg hentry, if_neg (not_lt.2 hLG)]
+  · rw [ite_eq_right hLG, ite_eq_left (not_le.1 hLG)]; linarith
+  rw [ite_eq_left hLG, ite_eq_right hentry, ite_eq_right (not_lt.2 hLG)]
   have hbox : ∑ w ∈ X.C.P.latBox v.q v.rq, X.acc v w * (if X.Nice v w then 0 else 1) ≤
       2 / μ * ((Al \ A).card : ℝ) + 2 / μ * ∑ w ∈ A,
         (if X.C.Esk (X.nd v) w (X.vec v.ι) (X.vec v.ι.other)
@@ -183,18 +183,18 @@ theorem nodeBad_pt (v : TNode) {T : ℝ} (hT0 : 0 ≤ T) (hμ : 0 < X.C.μnode (
             have hacc0 := X.acc_nonneg v w
             by_cases hwA : w ∈ A
             · have hnA : w ∉ Al \ A := fun h => (Finset.mem_sdiff.1 h).2 hwA
-              rw [if_neg hnA, if_pos hwA, zero_add]
+              rw [ite_eq_right hnA, ite_eq_left hwA, zero_add]
               by_cases hN : X.Nice v w
-              · rw [if_pos hN, mul_zero]; exact mul_nonneg h2μ (hg0 w)
+              · rw [ite_eq_left hN, mul_zero]; exact mul_nonneg h2μ (hg0 w)
               · have hE : X.C.Esk (X.nd v) w (X.vec v.ι) (X.vec v.ι.other) := by
                   by_contra hE; exact hN ⟨hwA, hE⟩
-                rw [if_neg hN, mul_one, if_pos hE]
+                rw [ite_eq_right hN, mul_one, ite_eq_left hE]
                 calc X.acc v w ≤ 2 * X.C.Xa (X.nd v) w (X.vec v.ι) (X.vec v.ι.other) / μ :=
                       hacc hLG w hwA
                   _ = _ := by ring
-            · rw [if_neg hwA, add_zero]
+            · rw [ite_eq_right hwA, add_zero]
               by_cases hwAl : w ∈ Al
-              · rw [if_pos (Finset.mem_sdiff.2 ⟨hwAl, hwA⟩)]
+              · rw [ite_eq_left (Finset.mem_sdiff.2 ⟨hwAl, hwA⟩)]
                 have h1 := hgen hLG w hw
                 have h2 : X.acc v w * (if X.Nice v w then 0 else 1) ≤ X.acc v w := by
                   split_ifs <;> simp [hacc0]
@@ -359,7 +359,7 @@ theorem nodeTrial_prob_skip_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → 
   have hTv := X.valid_nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H
   -- a trial never returns FAIL on a nonempty box
   have hfail : (X.nodeTrial v.ι (C.P.bucket v.q) v.q v.rq v.H).prob (fun o => o = .fail) = 0 := by
-    rw [DescCtx.nodeTrial_eq, if_neg (not_not.2 hne)]
+    rw [DescCtx.nodeTrial_eq, ite_eq_right (not_not.2 hne)]
     unfold Dist.prob
     rw [Dist.expect_bind, Dist.expect_uniform]
     have hz : ∀ a ∈ C.P.latBox v.q v.rq,

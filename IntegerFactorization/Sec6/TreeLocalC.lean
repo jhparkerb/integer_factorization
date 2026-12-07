@@ -81,7 +81,7 @@ theorem outProb_add_not {c : Comp α} (hc : c.Ok) (P : α → Prop) :
   · have : {ω | ∃ v, c.out ω = some v ∧ P v} ∪ {ω | ∃ v, c.out ω = some v ∧ ¬ P v} =
         Set.univ := by
       ext ω
-      simp only [Set.mem_union, Set.mem_setOf_eq, Set.mem_univ, iff_true]
+      simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       obtain ⟨⟨v, k⟩, hv⟩ := Option.isSome_iff_exists.1 (hc.2 ω)
       have ho : c.out ω = some v := by simp [Comp.out, hv]
       by_cases h : P v
@@ -185,18 +185,18 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
   rw [Int.gcd_natCast_natCast]
   unfold Comp.gateC
   by_cases h1 : 1 < Nat.gcd v.q X.C.P.N ∧ Nat.gcd v.q X.C.P.N < X.C.P.N
-  · rw [if_pos h1, pf_pure_ne (by simp)]; positivity
-  rw [if_neg h1]
+  · rw [ite_eq_left h1, pf_pure_ne (by simp)]; positivity
+  rw [ite_eq_right h1]
   by_cases h2 : Nat.gcd v.q X.C.P.N = X.C.P.N
-  · rw [if_pos h2, pf_pure_fail, if_pos (Or.inl h2)]; linarith
-  rw [if_neg h2]
+  · rw [ite_eq_left h2, pf_pure_fail, ite_eq_left (Or.inl h2)]; linarith
+  rw [ite_eq_right h2]
   refine (Comp.toReal_det_le (X.out_nonSkewC prim v.q v.rq) _ _).trans ?_
   by_cases h3 : X.C.P.NonSkewed v.q v.rq
   swap
-  · rw [decide_eq_false h3, if_neg Bool.false_ne_true, pf_pure_fail,
-      if_pos (Or.inr fun h => h3 h.1)]
+  · rw [decide_eq_false h3, ite_eq_right Bool.false_ne_true, pf_pure_fail,
+      ite_eq_left (Or.inr fun h => h3 h.1)]
     linarith
-  rw [decide_eq_true h3, if_pos rfl]
+  rw [decide_eq_true h3, ite_eq_left rfl]
   refine (Comp.toReal_det_le
     (Comp.out_anyC (fun e => decide ((v.q : ℤ) ∣ hyS v.ι.other e)) v.H
       (fun x _ ω => prim.out_dvdC _ _ ω)) _ _).trans ?_
@@ -205,14 +205,14 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
       rw [List.any_eq_true]
       obtain ⟨e, he, hd⟩ := h4
       exact ⟨e, he, decide_eq_true hd⟩
-    rw [this, if_pos rfl, pf_pure_fail, if_pos (Or.inr fun h => by
+    rw [this, ite_eq_left rfl, pf_pure_fail, ite_eq_left (Or.inr fun h => by
       obtain ⟨e, he, hd⟩ := h4; exact h.2.1 e he hd)]
     linarith
   have : v.H.any (fun e => decide ((v.q : ℤ) ∣ hyS v.ι.other e)) = false := by
     rw [← Bool.not_eq_true, List.any_eq_true]
     rintro ⟨e, he, hd⟩
     exact h4 ⟨e, he, of_decide_eq_true hd⟩
-  rw [this, if_neg Bool.false_ne_true]
+  rw [this, ite_eq_right Bool.false_ne_true]
   refine (Comp.toReal_det_le
     (Comp.out_anyPairC (fun e₁ e₂ => decide ((v.q : ℤ) ∣
         |e₁.1.2 * e₂.1.1 - e₁.1.1 * e₂.1.2|)) v.H
@@ -226,7 +226,7 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
       rw [pairAny_eq_true_iff]
       obtain ⟨t₁, t₂, hlt, hd⟩ := h5
       exact ⟨t₁, t₂, hlt, decide_eq_true ((dvd_abs _ _).2 hd)⟩
-    rw [this, if_pos rfl, pf_pure_fail, if_pos (Or.inr fun h => by
+    rw [this, ite_eq_left rfl, pf_pure_fail, ite_eq_left (Or.inr fun h => by
       obtain ⟨t₁, t₂, hlt, hd⟩ := h5; exact h.2.2 t₁ t₂ hlt hd)]
     linarith
   have : pairAny (fun e₁ e₂ => decide ((v.q : ℤ) ∣
@@ -234,14 +234,14 @@ theorem algNodeC_succ_fail (hP : X.C.P.Spec)
     rw [← Bool.not_eq_true, pairAny_eq_true_iff]
     rintro ⟨t₁, t₂, hlt, hd⟩
     exact h5 ⟨t₁, t₂, hlt, (dvd_abs _ _).1 (of_decide_eq_true hd)⟩
-  rw [this, if_neg Bool.false_ne_true]
+  rw [this, ite_eq_right Bool.false_ne_true]
   have hchk : X.nodeChecks v.ι v.q v.rq v.H := ⟨h3, fun e he hd => h4 ⟨e, he, hd⟩,
     fun t₁ t₂ hlt hd => h5 ⟨t₁, t₂, hlt, hd⟩⟩
   have hng : ¬ (Nat.gcd v.q X.C.N = X.C.N ∨ ¬ X.nodeChecks v.ι v.q v.rq v.H) := by
     rintro (h | h)
     · exact h2 h
     · exact h hchk
-  rw [if_neg hng, zero_add]
+  rw [ite_eq_right hng, zero_add]
   refine (Comp.toReal_det_le (X.out_bucketC_bucket hP hL hj hjb) _ _).trans ?_
   refine (Comp.toReal_det_le (c := X.eqTtryC prim v.q 2)
     (v := (X.C.P.Efun v.q, X.C.P.Ttry v.q 2))
@@ -278,8 +278,8 @@ theorem nodeContC_fail (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
   unfold nodeContC
   by_cases hj : X.C.P.bucket v.q + 3 ≤ X.C.P.J
   swap
-  · rw [if_neg hj, pf_pure_ne (by simp)]; exact hsum0
-  rw [if_pos hj]
+  · rw [ite_eq_right hj, pf_pure_ne (by simp)]; exact hsum0
+  rw [ite_eq_left hj]
   have hH : (v.H ++ [(w, if v.ι = .one then X.fs v.ι w else X.fs v.ι.other w,
       if v.ι = .one then X.fs v.ι.other w else X.fs v.ι w)]) = H' := by
     rw [hH']; cases v.ι <;> rfl
@@ -327,8 +327,8 @@ theorem nodeContC_fail (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
         _ ≤ ∑ p ∈ l2.toFinset, Ψ ⟨s', p, childRes p w, H'⟩ :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub fun k _ _ => hΨ0 _
         _ = _ := by rw [List.sum_toFinset _ hn2, List.map_map]; rfl
-  have hS1 := side v.ι (-σ) (X.fs v.ι w / v.q) (by unfold Cside; rw [if_pos rfl]) hC1.1
-  have hS2 := side v.ι.other σ (X.fs v.ι.other w) (by unfold Cside; rw [if_neg hne]) hC2.1
+  have hS1 := side v.ι (-σ) (X.fs v.ι w / v.q) (by unfold Cside; rw [ite_eq_left rfl]) hC1.1
+  have hS2 := side v.ι.other σ (X.fs v.ι.other w) (by unfold Cside; rw [ite_eq_right hne]) hC2.1
   set S2 := ((((childPrimes (X.Cside v.ι v.q w v.ι.other) X.C.P.B yc 1).filter
       fun (p : ℕ) => ¬ (p : ℤ) ∣ w.2).map fun p => (⟨v.ι.other, p, childRes p w, H'⟩ : TNode)).map
         Ψ).sum with hS2d
@@ -343,7 +343,7 @@ theorem nodeContC_fail (hfacOk : ∀ m, (fac m).Ok) {s : ℤ} (v : TNode)
       (fun _ => Comp.meas_pure _) le_rfl fun _ => by rw [pf_pure_ne (by simp)]).trans ?_
     rw [add_zero]; exact hS2
   · unfold kids
-    rw [if_pos hj]
+    rw [ite_eq_left hj]
     simp only [List.map_append, List.sum_append, List.map_map]
     rw [← hH', ← hyc']
     have := add_le_add hS1 (le_refl S2)
@@ -404,7 +404,7 @@ theorem algNodeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
       Finset.sum_nonneg fun r _ => X.badSumC_nonneg prim fac _ v
     -- non-locally-good nodes
     by_cases hLG : ¬ X.LocGood v
-    · have : X.nodeBadC prim fac v = 1 := by unfold nodeBadC; rw [if_neg hLG]
+    · have : X.nodeBadC prim fac v = 1 := by unfold nodeBadC; rw [ite_eq_right hLG]
       linarith
     push Not at hLG
     refine (X.algNodeC_succ_fail hP hL v hj hjb F σ).trans ?_
@@ -445,9 +445,9 @@ theorem algNodeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
           (· = .fail)).toReal ≤ bnd a.1.1 := by
       intro a ha
       by_cases hN : X.Nice v a.1.1
-      · simp only [hbnd, if_pos hN]
+      · simp only [hbnd, ite_eq_left hN]
         exact X.nodeContC_fail hfacOk v F σ a ha hq0 hyc Ψ hΨ0 (Hrec a.1.1)
-      · simp only [hbnd, if_neg hN]
+      · simp only [hbnd, ite_eq_right hN]
         exact Comp.toReal_outProb_le_one _ _
     have h1 := Comp.fail_bindDC_le_real (c := X.trialOutC prim fac v)
       (f := X.nodeContC prim fac (X.C.P.sqrtHalf : ℤ) F v.ι (X.C.P.bucket v.q) v.H σ)
@@ -472,7 +472,7 @@ theorem algNodeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
         ∑ r ∈ Finset.range (D - 1), X.badSumC prim fac (r + 1) v := by
       have e : ∀ r, X.badSumC prim fac (r + 1) v = X.nodeStepC prim fac (X.badSumC prim fac r) v :=
         fun r => rfl
-      simp only [e, nodeStepC, if_pos hLG]
+      simp only [e, nodeStepC, ite_eq_left hLG]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun w _ => ?_
       rw [← Finset.mul_sum]
@@ -485,7 +485,7 @@ theorem algNodeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
           ((X.trialOutC prim fac v).outProb (· = .fail)).toReal) +
         ∑ w ∈ X.C.P.latBox v.q v.rq, (X.accC prim fac v w).toReal *
           (if X.Nice v w then 0 else 1) := by
-      unfold nodeBadC; rw [if_pos hLG]
+      unfold nodeBadC; rw [ite_eq_left hLG]
     rw [h6, e0, h5]
     linarith
 
@@ -510,14 +510,14 @@ theorem descentTreeC_stage (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   refine (Comp.toReal_det_le (X.out_nonSkewC prim q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)) _
     _).trans ?_
   by_cases hns : X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
-  · rw [decide_eq_true hns, if_pos rfl, if_pos hns, zero_add]
+  · rw [decide_eq_true hns, ite_eq_left rfl, ite_eq_left hns, zero_add]
     refine (Comp.toReal_det_le (c := X.eqTtryC prim q₀ 2.75)
       (v := (X.C.P.Efun q₀, X.C.P.Ttry q₀ 2.75))
       (fun ω => by
         rw [X.out_eqTtryC prim q₀ 2.75 hP hL (le_trans hqQ X.C.P.Q0_le_N) hq.pos.ne'
           (Params.Efun_pos hq.one_le) (by norm_num), Params.Ttry_root]) _ _).trans ?_
     exact Comp.toReal_det_le (X.out_boxSetupC_lg prim q₀ _) _ _
-  · rw [decide_eq_false hns, if_neg Bool.false_ne_true, pf_pure_fail, if_neg hns]
+  · rw [decide_eq_false hns, ite_eq_right Bool.false_ne_true, pf_pure_fail, ite_eq_right hns]
     linarith
 
 open Classical in
@@ -590,13 +590,13 @@ theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
   have hv1 := Comp.toReal_outProb_le_one (X.descentTreeC prim fac q₀) (· = .fail)
   have e0 : X.rootSumC prim fac q₀ 0 = X.rootBadC prim fac q₀ := rfl
   by_cases hLG : ¬ X.LocGoodRoot q₀
-  · have : X.rootBadC prim fac q₀ = 1 := by unfold rootBadC; rw [if_neg hLG]
+  · have : X.rootBadC prim fac q₀ = 1 := by unfold rootBadC; rw [ite_eq_right hLG]
     linarith
   push Not at hLG
   by_cases hns : ¬ X.C.P.NonSkewed q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀)
   · have : 1 ≤ X.rootBadC prim fac q₀ := by
       unfold rootBadC
-      rw [if_pos hLG, if_neg hns]
+      rw [ite_eq_left hLG, ite_eq_right hns]
       have a2 : 0 ≤ ∑ w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀),
           (X.accRootC prim fac q₀ w).toReal * (if X.NiceRoot q₀ w then 0 else 1) :=
         Finset.sum_nonneg fun w _ => mul_nonneg ENNReal.toReal_nonneg (by split_ifs <;> norm_num)
@@ -605,7 +605,7 @@ theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
     linarith
   push Not at hns
   refine (X.descentTreeC_stage hP hL hq hg hqQ).trans ?_
-  rw [if_pos hns, zero_add]
+  rw [ite_eq_left hns, zero_add]
   -- budget for the children
   set Ψ : TNode → ℝ := fun k => ∑ r ∈ Finset.range R, X.badSumC prim fac r k with hΨ
   have hΨ0 : ∀ k, 0 ≤ Ψ k := fun k => Finset.sum_nonneg fun r _ => X.badSumC_nonneg prim fac r k
@@ -640,9 +640,9 @@ theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
         bnd a.1.1 := by
     intro a ha
     by_cases hN : X.NiceRoot q₀ a.1.1
-    · simp only [hbnd, if_pos hN]
+    · simp only [hbnd, ite_eq_left hN]
       exact X.rootContC_fail hfac hfacOk hsN q₀ a ha hY Ψ hΨ0 (Hrec a.1.1)
-    · simp only [hbnd, if_neg hN]
+    · simp only [hbnd, ite_eq_right hN]
       exact Comp.toReal_outProb_le_one _ _
   have h1 := Comp.fail_bindDC_le_real (c := X.rootOutC prim fac q₀)
     (f := X.rootContC prim fac (X.C.P.sqrtHalf : ℤ))
@@ -678,7 +678,7 @@ theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
       ∑ r ∈ Finset.range R, X.rootSumC prim fac q₀ (r + 1) := by
     have e : ∀ r, X.rootSumC prim fac q₀ (r + 1) =
         X.rootStepC prim fac q₀ (X.badSumC prim fac r) := fun r => rfl
-    simp only [e, rootStepC, if_pos hLG]
+    simp only [e, rootStepC, ite_eq_left hLG]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun w _ => ?_
     rw [← Finset.mul_sum]
@@ -690,7 +690,7 @@ theorem descentTreeC_fail (hP : X.C.P.Spec) (hL : LargeN X.C.P.N)
       ((X.rootOutC prim fac q₀).outProb (· = .fail)).toReal +
         ∑ w ∈ X.C.P.latBox q₀ (Params.rrat X.C.g₀ X.C.g₁ q₀),
           (X.accRootC prim fac q₀ w).toReal * (if X.NiceRoot q₀ w then 0 else 1) := by
-    unfold rootBadC; rw [if_pos hLG, if_pos hns, zero_add]
+    unfold rootBadC; rw [ite_eq_left hLG, ite_eq_left hns, zero_add]
   have h6 : ∑ r ∈ Finset.range (R + 1), X.rootSumC prim fac q₀ r =
       X.rootSumC prim fac q₀ 0 + ∑ r ∈ Finset.range R, X.rootSumC prim fac q₀ (r + 1) := by
     rw [Finset.sum_range_succ']; ring

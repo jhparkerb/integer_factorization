@@ -54,11 +54,11 @@ theorem expTime_iterate_capPass_le [Sized α] {prop : Comp (Option (Option α))}
     rcases s with _ | _ | a
     · -- a timeout is kept at no cost
       rw [show capPass prop () none = pure none from rfl, expTime_pure, zero_add]
-      simp only [if_neg (show (none : Option (Option α)) ≠ some none by simp)]
+      simp only [ite_eq_right (show (none : Option (Option α)) ≠ some none by simp)]
       refine le_of_le_of_eq (lintegral_mono (g := fun _ => 0) fun ω => ?_) lintegral_zero
       simp only [pure, Option.elim_some]
       simpa using ih none
-    · rw [show capPass prop () (some none) = prop from rfl, if_pos rfl]
+    · rw [show capPass prop () (some none) = prop from rfl, ite_eq_left rfl]
       calc prop.expTime + ∫⁻ ω, (prop ω).elim 0
             (fun p => (iterate (capPass prop) (List.replicate T ()) p.1).expTime) ∂coinMeasure
           ≤ t + ∫⁻ ω, (prop.out ω).elim 0
@@ -81,7 +81,7 @@ theorem expTime_iterate_capPass_le [Sized α] {prop : Comp (Option (Option α))}
             simp only [pow_succ]
     · rw [show capPass prop () (some (some a)) = pure (some (some a)) from rfl, expTime_pure,
         zero_add]
-      simp only [if_neg (show (some (some a) : Option (Option α)) ≠ some none by simp)]
+      simp only [ite_eq_right (show (some (some a) : Option (Option α)) ≠ some none by simp)]
       refine le_of_le_of_eq (lintegral_mono (g := fun _ => 0) fun ω => ?_) lintegral_zero
       simp only [pure, Option.elim_some]
       simpa using ih (some (some a))
@@ -344,7 +344,7 @@ theorem chDraw_props_le (hC : ClassicalInputs) : EvParams fun P =>
   have hqt : q * q' ≠ ⊤ := ENNReal.mul_ne_top (prim.q_ne_top _ _ hK h1) (prim.q_ne_top _ _ hd h1)
   have hct : (I.card : ℝ≥0∞) * (q * q') ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hqt
   have hgeo : ∑ k ∈ Finset.range (P.Tout), r ^ k ≤ (1 - r)⁻¹ :=
-    (Summable.sum_le_tsum _ (fun _ _ => zero_le) ENNReal.summable).trans_eq
+    (Summable.sum_le_tsum _ (fun _ _ => zero_le) CompleteLattice.summable).trans_eq
       (ENNReal.tsum_geometric r)
   have h1r : (I.card : ℝ≥0∞) * (q * q') ≤ 1 - r :=
     ENNReal.le_sub_of_add_le_left (ne_top_of_le_ne_top ENNReal.one_ne_top prob_le_one) hrc

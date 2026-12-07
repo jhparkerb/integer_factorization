@@ -379,7 +379,7 @@ theorem Params.tunedCoarse {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
   hyg := fun X k hin hXd hout => by
     have h4Q := (Params.num_sizes hP hL).1
     have := (Params.num_tuned hP hL X k hXd h4Q).2
-    rw [Tuned.tuned_eq, if_pos hin, if_pos hout] at this
+    rw [Tuned.tuned_eq, ite_eq_left hin, ite_eq_left hout] at this
     exact this
 
 /-- The reduced denominator of `num/den` is at most `den`. -/

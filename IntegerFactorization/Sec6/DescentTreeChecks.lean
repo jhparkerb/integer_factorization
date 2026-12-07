@@ -207,8 +207,8 @@ theorem out_factorPosC {fac : ℕ → Comp (List (ℕ × ℕ))} {N : ℕ} (hfac 
     (factorPosC fac m).out ω = some (facList m.toNat) := by
   unfold factorPosC
   by_cases hm : m = 1
-  · subst hm; rw [if_pos rfl]; simp [Comp.out, Comp.pure, facList_one]
-  · rw [if_neg hm]; exact hfac _ (by omega) (by omega) ω
+  · subst hm; rw [ite_eq_left rfl]; simp [Comp.out, Comp.pure, facList_one]
+  · rw [ite_eq_right hm]; exact hfac _ (by omega) (by omega) ω
 
 end DescCtx
 
@@ -262,11 +262,11 @@ theorem out_iterate_allPass {γ : Type} {test : γ → Comp Bool} (b : γ → Bo
     rw [out_iterate_cons]
     have ih := out_iterate_allPass b xs (fun y hy => h y (by simp [hy]))
     cases s
-    · simp only [allPass, Bool.false_eq_true, if_false]
+    · simp only [allPass, Bool.false_eq_true, ite_false]
       rw [show (Comp.pure false : Comp Bool).out (evens ω) = some false from rfl,
         Option.bind_some, ih]
       simp
-    · simp only [allPass, if_true]
+    · simp only [allPass, ite_true]
       rw [h x (by simp), Option.bind_some, ih]
       simp
 
@@ -284,10 +284,10 @@ theorem out_iterate_anyPass {γ : Type} {test : γ → Comp Bool} (b : γ → Bo
     rw [out_iterate_cons]
     have ih := out_iterate_anyPass b xs (fun y hy => h y (by simp [hy]))
     cases s
-    · simp only [anyPass, Bool.false_eq_true, if_false]
+    · simp only [anyPass, Bool.false_eq_true, ite_false]
       rw [h x (by simp), Option.bind_some, ih]
       simp
-    · simp only [anyPass, if_true]
+    · simp only [anyPass, ite_true]
       rw [show (Comp.pure true : Comp Bool).out (evens ω) = some true from rfl,
         Option.bind_some, ih]
       simp
@@ -309,10 +309,10 @@ theorem out_iterate_anyPairPass {γ : Type} {test : γ → γ → Comp Bool} (b 
     rw [List.tails_cons, out_iterate_cons]
     have ih := out_iterate_anyPairPass b xs (fun y hy z hz => h y (by simp [hy]) z (by simp [hz]))
     cases s
-    · simp only [anyPairPass, Bool.false_eq_true, if_false]
+    · simp only [anyPairPass, Bool.false_eq_true, ite_false]
       rw [out_anyC (b x) xs (fun y hy => h x (by simp) y (by simp [hy])), Option.bind_some, ih]
       simp [pairAny]
-    · simp only [anyPairPass, if_true]
+    · simp only [anyPairPass, ite_true]
       rw [show (Comp.pure true : Comp Bool).out (evens ω) = some true from rfl,
         Option.bind_some, ih]
       simp
@@ -366,9 +366,9 @@ theorem prime_dvd_Ranc_iff (H : List HEntry) {p : ℕ} (hp : p.Prime) :
   constructor
   · rintro ⟨t₁, t₂, h⟩
     by_cases hlt : t₁ < t₂
-    · rw [if_pos hlt] at h
+    · rw [ite_eq_left hlt] at h
       exact ⟨t₁, t₂, hlt, Int.natCast_dvd.2 h⟩
-    · rw [if_neg hlt] at h
+    · rw [ite_eq_right hlt] at h
       exact absurd (Nat.le_of_dvd one_pos h) (by have := hp.two_le; omega)
   · rintro ⟨t₁, t₂, hlt, h⟩
     refine ⟨t₁, t₂, ?_⟩
@@ -437,18 +437,18 @@ theorem foldl_eH0Pass {p : ℕ} (hp : 2 ≤ p) (k : ℕ) :
     rw [List.range_succ, List.foldl_append, ih]
     simp only [List.foldl_cons, List.foldl_nil]
     by_cases hk : k ≤ X.C.P.eH0 p
-    · rw [if_pos hk]
+    · rw [ite_eq_left hk]
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [← pow_succ]
       by_cases hk1 : k + 1 ≤ X.C.P.eH0 p
       · have : p ^ (k + 1) ≤ X.C.P.H0 :=
           (Nat.pow_le_pow_right (by omega) hk1).trans (hpe (by omega))
-        rw [if_pos (by exact_mod_cast this), if_pos hk1]
+        rw [ite_eq_left (by exact_mod_cast this), ite_eq_left hk1]
       · have hke : k = X.C.P.eH0 p := by omega
-        rw [hke, if_neg (by exact_mod_cast hgt), if_neg (by omega)]
-    · rw [if_neg hk]
+        rw [hke, ite_eq_right (by exact_mod_cast hgt), ite_eq_right (by omega)]
+    · rw [ite_eq_right hk]
       simp only [↓reduceIte]
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
 
 /-- **`e_{H₀}(p)`**: `eH0C` returns `max{e : pᵉ ≤ H₀}` on every coin sequence. -/
 theorem out_eH0C (p : ℕ) (ω : ℕ → Bool) : (X.eH0C prim p).out ω = some (X.C.P.eH0 p) := by
@@ -547,7 +547,7 @@ theorem out_facChecksC (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
           constructor
           · have := hc.1; rw [sq] at this; exact_mod_cast this
           · exact_mod_cast hc.2
-        rw [if_pos hc', if_pos hc, Comp.out_bind, X.out_eH0C prim, Option.bind_some,
+        rw [ite_eq_left hc', ite_eq_left hc, Comp.out_bind, X.out_eH0C prim, Option.bind_some,
           prim.out_powC]
         congr 1
         push_cast
@@ -561,19 +561,19 @@ theorem out_facChecksC (H : List HEntry) (e : HEntry) {n : ℕ} (hn : n ≠ 0)
           constructor
           · rw [sq]; exact_mod_cast h1
           · exact_mod_cast h2
-        rw [if_neg hc', if_neg hc]; rfl), one_mul, prod_facList, Finset.prod_filter]
+        rw [ite_eq_right hc', ite_eq_right hc]; rfl), one_mul, prod_facList, Finset.prod_filter]
     push_cast
     rfl
   simp only [facChecksC, Comp.out_bind, DetCost.out_run, Option.bind_some]
   rw [hG, Option.bind_some]
   by_cases h1 : Nat.gcd n (e.2.1 * e.2.2).natAbs ≤ X.C.P.Egcd
-  · rw [if_pos (by exact_mod_cast h1), Comp.out_bind, hR, Option.bind_some]
+  · rw [ite_eq_left (by exact_mod_cast h1), Comp.out_bind, hR, Option.bind_some]
     by_cases h2 : (∏ p ∈ (Nat.gcd n (ancData 0 0 H).Ranc).primeFactors, p) ≤ X.C.P.Egcd
-    · rw [if_pos (by exact_mod_cast h2), Comp.out_bind, hK, Option.bind_some]
+    · rw [ite_eq_left (by exact_mod_cast h2), Comp.out_bind, hK, Option.bind_some]
       simp only [Comp.out, Comp.pure, Option.map_some, h1, h2, true_and, Nat.cast_le]
-    · rw [if_neg (by exact_mod_cast h2)]
+    · rw [ite_eq_right (by exact_mod_cast h2)]
       simp [Comp.out, Comp.pure, h2]
-  · rw [if_neg (by exact_mod_cast h1)]
+  · rw [ite_eq_right (by exact_mod_cast h1)]
     simp [Comp.out, Comp.pure, h1]
 
 /-- The per-ancestor checks of the second bullet of Definition 4.5(2) (PDF pp. 38–39) for the
@@ -619,10 +619,10 @@ theorem out_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))}
     out_rangeC]
   rw [← hD, habs]
   by_cases hr : 1 ≤ ((D.natAbs : ℕ) : ℤ) ∧ ((D.natAbs : ℕ) : ℤ) ≤ s
-  · rw [decide_eq_true hr, if_pos rfl]
+  · rw [decide_eq_true hr, ite_eq_left rfl]
     simp only [Comp.out_bind, DetCost.out_run, Option.bind_some]
     by_cases hm : e.1.1 * E ≤ (X.C.P.Mwed : ℤ) * ((D.natAbs : ℕ) : ℤ)
-    · rw [if_pos hm, Int.toNat_natCast]
+    · rw [ite_eq_left hm, Int.toNat_natCast]
       have hx : 1 ≤ D.natAbs := by exact_mod_cast hr.1
       have hv : D.natAbs.factorization q ≤ D.natAbs :=
         (Nat.factorization_lt _ (by omega)).le
@@ -641,7 +641,7 @@ theorem out_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))}
       constructor
       · rintro ⟨h1, h2, h3⟩; exact ⟨hx, hr.2, hm, h1, h2, h3⟩
       · rintro ⟨-, -, -, h1, h2, h3⟩; exact ⟨h1, h2, h3⟩
-    · rw [if_neg hm]
+    · rw [ite_eq_right hm]
       simp only [Comp.out, Comp.pure, Option.map_some]
       congr 1
       symm
@@ -650,7 +650,7 @@ theorem out_ancCheckC {fac : ℕ → Comp (List (ℕ × ℕ))}
       rw [← hD]
       exact fun h => hm h.2.2.1
   · rw [decide_eq_false hr]
-    simp only [Bool.false_eq_true, if_false, Comp.out, Comp.pure, Option.map_some]
+    simp only [Bool.false_eq_true, ite_false, Comp.out, Comp.pure, Option.map_some]
     congr 1
     symm
     rw [decide_eq_false_iff_not]

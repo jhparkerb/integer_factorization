@@ -300,9 +300,9 @@ theorem ppStep_inv {N1 : ℕ} (s : ℕ × ℕ × Bool) (hs : s.1 ^ s.2.1 = N1 �
   obtain ⟨hs1, hn, hk⟩ := hs
   dsimp only at hs1 hn hk
   cases b with
-  | true => simp only [ppStep, if_true]; exact ⟨hs1, hn, hk⟩
+  | true => simp only [ppStep, ite_true]; exact ⟨hs1, hn, hk⟩
   | false =>
-    simp only [ppStep, Bool.false_eq_true, if_false, dif_pos hn]
+    simp only [ppStep, Bool.false_eq_true, ite_false, dite_eq_left hn]
     have hspec := (prim.perfectPower n hn).spec
     rcases hv : (prim.perfectPower n hn).val with _ | ⟨m, k'⟩
     · exact ⟨hs1, hn, hk⟩
@@ -397,7 +397,7 @@ theorem detB_ppExtC {N1 E : ℕ} (hE : 1 ≤ E) (h2 : 2 ≤ N1) (hNE : N1 < 2 ^ 
               | some (m, k) => (prim.mul (kk : ℤ) (k : ℤ)).run >>=ᶜ fun k₂ =>
                   Comp.pure (m, k₂.toNat, false)
             else Comp.pure (n, kk, true)) _ _ _
-          rw [if_neg (by simp), dif_pos hn]
+          rw [ite_eq_right (by simp), dite_eq_left hn]
           refine DetB.bind_le hpp hw ?_ ?_
           · have : prim.C * lg n ^ 4 ≤ prim.C * E ^ 4 :=
               Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hlg 4)
@@ -600,7 +600,7 @@ theorem procC_expTime_le (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E)
       (m : ℝ≥0∞) * K))) fun ω x hx' => ?_).trans ?_
   · rw [hv.out] at hx'
     cases hx'
-    simp only [dif_pos (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)]
+    simp only [dite_eq_left (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)]
     refine expTime_bind_le (DetCost.meas_run _) (fun isP => ?_) haks fun ω' isP hisP => ?_
     · split_ifs
       · exact meas_pure _
@@ -613,8 +613,8 @@ theorem procC_expTime_le (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E)
     rw [DetCost.out_run] at hisP
     cases hisP
     by_cases hP : n0.Prime
-    · rw [if_pos (decide_eq_true hP), expTime_pure]; exact zero_le
-    rw [if_neg (fun h => hP (of_decide_eq_true h))]
+    · rw [ite_eq_left (decide_eq_true hP), expTime_pure]; exact zero_le
+    rw [ite_eq_right (fun h => hP (of_decide_eq_true h))]
     have h30 : 3 ≤ n0 := by
       rcases Nat.eq_or_lt_of_le h2 with h | h
       · subst h; exact absurd Nat.prime_two hP
@@ -637,7 +637,7 @@ theorem procC_expTime_le (hfac : ∀ m, (fac m).Ok) {N E : ℕ} (hE : 2 ≤ E)
       · exact meas_pure _
     rw [hdv.out] at hok
     cases hok
-    rw [dif_pos ⟨hd1, hdn, decide_eq_true (Int.natCast_dvd_natCast.2 hdvd)⟩]
+    rw [dite_eq_left ⟨hd1, hdn, decide_eq_true (Int.natCast_dvd_natCast.2 hdvd)⟩]
     -- the `k₀` passes
     have hdo : Odd d := Odd.of_dvd_nat hodd0 hdvd
     have hqo : Odd (n0 / d) := Odd.of_dvd_nat hodd0 (Nat.div_dvd_of_dvd hdvd)
@@ -752,7 +752,7 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
     (fun ω x hx' ω' => ?_) ω
   rw [hv.out] at hx'
   cases hx'
-  simp only [dif_pos (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)]
+  simp only [dite_eq_left (⟨h2, hle⟩ : 2 ≤ n0 ∧ n0 ≤ N1)]
   set R1 := T * D - Sized.bits (n0, k0)
   refine (add_le_add le_rfl (Comp.space_bind_le (S := (R1 : ℕ∞) + W')
     (fun ω => ((prim.aks n0 h2).detB.space ω).trans (hovS _ ?_ _))
@@ -766,9 +766,9 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
   refine (add_le_add le_rfl ?_).trans (hold_le (b := Sized.bits (decide n0.Prime)) (r := R2) W'
     (by show 1 + R2 ≤ R1; omega))
   by_cases hP : n0.Prime
-  · rw [if_pos (decide_eq_true hP)]
+  · rw [ite_eq_left (decide_eq_true hP)]
     simp [Comp.space, Comp.pure]
-  rw [if_neg (fun h => hP (of_decide_eq_true h))]
+  rw [ite_eq_right (fun h => hP (of_decide_eq_true h))]
   have h30 : 3 ≤ n0 := by
     rcases Nat.eq_or_lt_of_le h2 with h | h
     · subst h; exact absurd Nat.prime_two hP
@@ -785,7 +785,7 @@ theorem procC_space_le {N E : ℕ} (hE : 2 ≤ E) (hNE : N < 2 ^ E)
     (fun ω ok hok ω₃ => ?_) ω₂)).trans (hold_le W' (by omega))
   rw [hdv.out] at hok
   cases hok
-  rw [dif_pos ⟨hd1, hdn, decide_eq_true (Int.natCast_dvd_natCast.2 hdvd)⟩]
+  rw [dite_eq_left ⟨hd1, hdn, decide_eq_true (Int.natCast_dvd_natCast.2 hdvd)⟩]
   set R4 := R3 - 1
   refine (add_le_add le_rfl ?_).trans (hold_le (b := Sized.bits (decide ((d : ℤ) ∣ n0)))
     (r := R4) W' (by show 1 + R4 ≤ R3; omega))
@@ -910,7 +910,7 @@ theorem findDivC_expTime_le (hfac : ∀ m, (fac m).Ok) {N2 E : ℕ}
     · exact (prim.ok_singleSplitC _ hok N2).1
     · exact meas_pure _
   unfold findDivC
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   refine (expTime_bind_le (prim.ok_paramBCore _).1 (fun B' => meas_bind (prim.ok_trialDivC _ _).1
     hcont) (expTime_le_of_time_le hB.time)
     (B := (((oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) + K)
@@ -1464,7 +1464,7 @@ theorem factorC_expTime_le_singleSplitC (prim : Primitives) :
   have hbody : (prim.factorC N).expTime ≤ ((E * (prim.C * E ^ 2) : ℕ) : ℝ≥0∞) +
       ((n : ℝ≥0∞) * ((prim.ownT E : ℝ≥0∞) + Kfd) +
         ((E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)) : ℕ) : ℝ≥0∞)) := by
-    rw [prim.factorC_eq, if_neg (by omega)]
+    rw [prim.factorC_eq, ite_eq_right (by omega)]
     refine Comp.expTime_bind_le (prim.ok_strip2C N).1
       (fun s => Comp.meas_bind (prim.ok_procC _ hfac _).1 fun O => (prim.ok_finishC _ _).1)
       ((Comp.expTime_le_of_time_le hv.time).trans (by rw [ENat.toENNReal_coe])) fun ω s hs => ?_
@@ -1556,13 +1556,13 @@ theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) :
           (lt_two_pow_lg N2) (ss N2).worstSpace
           (fun _ _ => by rw [prim.ite_facBelow le_rfl]) ω).trans
           (le_trans ?_ (le_trans le_self_add le_add_self))
-        rw [← ENat.coe_toNat hfin.ne]
+        rw [← ENat.natCast_toNat hfin.ne]
         have : prim.fdS N2 (lg N2) + (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0) ≤ C₀ :=
           Finset.single_le_sum
             (f := fun N2 => prim.fdS N2 (lg N2) +
               (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0))
             (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-        rw [if_pos hNa] at this
+        rw [ite_eq_left hNa] at this
         exact_mod_cast this
       · refine (prim.findDivC_space_le (fac := prim.facBelow N2) (E := lg N2) (one_le_lg N2)
           (lt_two_pow_lg N2) 0 (fun h _ => absurd h hNa) ω).trans
@@ -1572,7 +1572,7 @@ theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) :
             (f := fun N2 => prim.fdS N2 (lg N2) +
               (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0))
             (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-        rw [if_neg hNa] at this
+        rw [ite_eq_right hNa] at this
         simp only [add_zero] at this ⊢
         exact_mod_cast this
     · have hN2 : Nalg < N2 := by omega
@@ -1610,7 +1610,7 @@ theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) :
   have hproc := prim.procC_space_le (prim.facBelow N) hE hNE W hfd m hodd hmN
   have hsp : ∀ ω, (prim.factorC N).space ω ≤ (prim.sS E : ℕ∞) + X := by
     intro ω
-    rw [prim.factorC_eq, if_neg (by omega)]
+    rw [prim.factorC_eq, ite_eq_right (by omega)]
     refine Comp.space_bind_le (fun ω => (hv.space ω).trans (le_trans ?_ le_self_add))
       (fun ω s hs ω' => ?_) ω
     · have : prim.C * E + 5 * (E + 1) + 1 ≤ prim.sS E := by unfold Primitives.sS; omega

@@ -144,7 +144,7 @@ theorem dvd_cd_of_dvd_fs (ι : Side) {p : ℕ} (w : ℤ × ℤ) (hn : (p : ℤ) 
         (0 : ZMod p) ^ (σ.X.C.d - ((Fin.castSucc i : Fin (σ.X.C.d + 1)) : ℕ))) = 0 := by
       intro i
       have : σ.X.C.d - ((Fin.castSucc i : Fin (σ.X.C.d + 1)) : ℕ) ≠ 0 := by
-        simp only [Fin.coe_castSucc]; omega
+        simp only [Fin.val_castSucc]; omega
       rw [zero_pow this, mul_zero]
     rw [Finset.sum_eq_zero fun i _ => hz i, zero_add]
     simp [Setup.X]
@@ -187,8 +187,8 @@ theorem out_lvalC (ι : Side) (ps : ℕ × ℕ) (hp : ps.1.Prime) (hs : ps.2 < p
           (ps.2 : ZMod ps.1) by rw [h]; push_cast; ring]
         exact ZMod.val_natCast_of_lt hs
     by_cases hr : DescCtx.childRes ps.1 (cdS σ ι * w.1, w.2) = ps.2
-    · rw [if_pos hr, if_pos (key.1 hr), Comp.out_bind_pure_of (out_vpC prim hp _)]
-    · rw [if_neg hr, if_neg fun h => hr (key.2 h)]
+    · rw [ite_eq_left hr, ite_eq_left (key.1 hr), Comp.out_bind_pure_of (out_vpC prim hp _)]
+    · rw [ite_eq_right hr, ite_eq_right fun h => hr (key.2 h)]
       rfl
   · simp only [hd, decide_false, Bool.false_eq_true, ↓reduceIte, false_and]
     rfl
@@ -213,7 +213,7 @@ theorem out_legC (t : ℤ) {ℓ : ℕ} (hℓ : ℓ.Prime) (h2 : ℓ ≠ 2) (ω :
   have he : (((ℓ : ℤ) - 1) / 2).toNat = ℓ / 2 := by omega
   unfold legC
   simp only [Comp.out_bind, prim.out_divC, Option.bind_some, prim.out_subC]
-  rw [dif_pos ⟨hℓ.two_le, halt⟩]
+  rw [dite_eq_left ⟨hℓ.two_le, halt⟩]
   simp only [Comp.out_bind, DetCost.out_run, Option.bind_some, he]
   -- `r = a^{ℓ/2} mod ℓ` is the residue of the Legendre symbol
   set r : ℕ := a ^ (ℓ / 2) % ℓ with hr
@@ -246,7 +246,7 @@ theorem out_legC (t : ℤ) {ℓ : ℕ} (hℓ : ℓ.Prime) (h2 : ℓ ≠ 2) (ω :
         intro h
         rw [h, Nat.cast_zero] at hrc
         exact one_ne_zero (neg_eq_zero.1 hrc.symm)
-      rw [if_neg h1, if_neg h0', hl]
+      rw [ite_eq_right h1, ite_eq_right h0', hl]
 
 /-- `χ_{ℓ,s}(γ_ι(a, b))` is the Legendre symbol `((c_{ι,d} a − b s)/ℓ)`. -/
 theorem out_chiC (ι : Side) (ls : ℕ × ℕ) (hℓ : ls.1.Prime) (h2 : ls.1 ≠ 2) (w : ℤ × ℤ)
@@ -439,7 +439,7 @@ theorem res_cast [NeZero N] (v : ZMod N) : (((v.val : ℤ)) : ZMod N) = v := by
 theorem out_modC_res (hN : N ≠ 0) (p : ℤ) (ω : ℕ → Bool) :
     (prim.modC p N).out ω = some (((p : ZMod N).val : ℤ)) := by
   have : NeZero N := ⟨hN⟩
-  rw [prim.out_modC, Primitives.modV, if_neg (by exact_mod_cast hN), ZMod.val_intCast]
+  rw [prim.out_modC, Primitives.modV, ite_eq_right (by exact_mod_cast hN), ZMod.val_intCast]
 
 theorem out_mulModC (hN : N ≠ 0) (a b : ℤ) (ω : ℕ → Bool) :
     (mulModC prim N a b).out ω = some ((((a * b : ℤ) : ZMod N)).val : ℤ) := by
@@ -468,7 +468,7 @@ theorem out_modpowC (hN : 2 ≤ N) (u : ZMod N) (k : ℕ) (ω : ℕ → Bool) :
     (modpowC prim N (u.val : ℤ) k).out ω = some (((u ^ k).val : ℤ)) := by
   have : NeZero N := ⟨by omega⟩
   have h : 2 ≤ N ∧ ((u.val : ℤ)).toNat < N := ⟨hN, by rw [Int.toNat_natCast]; exact ZMod.val_lt u⟩
-  rw [modpowC, dif_pos h, Comp.out_bind_pure_of (DetCost.out_run _)]
+  rw [modpowC, dite_eq_left h, Comp.out_bind_pure_of (DetCost.out_run _)]
   congr 2
   rw [Int.toNat_natCast, ← ZMod.val_natCast, Nat.cast_pow, ZMod.natCast_zmod_val]
 
@@ -477,10 +477,11 @@ theorem out_zpowC (hN : 2 ≤ N) (x e : ℤ) (hu : e < 0 → IsUnit (x : ZMod N)
   unfold zpowC
   rw [Comp.out_bind]
   by_cases he : 0 ≤ e
-  · rw [if_pos he, out_modC_res prim (by omega), Option.bind_some,
-      out_modpowC prim hN, zpowN, if_pos he, show e.natAbs = e.toNat by omega]
-  · rw [if_neg he, out_invModC prim (by omega) _ (hu (by omega)),
-      Option.bind_some, out_modpowC prim hN, zpowN, if_neg he, show e.natAbs = (-e).toNat by omega]
+  · rw [ite_eq_left he, out_modC_res prim (by omega), Option.bind_some,
+      out_modpowC prim hN, zpowN, ite_eq_left he, show e.natAbs = e.toNat by omega]
+  · rw [ite_eq_right he, out_invModC prim (by omega) _ (hu (by omega)),
+      Option.bind_some, out_modpowC prim hN, zpowN, ite_eq_right he,
+        show e.natAbs = (-e).toNat by omega]
 
 theorem out_halfSumC (l : List ℤ) (ω : ℕ → Bool) :
     (halfSumC prim l).out ω = some (l.sum / 2) := by
@@ -679,7 +680,8 @@ theorem out_yzComp (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List �
       Function.comp_def]
     simp only [res_cast, sq]
   by_cases hY : IsUnit Y ∧ Y ^ 2 = ∏ i ∈ Tset (xvec xs lam), (L.map Prod.fst).getD i 1
-  · rw [if_pos (hc.2 hY), if_pos hY, Comp.out_bind, out_prodModC prim hN, Option.bind_some,
+  · rw [ite_eq_left (hc.2 hY), ite_eq_left hY, Comp.out_bind, out_prodModC prim hN,
+    Option.bind_some,
       Comp.out_bind, prim.out_subC, Option.bind_some,
       Comp.out_bind_pure_of (prim.out_gcdC _ _)]
     have hd : Int.gcd ((((((tList (xvec xs lam)).map fun i =>
@@ -692,7 +694,7 @@ theorem out_yzComp (pl : List ℕ) (hpl : pl = primesB (P := P)) (zs ms : List �
       rw [Int.cast_sub, res_cast, res_cast, prod_Tset, List.map_map, Function.comp_def]
       simp only [Int.cast_natCast]
     rw [hd]
-  · rw [if_neg (mt hc.1 hY), if_neg hY]
+  · rw [ite_eq_right (mt hc.1 hY), ite_eq_right hY]
     rfl
 
 /-- **Steps 4–5** (Definition 6.1, PDF p. 46) compute `step45V`: when the stored `D_row` is

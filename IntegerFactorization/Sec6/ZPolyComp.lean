@@ -235,7 +235,7 @@ theorem detB_mod3C (n : ℕ) {a : ℤ} (hE : 1 ≤ E) (ha : Fits E a) (h3 : Fits
     have : (a % 3 ^ n).natAbs < ((3 : ℤ) ^ n).natAbs := by omega
     omega
   unfold mod3C
-  rw [dif_neg (three_pow_ne_zero n)]
+  rw [dite_eq_right (three_pow_ne_zero n)]
   refine ((prim.detB_prim2 hE ha h3 (prim.divmod a (3 ^ n) (three_pow_ne_zero n))).bind
     (f := fun qr : ℤ × ℤ => Comp.pure qr.2) (Comp.detB_pure _)).mono (le_of_eq (add_zero _)) ?_
   have h1 := bits_le_of_fits hq

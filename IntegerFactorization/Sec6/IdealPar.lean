@@ -165,15 +165,15 @@ theorem lenK_γ (hC : ClassicalInputs)
   · obtain ⟨hnb, h₀, -, hlen, hother⟩ := h511.2 hdvd
     by_cases hE : 𝔭 = F.pOf p a b
     · subst hE
-      rw [hl, if_pos ⟨hdvd, rfl⟩]
+      rw [hl, ite_eq_left ⟨hdvd, rfl⟩]
       have : lenAt (F.pOf p a b) h𝔭.isPrime (F.γ a b) = (padicValInt p (F.fab a b) : ℕ∞) :=
         hlen
       rw [this]
       simp
-    · rw [hl, if_neg (fun h => hE h.2)]
+    · rw [hl, ite_eq_right (fun h => hE h.2)]
       have := hother 𝔭 h𝔭 hpm hE
       rw [this]; simp
-  · rw [hl, if_neg (fun h => hdvd h.1)]
+  · rw [hl, ite_eq_right (fun h => hdvd h.1)]
     have := h511.1 hdvd 𝔭 h𝔭 hpm
     rw [this]; simp
 
@@ -229,8 +229,8 @@ theorem lenK_parity (hC : ClassicalInputs)
               ⟨hc.1, by rw [← hs]; exact F.sOf_cast p e.1.1 e.1.2⟩
             have hlv : F.lvF p (F.sOf p e₀.1.1 e₀.1.2) e.1.1 e.1.2 =
                 padicValInt p (F.fab e.1.1 e.1.2) := by
-              unfold FormField.lvF; rw [if_pos hcond]
-            rw [if_pos hc, hlv]
+              unfold FormField.lvF; rw [ite_eq_left hcond]
+            rw [ite_eq_left hc, hlv]
           · have hcond : ¬ ((p : ℤ) ∣ F.fab e.1.1 e.1.2 ∧
                 ((F.sOf p e₀.1.1 e₀.1.2 : ℕ) : ZMod p) =
                   (F.cd : ZMod p) * (e.1.1 : ZMod p) * (e.1.2 : ZMod p)⁻¹) := by
@@ -250,8 +250,8 @@ theorem lenK_parity (hC : ClassicalInputs)
               unfold FormField.pOf
               rw [hs]
             have hlv : F.lvF p (F.sOf p e₀.1.1 e₀.1.2) e.1.1 e.1.2 = 0 := by
-              unfold FormField.lvF; rw [if_neg hcond]
-            rw [if_neg hc, hlv]
+              unfold FormField.lvF; rw [ite_eq_right hcond]
+            rw [ite_eq_right hc, hlv]
             simp
         rw [hc]
         exact hpar _ e (hsg e he)
@@ -273,10 +273,10 @@ theorem lenK_parity (hC : ClassicalInputs)
           ring
       exact key ents hterm
   · left
-    push_neg at hex
+    push Not at hex
     have h0 : ∀ e ∈ ents, e.2 * lenK F.θ 𝔭 h𝔭.isPrime (F.γK e.1.1 e.1.2) = 0 := by
       intro e he
-      rw [hlen e he, if_neg (by
+      rw [hlen e he, ite_eq_right (by
         intro h; exact hex e he h.1 h.2)]
       simp
     have : (ents.map fun e => e.2 * lenK F.θ 𝔭 h𝔭.isPrime (F.γK e.1.1 e.1.2)).sum = 0 := by

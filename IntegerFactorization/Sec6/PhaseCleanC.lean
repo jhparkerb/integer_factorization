@@ -158,7 +158,7 @@ theorem tailClean_ae [NeZero P.N] (hP : σ.X.C.P.Spec)
   · refine le_antisymm (le_of_eq ?_) bot_le
     rw [show {b | ¬ TailClean prim σ fac s w b} = ∅ from ?_, measure_empty]
     ext b
-    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_not]
+    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_not]
     intro z a h
     unfold tailS tailV at h
     rw [hpre] at h
@@ -166,7 +166,7 @@ theorem tailClean_ae [NeZero P.N] (hP : σ.X.C.P.Spec)
   · refine le_antisymm (le_of_eq ?_) bot_le
     rw [show {b | ¬ TailClean prim σ fac s w b} = ∅ from ?_, measure_empty]
     ext b
-    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_not]
+    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_not]
     intro z a h
     unfold tailS tailV at h
     rw [hpre] at h
@@ -185,7 +185,7 @@ theorem tailClean_ae [NeZero P.N] (hP : σ.X.C.P.Spec)
       rw [hσP]; exact this).le
   refine le_antisymm ((measure_mono ?_).trans hnull.le) bot_le
   intro b hb
-  simp only [Set.mem_setOf_eq, TailClean, not_forall] at hb
+  simp only [Set.mem_ofPred_eq, TailClean, not_forall] at hb
   obtain ⟨z, a, h, hna⟩ := hb
   unfold tailS tailV at h
   rw [hpre] at h

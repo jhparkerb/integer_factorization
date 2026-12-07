@@ -448,13 +448,13 @@ theorem foldl_ftil (C : PolyCtx) (c : C.Vec) : ∀ (m : ℕ) (acc : List ℤ) (p
 theorem ftil_coeff_lt (C : PolyCtx) (c : C.Vec) {k : ℕ} (hk : k < C.d) :
     (C.ftil c).coeff k = cfN C c k * C.cd c ^ (C.d - 1 - k) := by
   unfold PolyCtx.ftil
-  rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, if_neg (by omega), zero_add,
+  rw [Polynomial.coeff_add, Polynomial.coeff_X_pow, ite_eq_right (by omega), zero_add,
     Polynomial.finsetSum_coeff, Finset.sum_eq_single (⟨k, by omega⟩ : Fin (C.d + 1))]
   · simp only [hk, ↓reduceIte, Polynomial.coeff_C_mul_X_pow]
     simp [cfN, PolyCtx.cd, show k < C.d + 1 by omega]
   · intro j _ hj
     split_ifs
-    · rw [Polynomial.coeff_C_mul_X_pow, if_neg]
+    · rw [Polynomial.coeff_C_mul_X_pow, ite_eq_right]
       intro h; exact hj (Fin.ext h.symm)
     · simp
   · simp
@@ -525,30 +525,30 @@ theorem eval_derivative_ftil (C : PolyCtx) (c : C.Vec) (x : ℤ) (hd : 1 ≤ C.d
     intro i
     have hc : C.coeff c i = cfN C c i := by simp [cfN, i.2]
     by_cases h : (i : ℕ) < C.d
-    · rw [if_pos h, Polynomial.derivative_C_mul_X_pow, Polynomial.eval_mul, Polynomial.eval_C,
+    · rw [ite_eq_left h, Polynomial.derivative_C_mul_X_pow, Polynomial.eval_mul, Polynomial.eval_C,
         Polynomial.eval_pow, Polynomial.eval_X, hc]
       show _ = if (i : ℕ) < C.d then _ else _
-      rw [if_pos h]
+      rw [ite_eq_left h]
       rfl
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       show _ = if (i : ℕ) < C.d then _ else _
-      rw [if_neg h]
+      rw [ite_eq_right h]
       simp
   unfold PolyCtx.ftil
   rw [Polynomial.derivative_add, Polynomial.derivative_X_pow, Polynomial.derivative_sum,
     Polynomial.eval_add, Polynomial.eval_finsetSum, Finset.sum_congr rfl fun i _ => hterm i,
     Fin.sum_univ_eq_sum_range (fun j : ℕ => if j < C.d then
       cfN C c j * C.cd c ^ (C.d - 1 - j) * j * x ^ (j - 1) else 0) (C.d + 1),
-    Finset.sum_range_succ, if_neg (lt_irrefl _), add_zero]
+    Finset.sum_range_succ, ite_eq_right (lt_irrefl _), add_zero]
   obtain ⟨e, he⟩ : ∃ e, C.d = e + 1 := ⟨C.d - 1, by omega⟩
-  rw [he, Finset.sum_range_succ', if_pos (Nat.succ_pos e)]
+  rw [he, Finset.sum_range_succ', ite_eq_left (Nat.succ_pos e)]
   simp only [Nat.add_sub_cancel, Nat.cast_zero, mul_zero, zero_mul]
   rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
   simp only [Nat.cast_add, Nat.cast_one, add_zero]
   congr 1
   refine Finset.sum_congr rfl fun k hk => ?_
   have hk' := Finset.mem_range.1 hk
-  rw [if_pos (by omega)]
+  rw [ite_eq_left (by omega)]
   have : e - (k + 1) = e - 1 - k := by omega
   rw [this]
   ring
@@ -700,7 +700,7 @@ theorem out_hornModPass {N : ℕ} (hN : N ≠ 0) (t c acc : ℤ) (ω : ℕ → B
     (hornModPass prim N t c acc).out ω = some ((acc * t + c) % N) := by
   rw [hornModPass, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
     DetCost.out_run, Option.bind_some, prim.out_modC, Primitives.modV,
-    if_neg (by exact_mod_cast hN)]
+    ite_eq_right (by exact_mod_cast hN)]
 
 /-- Horner from `u` over the values `h (m − 1), …, h 0`: `u yᵐ + ∑_{k<m} h k yᵏ`. -/
 theorem foldl_horner {R : Type} [CommRing R] (y : R) (h : ℕ → R) : ∀ (m : ℕ) (u : R),
@@ -723,23 +723,24 @@ theorem eval_ftil_eq (C : PolyCtx) (c : C.Vec) (x : ℤ) :
     intro i
     have hc : C.coeff c i = cfN C c i := by simp [cfN, i.2]
     by_cases h : (i : ℕ) < C.d
-    · rw [if_pos h, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
+    · rw [ite_eq_left h, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
+      Polynomial.eval_X,
         hc]
       show _ = if (i : ℕ) < C.d then _ else _
-      rw [if_pos h]
+      rw [ite_eq_left h]
       rfl
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       show _ = if (i : ℕ) < C.d then _ else _
-      rw [if_neg h, Polynomial.eval_zero]
+      rw [ite_eq_right h, Polynomial.eval_zero]
   conv_lhs => rw [PolyCtx.ftil]
   rw [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_finsetSum,
     Finset.sum_congr rfl fun i _ => hterm i,
     Fin.sum_univ_eq_sum_range (fun j : ℕ => if j < C.d then
       cfN C c j * C.cd c ^ (C.d - 1 - j) * x ^ j else 0) (C.d + 1),
-    Finset.sum_range_succ, if_neg (lt_irrefl _), add_zero]
+    Finset.sum_range_succ, ite_eq_right (lt_irrefl _), add_zero]
   congr 1
   refine Finset.sum_congr rfl fun k hk => ?_
-  rw [if_pos (Finset.mem_range.1 hk), ftil_coeff_lt C c (Finset.mem_range.1 hk)]
+  rw [ite_eq_left (Finset.mem_range.1 hk), ftil_coeff_lt C c (Finset.mem_range.1 hk)]
 
 /-- **`ftilModC` reduces the lower coefficients of `f̃_{c̃}` mod `p`** (`p ≥ 2`): the list of
 `(f̃_{c̃})_k mod p`, `k = d − 1, …, 0`. -/
@@ -751,7 +752,7 @@ theorem out_ftilModC (C : PolyCtx) (c : C.Vec) {p : ℕ} (hp : 2 ≤ p) (ω : �
       some (st.1 ++ [cfN C c k * st.2 % p], st.2 * C.cd c % p) := by
     intro k st ω
     simp only [ftilModPass, Comp.out_bind, DetCost.out_run, Option.bind_some, prim.out_modC,
-      Primitives.modV, if_neg hp0]
+      Primitives.modV, ite_eq_right hp0]
     rfl
   have hfold : ∀ (m j : ℕ) (acc : List ℤ),
       (List.range m).reverse.foldl (fun (st : List ℤ × ℤ) k =>
@@ -832,8 +833,8 @@ theorem out_fbPrimePass (C : PolyCtx) (c : C.Vec) (p : ℕ) (acc : List (ℕ × 
   rw [fbPrimePass, Comp.out_bind, prim.out_divC, Option.bind_some]
   dsimp only
   by_cases hd : (p : ℤ) ∣ C.cd c
-  · rw [if_pos (Int.emod_eq_zero_of_dvd hd), if_pos hd, List.append_nil]; rfl
-  rw [if_neg (fun h => hd (Int.dvd_of_emod_eq_zero h)), if_neg hd]
+  · rw [ite_eq_left (Int.emod_eq_zero_of_dvd hd), ite_eq_left hd, List.append_nil]; rfl
+  rw [ite_eq_right (fun h => hd (Int.dvd_of_emod_eq_zero h)), ite_eq_right hd]
   rcases Nat.lt_or_ge p 2 with hp2 | hp2
   · -- `p = 0` (`p = 1` divides `c_d`): no residues
     have hp0 : p = 0 := by

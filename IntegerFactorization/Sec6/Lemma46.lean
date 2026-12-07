@@ -329,7 +329,7 @@ theorem ind_nonneg (A : Finset C.Vec) (c : C.Vec) : 0 ≤ C.ind A c := by
   unfold ind; split_ifs <;> norm_num
 
 theorem ind_of_mem {A : Finset C.Vec} {c : C.Vec} (h : c ∈ A) : C.ind A c = 1 := by
-  unfold ind; rw [if_pos h]
+  unfold ind; rw [ite_eq_left h]
 
 theorem mem_F1 {p : ℕ} {c : C.Vec} : c ∈ C.F1 p ↔ c ∈ C.Bt ∧ (p : ℤ) ∣ C.cd c := by
   unfold F1; exact Finset.mem_filter

@@ -33,8 +33,8 @@ theorem liftZ_eq_rep (P : (ZMod 3)[X]) : liftZ P = toPolyR ℤ (rep 3 P) := by
   simp only [coeff_C_mul_X_pow]
   rw [Finset.sum_ite_eq]
   by_cases hj : j < P.natDegree + 1
-  · rw [if_pos (Finset.mem_range.2 hj), List.getD_eq_getElem _ _ (by simpa using hj)]; simp
-  · rw [if_neg (by simpa using hj), List.getD_eq_default _ _ (by simpa using hj)]
+  · rw [ite_eq_left (Finset.mem_range.2 hj), List.getD_eq_getElem _ _ (by simpa using hj)]; simp
+  · rw [ite_eq_right (by simpa using hj), List.getD_eq_default _ _ (by simpa using hj)]
 
 theorem red3_rep (P : (ZMod 3)[X]) : Red3 1 (rep 3 P) := fun a ha => by
   have := (good_rep P).1 a ha
@@ -102,7 +102,7 @@ theorem detVal_iterate_foldl_mem {γ σ : Type} [Sized σ] {step : γ → σ →
 
 theorem detVal_mod3C (n : ℕ) (a : ℤ) : (prim.mod3C (3 ^ n) a).DetVal (a % 3 ^ n) := by
   unfold mod3C
-  rw [dif_neg (three_pow_ne_zero n)]
+  rw [dite_eq_right (three_pow_ne_zero n)]
   exact (DetCost.detVal_run _).bind (Comp.detVal_pure _)
 
 theorem detVal_zRedC (n : ℕ) (l : List ℤ) : (prim.zRedC (3 ^ n) l).DetVal (l.map (· % 3 ^ n)) :=
@@ -299,7 +299,7 @@ theorem detVal_initC (fl Γl : List ℤ) (d : ℕ) : (prim.initC fl Γl d).DetVa
   apply (prim.detVal_flPowModC (p := 3) α _ h).bind
   simp only [he1]
   by_cases hT : α ^ ((3 ^ d - 1) / 2) % h = 1
-  · rw [if_pos hT, if_pos (by rw [hT, rep_one])]
+  · rw [ite_eq_left hT, ite_eq_left (by rw [hT, rep_one])]
     apply (DetCost.detVal_run _).bind; apply (DetCost.detVal_run _).bind
     apply (prim.detVal_flPowModC (p := 3) α _ h).bind
     simp only [he2]
@@ -309,7 +309,7 @@ theorem detVal_initC (fl Γl : List ℤ) (d : ℕ) : (prim.initC fl Γl d).DetVa
     apply (prim.detVal_flPowModC (p := 3) _ _ h).bind
     simp only [he3]
     exact Comp.detVal_pure _
-  · rw [if_neg hT, if_neg (by rw [← rep_one (p := 3)]; exact fun e => hT (rep_inj e))]
+  · rw [ite_eq_right hT, ite_eq_right (by rw [← rep_one (p := 3)]; exact fun e => hT (rep_inj e))]
     exact Comp.detVal_pure _
 
 /-- **The value of `sqrtC` on every input** (a function of the inputs only). -/
@@ -551,7 +551,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     have e2 : prim.C * E0 = 3 * (prim.C * B) + 2 * prim.C := by rw [hE0]; ring
     omega
   by_cases hT : α0 ^ ((3 ^ d - 1) / 2) % h0f = 1
-  · rw [if_pos hT] at hI hV0
+  · rw [ite_eq_left hT] at hI hV0
     rw [hV0]
     set β0 := α0 ^ ((3 ^ d + 1) / 4) % h0f with hβ0
     set γ0 := (2 * β0) ^ (3 ^ d - 2) % h0f with hγ0
@@ -700,7 +700,7 @@ theorem detB_sqrtC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
         omega
     obtain ⟨T, S, hd', hT', hS'⟩ := key
     exact hd'.mono hT' hS'
-  · rw [if_neg hT] at hI hV0
+  · rw [ite_eq_right hT] at hI hV0
     rw [hV0]
     have bo : Sized.bits (none : Option (List ℤ × List ℤ)) = 1 := rfl
     have key : ∃ T S, DetB (prim.sqrtC F N M m ab) none T S ∧
@@ -845,7 +845,7 @@ theorem sqrtCV_eq (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M) (m : �
   rw [hI, hB, hfd]
   simp only
   by_cases hT : α0 ^ ((3 ^ F.d - 1) / 2) % h0f = 1
-  · rw [if_pos hT, if_pos hT]
+  · rw [ite_eq_left hT, ite_eq_left hT]
     simp only
     set β0 := α0 ^ ((3 ^ F.d + 1) / 4) % h0f
     set γ0 := (2 * β0) ^ (3 ^ F.d - 2) % h0f
@@ -874,7 +874,7 @@ theorem sqrtCV_eq (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M) (m : �
       rw [liftZ_eq_rep, liftZ_eq_rep, ← hv]
     rw [hs1] at hfin
     exact hfin
-  · rw [if_neg hT, if_neg hT]
+  · rw [ite_eq_right hT, ite_eq_right hT]
 
 end Primitives
 
