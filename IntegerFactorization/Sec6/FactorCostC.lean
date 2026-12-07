@@ -955,7 +955,7 @@ trial division and the held result, plus a bound `W` on the worst-case workspace
 `SingleSplit(N₂)` when it is called (no divisor among the odd `t ≤ min(B, N₂ − 2)`). -/
 theorem findDivC_space_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (hNE : N2 < 2 ^ E)
     (W : ℕ∞)
-    (hss : (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
+    (hss : Nalg < N2 → (∀ t ∈ oddList (min (Params.ofN N2).B (N2 - 2)), ¬ t ∣ N2) →
       (prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2).worstSpace ≤ W)
     (ω : ℕ → Bool) : (prim.findDivC fac N2).space ω ≤ (prim.fdS N2 E : ℕ∞) + W := by
   set ss := prim.singleSplitC (fun m => if m < N2 then fac m else Comp.pure []) N2
@@ -994,7 +994,7 @@ theorem findDivC_space_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (
       ((oddList (min B (N2 - 2))).find? fun t => decide (t ∣ N2))) (r := 0) _ (by omega))
     rcases h : (oddList (min B (N2 - 2))).find? (fun t => decide (t ∣ N2)) with _ | d
     · simp only [Nat.cast_zero, zero_add]
-      refine le_trans (le_iSup (fun ω => ss.space ω) ω'') (hss fun t ht hdvd => ?_)
+      refine le_trans (le_iSup (fun ω => ss.space ω) ω'') (hss (by omega) fun t ht hdvd => ?_)
       have := List.find?_eq_none.1 h t ht
       simp [hdvd] at this
     · simp [Comp.space, Comp.pure]
@@ -1534,7 +1534,7 @@ theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) [StatedStepCosts 
   set Nt := max (max N₀ Nalg) NL
   set ss := fun N2 => prim.singleSplitC (prim.facBelow N2) N2
   set C₀ : ℕ := ∑ N2 ∈ Finset.range (Nt + 1),
-    (prim.fdS N2 (lg N2) + ((ss N2).worstSpace).toNat)
+    (prim.fdS N2 (lg N2) + (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0))
   refine ⟨C₀, fun N hN => ?_⟩
   have hNalg : Nalg < N := by omega
   set E := lg N + 1
@@ -1550,19 +1550,35 @@ theorem factorC_worstSpace_le_singleSplitC (prim : Primitives) [StatedStepCosts 
     intro N2 hodd h3 hle hnp hnpp ω
     by_cases hsmall : N2 ≤ Nt
     · rw [prim.findDivC_facBelow hle]
-      have hfin := prim.worstSpace_singleSplitC_lt_top N2
-      refine (prim.findDivC_space_le (fac := prim.facBelow N2) (E := lg N2) (one_le_lg N2)
-        (lt_two_pow_lg N2) (ss N2).worstSpace (fun _ => by rw [prim.ite_facBelow le_rfl]) ω).trans
-        (le_trans ?_ (le_trans le_self_add le_add_self))
-      rw [← ENat.coe_toNat hfin.ne]
-      have : prim.fdS N2 (lg N2) + ((ss N2).worstSpace).toNat ≤ C₀ :=
-        Finset.single_le_sum (f := fun N2 => prim.fdS N2 (lg N2) + ((ss N2).worstSpace).toNat)
-          (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
-      exact_mod_cast this
+      by_cases hNa : Nalg < N2
+      · have hfin := prim.worstSpace_singleSplitC_lt_top hNa
+        refine (prim.findDivC_space_le (fac := prim.facBelow N2) (E := lg N2) (one_le_lg N2)
+          (lt_two_pow_lg N2) (ss N2).worstSpace
+          (fun _ _ => by rw [prim.ite_facBelow le_rfl]) ω).trans
+          (le_trans ?_ (le_trans le_self_add le_add_self))
+        rw [← ENat.coe_toNat hfin.ne]
+        have : prim.fdS N2 (lg N2) + (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0) ≤ C₀ :=
+          Finset.single_le_sum
+            (f := fun N2 => prim.fdS N2 (lg N2) +
+              (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0))
+            (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+        rw [if_pos hNa] at this
+        exact_mod_cast this
+      · refine (prim.findDivC_space_le (fac := prim.facBelow N2) (E := lg N2) (one_le_lg N2)
+          (lt_two_pow_lg N2) 0 (fun h _ => absurd h hNa) ω).trans
+          (le_trans ?_ (le_trans le_self_add le_add_self))
+        have : prim.fdS N2 (lg N2) + (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0) ≤ C₀ :=
+          Finset.single_le_sum
+            (f := fun N2 => prim.fdS N2 (lg N2) +
+              (if Nalg < N2 then ((ss N2).worstSpace).toNat else 0))
+            (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 (by omega))
+        rw [if_neg hNa] at this
+        simp only [add_zero] at this ⊢
+        exact_mod_cast this
     · have hN2 : Nalg < N2 := by omega
       have hL : LargeN N2 := hNL N2 (by omega)
       refine (prim.findDivC_space_le (fac := prim.facBelow N) (by omega)
-        (lt_of_le_of_lt hle hNE) Wsup (fun htd => ?_) ω).trans ?_
+        (lt_of_le_of_lt hle hNE) Wsup (fun _ htd => ?_) ω).trans ?_
       · rw [prim.ite_facBelow hle]
         exact le_iSup₂_of_le (f := fun N₂ (_ : N₀ < N₂ ∧ N₂ ≤ N ∧ SSIn N₂) =>
           (ss N₂).worstSpace) N2 ⟨by omega, hle, ssIn_of_item hN2 hodd hnp hnpp htd⟩ le_rfl

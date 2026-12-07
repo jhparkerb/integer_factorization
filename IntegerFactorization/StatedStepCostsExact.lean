@@ -23,13 +23,6 @@ open StatedStepCosts (exact)
 variable (prim : Primitives)
 
 
-open Classical in
-/-- The parameters of Definition 2.7 and `ParamsValid(N)` (`params`). -/
-example (N : ℕ) :
-    prim.paramsC (sc := exact prim.C) N =
-      Comp.charge (prim.C * lg N ^ prim.C : ℕ) (prim.C * lg N ^ prim.C : ℕ)
-        (Params.ofN N, decide (Params.ofN N).Valid) := rfl
-
 /-- `Theorem_1_1` at `StatedStepCosts.exact`: the theorem about the algorithm that charges every
 stated-cost step exactly its bound. -/
 example (hC : ClassicalInputs) :

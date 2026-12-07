@@ -3,6 +3,7 @@ module
 public import IntegerFactorization.Sec6.RaceC
 public import IntegerFactorization.Sec6.PhaseOneThirdC
 public import IntegerFactorization.Sec6.ParamBComp
+public import IntegerFactorization.Sec6.ParamsCostC
 import IntegerFactorization.AuditAttr
 
 @[expose] public section
@@ -815,19 +816,13 @@ theorem out_baseC {N : ℕ} (hN : 1 ≤ N) (ω : ℕ → Bool) :
 
 variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 
-open Classical in
 /-- **The parameters of Definition 2.7 and the test `ParamsValid(N)`** (Definition 6.1, PDF p. 45:
-"Compute the parameters of Definition 2.7 and test `ParamsValid(N)`"), charged as Lemma 2.8 (PDF
-p. 12) states it: "all algorithmic quantities in Definition 2.7 (…, testing `ParamsValid(N)`, …)
-are deterministically computable in `(ln N)^{O(1)}` bit operations and `(ln N)^{O(1)}` space"
-(the field `params` of `StatedStepCosts`). Returns the record `Params.ofN N` (Definition 2.7;
-`Params.ofN_spec`) and the bit `ParamsValid(N)`; the caller holds the record (its bits are
-`Params.storedBits`). -/
-@[stated_cost params,
-  glue_ledger "(IntegerFactorization.Params.ofN, Decidable.decide@Bool)"
-  "field params (costs.md §B, parameters row)"]
-noncomputable def paramsC [sc : StatedStepCosts prim.C] (N : ℕ) : Comp (Params × Bool) :=
-  prim.polyLogC (sc.params N) (Params.ofN N, decide (Params.ofN N).Valid)
+"Compute the parameters of Definition 2.7 and test `ParamsValid(N)`"), computed from the §2.1
+primitives as the proof of Lemma 2.8 (PDF p. 12) does: `paramsCoreC` (Sec6/ParamBase.lean), whose
+cost is `detB_paramsCoreC` (Sec6/ParamsCostC.lean). Returns the record `Params.ofN N`
+(Definition 2.7; `Params.ofN_spec`, `out_paramsCoreC`) and the bit `ParamsValid(N)` (a free
+classical verdict); the caller holds the record (its bits are `Params.storedBits`). -/
+noncomputable def paramsC (N : ℕ) : Comp (Params × Bool) := prim.paramsCoreC N
 
 /-- **`SingleSplit(N)`** (Definition 6.1, PDF p. 45): "Compute the parameters of Definition 2.7
 and test `ParamsValid(N)`. If `ParamsValid(N)` is false, find and return `min{t ≥ 3 : t | N}` by
@@ -863,7 +858,7 @@ noncomputable def findDivC [StatedStepCosts prim.C] (N2 : ℕ) : Comp ℕ :=
 
 theorem ok_singleSplitC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
     (N : ℕ) : (prim.singleSplitC fac N).Ok := by
-  refine Comp.ok_bind (prim.ok_polyLogC _ _) fun pv => ?_
+  refine Comp.ok_bind (prim.ok_paramsCoreC _) fun pv => ?_
   split
   · exact ⟨meas_race (PhaseC.ok_phaseC prim _ fac hfac).1 (prim.ok_bgC N).1,
       returns_race _ _ (prim.ok_bgC N).2⟩
@@ -886,10 +881,12 @@ theorem ok_findDivC [StatedStepCosts prim.C] (hfac : ∀ m, (fac m).Ok)
 /-- **`SingleSplit(N)` returns a proper divisor** of an odd composite `N ≥ 3`, on every coin
 sequence: the fallback and the background thread by trial division, the outer phase by its zero
 error (`PhaseC.phaseC_proper`). -/
-theorem allOut_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (ho : Odd N) (h3 : 3 ≤ N)
-    (hnp : ¬ N.Prime) :
+theorem allOut_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (hNa : Nalg < N) (ho : Odd N)
+    (h3 : 3 ≤ N) (hnp : ¬ N.Prime) :
     (prim.singleSplitC fac N).AllOut fun d => 1 < d ∧ d < N ∧ d ∣ N := by
-  refine Comp.allOut_det_bind (v := (Params.ofN N, _)) (fun ω => rfl) ?_
+  classical
+  refine Comp.allOut_det_bind (v := (Params.ofN N, decide (Params.ofN N).Valid))
+    (fun ω => prim.out_paramsCoreC hNa ω) ?_
   split
   · intro ω y hy
     rcases out_race _ _ hy with ⟨k, hk⟩ | hb
@@ -913,7 +910,7 @@ theorem allOut_findDivC [StatedStepCosts prim.C] {N2 : ℕ} (ho : Odd N2) (h3 : 
       have hdvd : d ∣ N2 := by simpa using List.find?_some hd
       exact ⟨by omega, by omega, hdvd⟩
     · rcases o with _ | d
-      · exact prim.allOut_singleSplitC _ ho h3 hnp
+      · exact prim.allOut_singleSplitC _ (by omega) ho h3 hnp
       · exact Comp.allOut_pure (ho' d rfl)
 
 /-- Every value trial division with fallback `1` returns is `≤ max 1 n`. -/
@@ -934,7 +931,9 @@ theorem allOut_findDivC_le [StatedStepCosts prim.C]
   unfold findDivC
   split
   · exact hmin
-  · refine Comp.allOut_bind_any fun B => ?_
+  · rename_i hNa
+    classical
+    refine Comp.allOut_bind_any fun B => ?_
     refine Comp.allOut_bind (R := fun o => ∀ d, o = some d → d ≤ max 1 N2)
       (fun ω o ho' d hd => ?_) fun o ho' => ?_
     · rw [prim.out_trialDivC] at ho'
@@ -942,7 +941,8 @@ theorem allOut_findDivC_le [StatedStepCosts prim.C]
       have := mem_oddList (List.mem_of_find?_eq_some hd)
       omega
     · rcases o with _ | d
-      · refine Comp.allOut_det_bind (v := (Params.ofN N2, _)) (fun ω => rfl) ?_
+      · refine Comp.allOut_det_bind (v := (Params.ofN N2, decide (Params.ofN N2).Valid))
+          (fun ω => prim.out_paramsCoreC (by omega) ω) ?_
         split
         · intro ω y hy
           rcases out_race _ _ hy with ⟨k, hk⟩ | hb
@@ -1240,9 +1240,10 @@ theorem detFin_baseC (N : ℕ) : (prim.baseC N).DetFin := by
   · exact Comp.detFin_pure _
   · exact Comp.detFin_bind (prim.detFin_trialDivC _ _) fun _ => Comp.detFin_pure _
 
-theorem timeBdd_singleSplitC [StatedStepCosts prim.C]
-    (N : ℕ) : (prim.singleSplitC fac N).TimeBdd := by
-  refine Comp.timeBdd_bind_detFin (prim.detFin_polyLogC _ _) fun pv => ?_
+theorem timeBdd_singleSplitC [StatedStepCosts prim.C] {N : ℕ} (hN : Nalg < N) :
+    (prim.singleSplitC fac N).TimeBdd := by
+  refine Comp.timeBdd_bind_detFin (prim.detB_paramsCoreC (N := N) (E := lg N)
+    ⟨hN, one_le_lg N, LapCost.lt_two_pow_lg N⟩).detFin fun pv => ?_
   split
   · exact timeBdd_race (prim.detFin_bgC N).timeBdd
   · exact (prim.detFin_minDivC N).timeBdd
@@ -1257,7 +1258,7 @@ theorem timeBdd_findDivC [StatedStepCosts prim.C] (N2 : ℕ) : (prim.findDivC fa
       fun B =>
       Comp.timeBdd_bind_detFin (prim.detFin_trialDivC _ _) fun o => ?_
     rcases o with _ | d
-    · exact prim.timeBdd_singleSplitC _ N2
+    · exact prim.timeBdd_singleSplitC _ (by omega)
     · exact (Comp.detFin_pure _).timeBdd
 
 theorem timeBdd_procC [StatedStepCosts prim.C] : ∀ N1, (prim.procC fac N1).TimeBdd := by

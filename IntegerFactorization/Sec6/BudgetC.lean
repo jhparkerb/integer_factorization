@@ -134,7 +134,7 @@ theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives)
         6 * (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)).expTime := by
   obtain ⟨N₃, h3⟩ := phaseC_facBelow_one_third hC prim
   obtain ⟨N₄, hV⟩ := valid_and_Kch_add_one_le
-  have hpl := polylog_le_L13 ((prim.C : ℝ) * 2 ^ prim.C) prim.C (show (0 : ℝ) < 1 by norm_num)
+  have hpl := polylog_le_L13 (2 ^ 69 * (prim.C : ℝ) * 2 ^ 8) 8 (show (0 : ℝ) < 1 by norm_num)
   obtain ⟨N₅, h5⟩ := eventually_atTop.1 hpl
   refine ⟨max (max N₃ N₄) (max N₅ (Nalg + 1)), fun N hN hSS M hM => ?_⟩
   obtain ⟨hNalg, hodd, hnp, hpp, hB⟩ := hSS
@@ -171,7 +171,7 @@ theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives)
       rw [ENNReal.div_le_iff (by norm_num) (by norm_num)]; norm_num), one_div, inv_inv]
   rw [h13] at hrace
   -- the parameters and the test
-  have hpoly : ((prim.C * lg N ^ prim.C : ℕ) : ℝ≥0∞) ≤ ENNReal.ofReal (L13 N 1) := by
+  have hpoly : ((2 ^ 69 * (prim.C * lg N ^ 8) : ℕ) : ℝ≥0∞) ≤ ENNReal.ofReal (L13 N 1) := by
     have hlg := lg_le_log N (by omega)
     have hl2 : (1 / 2 : ℝ) < log 2 := by have := Real.log_two_gt_d9; linarith
     have hl2' : log 2 < (1 : ℝ) := by have := Real.log_two_lt_d9; linarith
@@ -183,30 +183,32 @@ theorem singleSplitC_expTime_le (hC : ClassicalInputs) (prim : Primitives)
         field_simp
       rw [e, div_le_iff₀ h2]
       nlinarith only [mul_nonneg hlN (by linarith : (0 : ℝ) ≤ 2 * log 2 - 1), h2]
-    have hreal : ((prim.C * lg N ^ prim.C : ℕ) : ℝ) ≤ L13 N 1 := by
-      have hc : ((prim.C * lg N ^ prim.C : ℕ) : ℝ) = (prim.C : ℝ) * (lg N : ℝ) ^ prim.C := by
+    have hreal : ((2 ^ 69 * (prim.C * lg N ^ 8) : ℕ) : ℝ) ≤ L13 N 1 := by
+      have hc : ((2 ^ 69 * (prim.C * lg N ^ 8) : ℕ) : ℝ) =
+          2 ^ 69 * ((prim.C : ℝ) * (lg N : ℝ) ^ 8) := by
         push_cast; ring
       rw [hc]
-      calc (prim.C : ℝ) * (lg N : ℝ) ^ prim.C ≤ prim.C * (2 * (log N + 1)) ^ prim.C := by
-            gcongr
-        _ = prim.C * 2 ^ prim.C * (log N + 1) ^ prim.C := by rw [mul_pow]; ring
+      calc 2 ^ 69 * ((prim.C : ℝ) * (lg N : ℝ) ^ 8)
+          ≤ 2 ^ 69 * (prim.C * (2 * (log N + 1)) ^ 8) := by gcongr
+        _ = 2 ^ 69 * prim.C * 2 ^ 8 * (log N + 1) ^ 8 := by rw [mul_pow]; ring
         _ ≤ exp (1 * Lambda13 N) := h5 N (by omega)
         _ = L13 N 1 := rfl
     exact le_trans (le_of_eq (ENNReal.ofReal_natCast _).symm) (ENNReal.ofReal_le_ofReal hreal)
+  classical
+  have hdet := prim.detB_paramsCoreC (N := N) (E := lg N)
+    ⟨hNalg, one_le_lg N, LapCost.lt_two_pow_lg N⟩
   unfold Primitives.singleSplitC Primitives.paramsC
-  refine (Comp.expTime_bind_le (prim.ok_polyLogC _ _).1 (fun v => ?_)
+  refine (Comp.expTime_bind_le (prim.ok_paramsCoreC N).1 (fun v => ?_)
     (A := ENNReal.ofReal (L13 N 1)) (B := 2 * (ph.expTime * 3)) ?_ fun ω v hv => ?_).trans ?_
   · split
     · exact meas_race (PhaseC.ok_phaseC prim _ _ (prim.ok_facBelow M)).1 (prim.ok_bgC N).1
     · exact (prim.ok_minDivC N).1
-  · refine (Comp.expTime_le_of_time_le (t := ((prim.C * lg N ^ prim.C : ℕ) : ℕ∞))
-      fun ω => ?_).trans ?_
-    · exact StatedCost.time_charge_le _ _ ω
-    · rw [ENat.toENNReal_coe]; exact hpoly
+  · refine (Comp.expTime_le_of_time_le (t := ((2 ^ 69 * (prim.C * lg N ^ 8) : ℕ) : ℕ∞))
+      fun ω => hdet.time ω).trans ?_
+    rw [ENat.toENNReal_coe]; exact hpoly
   · have : v = (Params.ofN N, true) := by
-      simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
-        Option.some.injEq] at hv
-      rw [← hv]; simpa using hvalid
+      rw [prim.out_paramsCoreC hNalg ω] at hv
+      rw [← Option.some.inj hv]; simp [hvalid]
     subst this
     exact hrace
   · rw [show 2 * (ph.expTime * 3) = 6 * ph.expTime by ring]
@@ -963,8 +965,9 @@ theorem singleSplitC_wsp_le (prim : Primitives) [StatedStepCosts prim.C] :
       wsp (prim.singleSplitC (prim.facBelow M) N) ≤ ENNReal.ofReal (L13 N 1) +
         wsp (PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)) := by
   obtain ⟨N₄, hV⟩ := valid_and_Kch_add_one_le
-  have hpl := polylog_le_L13 (2 * ((4 * (prim.C : ℝ) + 19) * 2 ^ (prim.C + 1))) (prim.C + 1)
-    (show (0 : ℝ) < 1 by norm_num)
+  have hpl := polylog_le_L13
+    (2 * ((2 ^ 32 * ((prim.C : ℝ) + 1) + 3 * prim.C + 19) * 2 ^ (prim.C + 3)))
+    (prim.C + 3) (show (0 : ℝ) < 1 by norm_num)
   obtain ⟨N₅, h5⟩ := eventually_atTop.1 hpl
   obtain ⟨N₆, h6⟩ := eventually_atTop.1 (storedBits_ofN_le.and
     (polylog_le_L13 402 2 (show (0 : ℝ) < 1 by norm_num)))
@@ -973,18 +976,20 @@ theorem singleSplitC_wsp_le (prim : Primitives) [StatedStepCosts prim.C] :
   have hvalid : (Params.ofN N).Valid :=
     (hV (Params.ofN N) (Params.ofN_spec N hNalg) (by show N₄ ≤ N; omega)).1
   set ph := PhaseC.phaseC prim (Params.ofN N) (prim.facBelow M)
-  set a : ℕ := prim.C * lg N ^ prim.C + ((Params.ofN N).storedBits + 1) +
+  set a : ℕ := 2 ^ 32 * ((prim.C + 1) * lg N ^ 3) + ((Params.ofN N).storedBits + 1) +
     (prim.C + 6) * (N.size + 2)
   have hsp : ∀ ω, (prim.singleSplitC (prim.facBelow M) N).space ω ≤ (a : ℕ∞) + ph.worstSpace := by
     intro ω
+    classical
+    have hdet := prim.detB_paramsCoreC (N := N) (E := lg N)
+      ⟨hNalg, one_le_lg N, LapCost.lt_two_pow_lg N⟩
     unfold Primitives.singleSplitC Primitives.paramsC
     refine Comp.space_bind_le (fun ω => ?_) (fun ω v hv ω' => ?_) ω
-    · exact le_trans ((StatedCost.space_charge_le _ _ ω).trans
-        (by exact_mod_cast (show prim.C * lg N ^ prim.C ≤ a by omega))) le_self_add
+    · exact le_trans ((hdet.space ω).trans
+        (by exact_mod_cast (show 2 ^ 32 * ((prim.C + 1) * lg N ^ 3) ≤ a by omega))) le_self_add
     · have : v = (Params.ofN N, true) := by
-        simp only [Primitives.polyLogC, Comp.out, Comp.charge, Option.map_some,
-          Option.some.injEq] at hv
-        rw [← hv]; simpa using hvalid
+        rw [prim.out_paramsCoreC hNalg ω] at hv
+        rw [← Option.some.inj hv]; simp [hvalid]
       subst this
       simp only [if_true]
       have hr := (raceAdmissible_race ph (prim.bgC N) ω').2.2
@@ -1013,35 +1018,38 @@ theorem singleSplitC_wsp_le (prim : Primitives) [StatedStepCosts prim.C] :
     set x : ℝ := 2 * (log N + 1)
     have hlN : 0 ≤ log (N : ℝ) := log_nonneg (by exact_mod_cast (show 1 ≤ N by omega))
     have hx : 1 ≤ x := by simp only [x]; linarith
-    have hpow : x ^ prim.C ≤ x ^ (prim.C + 1) := pow_le_pow_right₀ hx (by omega)
-    have hx1 : x ≤ x ^ (prim.C + 1) := by
+    have hx1 : x ≤ x ^ (prim.C + 3) := by
       calc x = x ^ 1 := (pow_one x).symm
         _ ≤ _ := pow_le_pow_right₀ hx (by omega)
-    have h1 : (1 : ℝ) ≤ x ^ (prim.C + 1) := le_trans hx hx1
-    have hlgx : (lg N : ℝ) ^ prim.C ≤ x ^ prim.C :=
-      pow_le_pow_left₀ (by positivity) hlg _
+    have h1 : (1 : ℝ) ≤ x ^ (prim.C + 3) := le_trans hx hx1
+    have hlgx : (lg N : ℝ) ^ 3 ≤ x ^ (prim.C + 3) :=
+      (pow_le_pow_left₀ (by positivity) hlg 3).trans (pow_le_pow_right₀ hx (by omega))
     have hC0 : (0 : ℝ) ≤ prim.C := by positivity
     obtain ⟨hsb, hsb2⟩ := h6 N (by omega)
     have hsbL : ((Params.ofN N).storedBits : ℝ) + 1 ≤ L13 N 1 / 2 := by
       have h402 : 402 * (log (N : ℝ) + 1) ^ 2 ≤ L13 N 1 := hsb2
       have h1 : (1 : ℝ) ≤ (log (N : ℝ) + 1) ^ 2 := one_le_pow₀ (by linarith)
       linarith only [hsb, h402, h1]
-    have hold : prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2) ≤ L13 N 1 / 2 := by
-     calc prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2)
-      _ ≤ prim.C * x ^ (prim.C + 1) + x ^ (prim.C + 1) + (prim.C + 6) * (3 * x ^ (prim.C + 1)) := by
-          have hs : (N.size : ℝ) + 2 ≤ 3 * x ^ (prim.C + 1) := by linarith
-          have hc : (prim.C : ℝ) * (lg N : ℝ) ^ prim.C ≤ prim.C * x ^ (prim.C + 1) :=
-            mul_le_mul_of_nonneg_left (hlgx.trans hpow) hC0
-          have hc6 : ((prim.C : ℝ) + 6) * (N.size + 2) ≤ (prim.C + 6) * (3 * x ^ (prim.C + 1)) :=
+    have hold : 2 ^ 32 * ((prim.C + 1) * (lg N : ℝ) ^ 3) + 1 + (prim.C + 6) * (N.size + 2)
+        ≤ L13 N 1 / 2 := by
+     calc 2 ^ 32 * (((prim.C : ℝ) + 1) * (lg N : ℝ) ^ 3) + 1 + (prim.C + 6) * (N.size + 2)
+      _ ≤ 2 ^ 32 * ((prim.C + 1) * x ^ (prim.C + 3)) + x ^ (prim.C + 3) +
+            (prim.C + 6) * (3 * x ^ (prim.C + 3)) := by
+          have hs : (N.size : ℝ) + 2 ≤ 3 * x ^ (prim.C + 3) := by linarith
+          have hc : ((prim.C : ℝ) + 1) * (lg N : ℝ) ^ 3 ≤ (prim.C + 1) * x ^ (prim.C + 3) :=
+            mul_le_mul_of_nonneg_left hlgx (by positivity)
+          have hc6 : ((prim.C : ℝ) + 6) * (N.size + 2) ≤ (prim.C + 6) * (3 * x ^ (prim.C + 3)) :=
             mul_le_mul_of_nonneg_left hs (by positivity)
           linarith
-      _ = (4 * prim.C + 19) * x ^ (prim.C + 1) := by ring
-      _ = (4 * prim.C + 19) * 2 ^ (prim.C + 1) * (log N + 1) ^ (prim.C + 1) := by
+      _ = (2 ^ 32 * ((prim.C : ℝ) + 1) + 3 * prim.C + 19) * x ^ (prim.C + 3) := by ring
+      _ = (2 ^ 32 * ((prim.C : ℝ) + 1) + 3 * prim.C + 19) * 2 ^ (prim.C + 3) *
+            (log N + 1) ^ (prim.C + 3) := by
           simp only [x, mul_pow]; ring
       _ ≤ L13 N 1 / 2 := by
           have := h5 N (by omega)
           rw [L13]; linarith
-    have hae : (a : ℝ) = (prim.C * (lg N : ℝ) ^ prim.C + 1 + (prim.C + 6) * (N.size + 2)) +
+    have hae : (a : ℝ) =
+        (2 ^ 32 * ((prim.C + 1) * (lg N : ℝ) ^ 3) + 1 + (prim.C + 6) * (N.size + 2)) +
         ((Params.ofN N).storedBits : ℝ) := by
       simp only [a]; push_cast; ring
     rw [hae]; linarith

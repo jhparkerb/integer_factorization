@@ -116,28 +116,20 @@ theorem time_bgC_le {n E : ℕ} (hE : 1 ≤ E) (hn : n < 2 ^ E) (ω : ℕ → Bo
     (fun t ht => by have := mem_oddList ht; omega) ω).trans ?_
   exact_mod_cast Nat.mul_le_mul_right _ (by rw [length_oddList]; omega)
 
-/-- A `polyLogC` step on `N < 2^E`: time `≤ C (lg N)^C ≤ C E^C`. -/
-theorem time_polyLogC_le {α : Type} {N E : ℕ}
-    {k : StatedCost (prim.C * lg N ^ prim.C) (prim.C * lg N ^ prim.C)} (hE : 1 ≤ E)
-    (hN : N < 2 ^ E) (v : α) (ω : ℕ → Bool) :
-    (prim.polyLogC k v).time ω ≤ ((prim.C * E ^ prim.C : ℕ) : ℕ∞) :=
-  ((detB_charge _ _ v).time ω).trans (by
-    exact_mod_cast k.time_le.trans
-      (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (lg_le_of_lt hN hE) _)))
-
 variable (fac : ℕ → Comp (List (ℕ × ℕ)))
 
 /-- **`SingleSplit(N)`, worst-case time** (Step 1, PDF p. 46: "either the `ParamsValid(N₂)`
 fallback or the interleaved background trial-division thread halts deterministically within
 `C₀ N₂ (log₂ N₂)²` transitions on every coin tape"): the parameters, then the fallback, or the
 race, whose time `2 · min(…)` is at most twice the background thread's. -/
-theorem time_singleSplitC_le [StatedStepCosts prim.C] {N E : ℕ} (hE : 1 ≤ E) (hN : N < 2 ^ E)
-    (ω : ℕ → Bool) :
+theorem time_singleSplitC_le [StatedStepCosts prim.C] {N E : ℕ} (hNa : Nalg < N) (hE : 1 ≤ E)
+    (hN : N < 2 ^ E) (ω : ℕ → Bool) :
     (prim.singleSplitC fac N).time ω ≤
-      ((prim.C * E ^ prim.C + 2 * (N * (prim.C * E ^ 2)) : ℕ) : ℕ∞) := by
+      ((2 ^ 69 * (prim.C * E ^ 8) + 2 * (N * (prim.C * E ^ 2)) : ℕ) : ℕ∞) := by
   unfold singleSplitC paramsC
   refine (Comp.time_bind_le (t₂ := ((2 * (N * (prim.C * E ^ 2)) : ℕ) : ℕ∞))
-    (prim.time_polyLogC_le hE hN _) (fun _ v _ ω' => ?_) ω).trans (by push_cast; exact le_rfl)
+    (prim.detB_paramsCoreC (N := N) (E := E) ⟨hNa, hE, hN⟩).time (fun _ v _ ω' => ?_) ω).trans
+    (by push_cast; exact le_rfl)
   split
   · rw [(raceAdmissible_race _ _ ω').2.1]
     calc 2 * min (loopTime _ ω') ((prim.bgC N).time ω') ≤ 2 * (prim.bgC N).time ω' :=
@@ -153,14 +145,14 @@ for `N₂ ≤ N_alg`; otherwise `B(N₂)`, trial division by the odd `t ≤ min(
 theorem time_findDivC_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (hN : N2 < 2 ^ E)
     (ω : ℕ → Bool) :
     (prim.findDivC fac N2).time ω ≤
-      ((2 ^ 64 * (prim.C * E ^ 8) + prim.C * E ^ prim.C + 3 * (N2 * (prim.C * E ^ 2)) : ℕ) :
+      ((2 ^ 64 * (prim.C * E ^ 8) + 2 ^ 69 * (prim.C * E ^ 8) + 3 * (N2 * (prim.C * E ^ 2)) : ℕ) :
         ℕ∞) := by
   unfold findDivC
   split_ifs with hNa
   · clear hNa
     exact (prim.time_minDivC_le hE hN ω).trans (by norm_cast; omega)
   refine (Comp.time_bind_le
-    (t₂ := ((prim.C * E ^ prim.C + 3 * (N2 * (prim.C * E ^ 2)) : ℕ) : ℕ∞))
+    (t₂ := ((2 ^ 69 * (prim.C * E ^ 8) + 3 * (N2 * (prim.C * E ^ 2)) : ℕ) : ℕ∞))
     ((prim.detB_paramBCore (N := N2) (E := E) ⟨by omega, hE, hN⟩).time)
     (fun _ B _ ω' => ?_) ω).trans (by norm_cast; omega)
   have hts : ∀ t ∈ oddList (min B (N2 - 2)), t ≤ N2 := fun t ht => by
@@ -170,10 +162,10 @@ theorem time_findDivC_le [StatedStepCosts prim.C] {N2 E : ℕ} (hE : 1 ≤ E) (h
     Nat.mul_le_mul_right _ (by rw [length_oddList]; omega)
   refine (Comp.time_bind_le
     (t₁ := (((oddList (min B (N2 - 2))).length * (prim.C * E ^ 2) : ℕ) : ℕ∞))
-    (t₂ := ((prim.C * E ^ prim.C + 2 * (N2 * (prim.C * E ^ 2)) : ℕ) : ℕ∞))
+    (t₂ := ((2 ^ 69 * (prim.C * E ^ 8) + 2 * (N2 * (prim.C * E ^ 2)) : ℕ) : ℕ∞))
     htd.time (fun _ o _ ω'' => ?_) ω').trans (by norm_cast; omega)
   rcases o with _ | d
-  · exact prim.time_singleSplitC_le _ hE hN ω''
+  · exact prim.time_singleSplitC_le _ (by omega) hE hN ω''
   · simp [Comp.time, Comp.pure]
 
 /-! ### The worklist -/
@@ -301,10 +293,10 @@ own steps of the `< 2E` popped items with the parameters of their searches for `
 step (3). -/
 def fQ (E : ℕ) : ℕ :=
   E * (prim.C * E ^ 2) +
-    2 * E * (prim.ownT E + (2 ^ 64 * (prim.C * E ^ 8) + prim.C * E ^ prim.C)) +
+    2 * E * (prim.ownT E + (2 ^ 64 * (prim.C * E ^ 8) + 2 ^ 69 * (prim.C * E ^ 8))) +
     (E * (prim.C * E ^ 11) + E * (2 * (prim.C * E ^ 4)))
 
-theorem fQ_le {E : ℕ} (hE : 1 ≤ E) : prim.fQ E ≤ 2 ^ 66 * prim.C * E ^ (prim.C + 12) := by
+theorem fQ_le {E : ℕ} (hE : 1 ≤ E) : prim.fQ E ≤ 2 ^ 71 * prim.C * E ^ (prim.C + 12) := by
   have h3 := pow_le_pow_of hE (show 3 ≤ prim.C + 12 by omega)
   have h4 := pow_le_pow_of hE (show 4 ≤ prim.C + 12 by omega)
   have h5 := pow_le_pow_of hE (show 5 ≤ prim.C + 12 by omega)
@@ -313,8 +305,7 @@ theorem fQ_le {E : ℕ} (hE : 1 ≤ E) : prim.fQ E ≤ 2 ^ 66 * prim.C * E ^ (pr
   have h12 := pow_le_pow_of hE (show 12 ≤ prim.C + 12 by omega)
   have hc := pow_le_pow_of hE (show prim.C + 1 ≤ prim.C + 12 by omega)
   have e : prim.fQ E = 3 * (prim.C * E ^ 3) + 2 * (prim.C * E ^ 4) + 2 * (prim.C * E ^ 5) +
-      2 * (prim.C * E ^ 6) + 2 ^ 65 * (prim.C * E ^ 9) + 3 * (prim.C * E ^ 12) +
-      2 * (prim.C * E ^ (prim.C + 1)) := by
+      2 * (prim.C * E ^ 6) + (2 ^ 65 + 2 ^ 70) * (prim.C * E ^ 9) + 3 * (prim.C * E ^ 12) := by
     unfold fQ ownT; ring
   rw [e]
   have := Nat.mul_le_mul_left prim.C h3
@@ -394,7 +385,7 @@ theorem factorC_time_le [StatedStepCosts prim.C] {N : ℕ} (hN : 1 ≤ N) (ω : 
     have hΩm : cardFactors m < E := by
       have h2 := two_pow_cardFactors_le hm1
       exact (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt (h2.trans hmN) hNE)
-    set Kfd := 2 ^ 64 * (prim.C * E ^ 8) + prim.C * E ^ prim.C + 3 * (N * (prim.C * E ^ 2))
+    set Kfd := 2 ^ 64 * (prim.C * E ^ 8) + 2 ^ 69 * (prim.C * E ^ 8) + 3 * (N * (prim.C * E ^ 2))
       with hKfd
     have hfd : ∀ N2, N2 ≤ N → ∀ ω, (prim.findDivC (prim.facBelow N) N2).time ω ≤ Kfd :=
       fun N2 hN2 ω => (prim.time_findDivC_le _ (by omega) (lt_of_le_of_lt hN2 hNE) ω).trans
@@ -425,7 +416,7 @@ theorem factorC_time_le [StatedStepCosts prim.C] {N : ℕ} (hN : 1 ≤ N) (ω : 
           prim.fQ E + 6 * (N * (prim.C * E ^ 3)) := by
         have h1 := Nat.mul_le_mul_right (prim.ownT E + Kfd) hc
         have h2 : 2 * E * (prim.ownT E + Kfd) =
-            2 * E * (prim.ownT E + (2 ^ 64 * (prim.C * E ^ 8) + prim.C * E ^ prim.C))
+            2 * E * (prim.ownT E + (2 ^ 64 * (prim.C * E ^ 8) + 2 ^ 69 * (prim.C * E ^ 8)))
             + 6 * (N * (prim.C * E ^ 3)) := by rw [hKfd]; ring
         unfold fQ
         omega
@@ -440,20 +431,20 @@ theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
     ∃ C₁ : ℝ, ∀ N, 2 ≤ N → ∀ ω, ((prim.factorC N).time ω : ℝ≥0∞) ≤
       ENNReal.ofReal (C₁ * N * logb 2 N ^ 3) := by
   obtain ⟨c, hc⟩ := exists_pow_le_mul_two_pow (prim.C + 12)
-  refine ⟨2 ^ 68 * prim.C * c + 162 * prim.C, fun N hN ω => ?_⟩
+  refine ⟨2 ^ 73 * prim.C * c + 162 * prim.C, fun N hN ω => ?_⟩
   have hT := prim.factorC_time_le (by omega : 1 ≤ N) ω
   set E := lg N + 1
   have hE : 1 ≤ E := by omega
   -- the polynomial part: `fQ E ≤ 16 C E^{C+12} ≤ 16 C c 2^E ≤ 64 C c N`
-  have hQ : prim.fQ E ≤ 2 ^ 68 * prim.C * c * N := by
+  have hQ : prim.fQ E ≤ 2 ^ 73 * prim.C * c * N := by
     have h1 := prim.fQ_le hE
-    have h2 := Nat.mul_le_mul_left (2 ^ 66 * prim.C) (hc E)
-    have h3 := Nat.mul_le_mul_left (2 ^ 66 * prim.C * c) (two_pow_lg_succ_le (by omega : 1 ≤ N))
-    calc prim.fQ E ≤ 2 ^ 66 * prim.C * E ^ (prim.C + 12) := h1
-      _ ≤ 2 ^ 66 * prim.C * (c * 2 ^ E) := h2
-      _ = 2 ^ 66 * prim.C * c * 2 ^ E := by ring
-      _ ≤ 2 ^ 66 * prim.C * c * (4 * N) := h3
-      _ = 2 ^ 68 * prim.C * c * N := by ring
+    have h2 := Nat.mul_le_mul_left (2 ^ 71 * prim.C) (hc E)
+    have h3 := Nat.mul_le_mul_left (2 ^ 71 * prim.C * c) (two_pow_lg_succ_le (by omega : 1 ≤ N))
+    calc prim.fQ E ≤ 2 ^ 71 * prim.C * E ^ (prim.C + 12) := h1
+      _ ≤ 2 ^ 71 * prim.C * (c * 2 ^ E) := h2
+      _ = 2 ^ 71 * prim.C * c * 2 ^ E := by ring
+      _ ≤ 2 ^ 71 * prim.C * c * (4 * N) := h3
+      _ = 2 ^ 73 * prim.C * c * N := by ring
   have hL1 : (1 : ℝ) ≤ logb 2 N := by
     rw [Real.le_logb_iff_rpow_le (by norm_num) (by positivity)]
     simp only [Real.rpow_one]; exact_mod_cast hN
@@ -464,13 +455,13 @@ theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
     calc (E : ℝ) ^ 3 ≤ (3 * logb 2 N) ^ 3 := pow_le_pow_left₀ hE0 hEL 3
       _ = 27 * logb 2 N ^ 3 := by ring
   have hreal : ((prim.fQ E + 6 * (N * (prim.C * E ^ 3)) : ℕ) : ℝ) ≤
-      (2 ^ 68 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3 := by
-    have hQ' : (prim.fQ E : ℝ) ≤ 2 ^ 68 * prim.C * c * N := by exact_mod_cast hQ
+      (2 ^ 73 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3 := by
+    have hQ' : (prim.fQ E : ℝ) ≤ 2 ^ 73 * prim.C * c * N := by exact_mod_cast hQ
     have hN0 : (0 : ℝ) ≤ N := by positivity
     have hC0 : (0 : ℝ) ≤ prim.C := by positivity
     have hc0 : (0 : ℝ) ≤ c := by positivity
     push_cast
-    have a1 : 2 ^ 68 * (prim.C : ℝ) * c * N ≤ 2 ^ 68 * prim.C * c * N * logb 2 N ^ 3 :=
+    have a1 : 2 ^ 73 * (prim.C : ℝ) * c * N ≤ 2 ^ 73 * prim.C * c * N * logb 2 N ^ 3 :=
       le_mul_of_one_le_right (by positivity) hL3
     have a2 : 6 * ((N : ℝ) * (prim.C * E ^ 3)) ≤ 162 * prim.C * N * logb 2 N ^ 3 := by
       have := mul_le_mul_of_nonneg_left hE3 (show (0 : ℝ) ≤ 6 * N * prim.C by positivity)
@@ -480,7 +471,7 @@ theorem exists_factorC_time_le (prim : Primitives) [StatedStepCosts prim.C] :
       ≤ (((prim.fQ E + 6 * (N * (prim.C * E ^ 3)) : ℕ) : ℕ∞) : ℝ≥0∞) := ENat.toENNReal_le.2 hT
     _ = ENNReal.ofReal ((prim.fQ E + 6 * (N * (prim.C * E ^ 3)) : ℕ) : ℝ) := by
         rw [ENat.toENNReal_coe, ENNReal.ofReal_natCast]
-    _ ≤ ENNReal.ofReal ((2 ^ 68 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3) :=
+    _ ≤ ENNReal.ofReal ((2 ^ 73 * prim.C * c + 162 * prim.C) * N * logb 2 N ^ 3) :=
         ENNReal.ofReal_le_ofReal hreal
 
 end IntegerFactorization
