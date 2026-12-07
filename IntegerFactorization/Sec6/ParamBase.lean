@@ -943,4 +943,292 @@ theorem out_paramToutC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
 
 end Primitives
 
+/-! ### `W`, `Mcf` and `Wcut` -/
+
+namespace FixedPoint
+
+/-- `exp t` at a nonnegative ratio `t = c/d`: the series at `(c, d)` over `2^W`. -/
+theorem expDy_ratio_nonneg (P c d : ℕ) (hd : 1 ≤ d) :
+    expDy P ((c : ℚ) / d) =
+      (expSum (expW P ((c : ℚ) / d)) c d (expM ((c : ℚ) / d) + expW P ((c : ℚ) / d) + 2) : ℚ)
+        / 2 ^ expW P ((c : ℚ) / d) := by
+  have ht0 : (0 : ℚ) ≤ (c : ℚ) / d := by positivity
+  unfold expDy
+  rw [if_pos ht0, abs_of_nonneg ht0, expSum_ratio _ c d _ hd]
+
+/-- The series at `c = 0` is its first term. -/
+theorem expSum_zero_num (W d n : ℕ) (hn : 1 ≤ n) : expSum W 0 d n = 2 ^ W := by
+  unfold expSum
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  rw [Finset.sum_range_succ']
+  have h : ∑ i ∈ Finset.range m, expTerm W 0 d (i + 1) = 0 :=
+    Finset.sum_eq_zero fun i _ => by simp [expTerm]
+  rw [h]
+  simp [expTerm]
+
+/-- The series is positive: its first term is `2^W`. -/
+theorem expSum_pos (W c d n : ℕ) (hn : 1 ≤ n) : 0 < expSum W c d n := by
+  have h : expTerm W c d 0 ≤ expSum W c d n :=
+    Finset.single_le_sum (f := expTerm W c d) (fun _ _ => Nat.zero_le _)
+      (Finset.mem_range.2 (by omega))
+  have h0 : expTerm W c d 0 = 2 ^ W := by simp [expTerm]
+  have := Nat.two_pow_pos W
+  omega
+
+/-- `exp (−c/d) = 2^W / S` (the reciprocal of the series at `|t| = c/d`). -/
+theorem expDy_neg_ratio (P c d : ℕ) (hd : 1 ≤ d) :
+    expDy P (-((c : ℚ) / d)) =
+      2 ^ expW P ((c : ℚ) / d) /
+        (expSum (expW P ((c : ℚ) / d)) c d
+          (expM ((c : ℚ) / d) + expW P ((c : ℚ) / d) + 2) : ℚ) := by
+  have hM : expM (-((c : ℚ) / d)) = expM ((c : ℚ) / d) := by unfold expM; rw [abs_neg]
+  have hW : expW P (-((c : ℚ) / d)) = expW P ((c : ℚ) / d) := by unfold expW; rw [hM]
+  have h0 : (0 : ℚ) ≤ (c : ℚ) / d := by positivity
+  by_cases hc : c = 0
+  · subst hc
+    have hz : ((0 : ℕ) : ℚ) / (d : ℚ) = 0 := by simp
+    have hn : 1 ≤ expM (((0 : ℕ) : ℚ) / d) + expW P (((0 : ℕ) : ℚ) / d) + 2 := by omega
+    rw [hz, neg_zero]
+    rw [hz] at hn
+    have e1 : expSum (expW P 0) 0 d (expM 0 + expW P 0 + 2) = 2 ^ expW P 0 :=
+      expSum_zero_num _ _ _ hn
+    unfold expDy
+    rw [if_pos le_rfl]
+    simp only [abs_zero, Rat.num_zero, Int.toNat_zero, Rat.den_zero]
+    have e2 : expSum (expW P 0) 0 1 (expM 0 + expW P 0 + 2) = 2 ^ expW P 0 :=
+      expSum_zero_num _ _ _ hn
+    rw [e2, e1]
+    push_cast
+    try rfl
+  · have hcpos : (0 : ℚ) < (c : ℚ) / d := by
+      have : 0 < c := by omega
+      positivity
+    have hneg : -((c : ℚ) / d) < 0 := by linarith
+    unfold expDy
+    rw [if_neg (not_le.2 hneg), abs_neg, abs_of_nonneg h0, hM, hW, expSum_ratio _ c d _ hd]
+
+end FixedPoint
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- **`W = ⌊M/(6 K_ξ)⌋`, `M = 3 M_pre`** (`Params.W`, `Params.M`) from the numerators of `M_pre`
+and `K_ξ`: two `mul` and one `divmod` (a zero divisor returns `0`, as natural division does). -/
+noncomputable def paramWC (Mpre Kxi : ℤ) : Comp ℕ :=
+  (prim.mul 3 Mpre).run >>=ᶜ fun M =>
+  (prim.mul 6 Kxi).run >>=ᶜ fun den =>
+  if hd : den = 0 then Comp.pure 0 else
+  (prim.divmod M den hd).run >>=ᶜ fun qr => Comp.pure qr.1.toNat
+
+theorem ok_paramWC (Mpre Kxi : ℤ) : (prim.paramWC Mpre Kxi).Ok := by
+  rw [paramWC]
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- `paramWC` on `M_pre`, `K_ξ` returns `⌊3 M_pre/(6 K_ξ)⌋` (natural division). -/
+theorem out_paramWC (Mpre Kxi : ℕ) (ω : ℕ → Bool) :
+    (prim.paramWC (Mpre : ℤ) (Kxi : ℤ)).out ω = some ((3 * Mpre) / (6 * Kxi)) := by
+  rw [paramWC, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind, DetCost.out_run,
+    Option.bind_some]
+  by_cases hK : Kxi = 0
+  · subst hK
+    simp only [Nat.cast_zero, mul_zero, dif_pos, Nat.mul_zero, Nat.div_zero]
+    rfl
+  · have hne : (6 * (Kxi : ℤ)) ≠ 0 := by
+      have : (0 : ℤ) < Kxi := by exact_mod_cast Nat.pos_of_ne_zero hK
+      omega
+    rw [dif_neg hne, Comp.out_bind, DetCost.out_run, Option.bind_some]
+    change some _ = some _
+    congr 1
+
+/-- `⌈k · exp t⌉` at `P_log` for a ratio `t = c/d ≥ 0` and a literal `k`: `m = ⌈2t⌉` as in
+`paramExpC`, then the series `S` by `expSumC` at `W = 2 P_log + m + 8`, `n = m + W + 2`, and
+`⌈k S/2^W⌉ = −⌊−k S/2^W⌋` by `mul` and `divmod`. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec]
+noncomputable def paramExpKC (Pl : ℕ) (k c d : ℤ) : Comp ℕ :=
+  (prim.mul 2 c).run >>=ᶜ fun c2 =>
+  if hd : d = 0 then Comp.pure 0 else
+  (prim.divmod (-c2) d hd).run >>=ᶜ fun mq =>
+  prim.expSumC (2 * Pl + (-mq.1).toNat + 8) c d
+      ((-mq.1).toNat + (2 * Pl + (-mq.1).toNat + 8) + 2) >>=ᶜ fun S =>
+  prim.pow2C (2 * Pl + (-mq.1).toNat + 8) >>=ᶜ fun D =>
+  (prim.mul k S).run >>=ᶜ fun kS =>
+  if hD : D = 0 then Comp.pure 0 else
+  (prim.divmod (-kS) D hD).run >>=ᶜ fun qr => Comp.pure (-qr.1).toNat
+
+theorem ok_paramExpKC (Pl : ℕ) (k c d : ℤ) : (prim.paramExpKC Pl k c d).Ok := by
+  rw [paramExpKC]
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  · refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_expSumC _ _ _ _) fun _ =>
+      Comp.ok_bind (prim.ok_pow2C _) fun D => Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- `paramExpKC Pl k c d` returns `⌈k · expDy Pl (c/d)⌉₊` for `k, c ≥ 0`, `d > 0`. -/
+theorem out_paramExpKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c) (hd : 0 < d)
+    (ω : ℕ → Bool) :
+    (prim.paramExpKC Pl k c d).out ω = some ⌈(k : ℚ) * expDy Pl ((c : ℚ) / d)⌉₊ := by
+  lift c to ℕ using hc
+  lift d to ℕ using hd.le
+  have hd1 : 1 ≤ d := by exact_mod_cast hd
+  have hdne : ((d : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (by omega : d ≠ 0)
+  have hq : (((c : ℤ) : ℚ) / ((d : ℤ) : ℚ)) = ((c : ℕ) : ℚ) / ((d : ℕ) : ℚ) := by push_cast; ring
+  have hD : ((2 : ℤ) ^ (2 * Pl + (-(-(2 * (c : ℤ)) / (d : ℤ))).toNat + 8)) ≠ 0 := by positivity
+  rw [paramExpKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, Comp.out_bind, prim.out_expSumC _ c d _ hd1,
+    Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run,
+    Option.bind_some, hq]
+  change some _ = some _
+  congr 1
+  rw [expDy_ratio_nonneg Pl c d hd1, ← expM_ratio c d hd1]
+  dsimp only
+  have hW : 2 * Pl + expM ((c : ℚ) / d) + 8 = expW Pl ((c : ℚ) / d) := rfl
+  rw [hW]
+  have e : (k : ℚ) * ((expSum (expW Pl ((c : ℚ) / d)) c d
+        (expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2) : ℕ) / 2 ^ expW Pl ((c : ℚ) / d))
+      = ((k * ((expSum (expW Pl ((c : ℚ) / d)) c d
+        (expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2) : ℕ) : ℤ) : ℤ) : ℚ)
+        / 2 ^ expW Pl ((c : ℚ) / d) := by push_cast; ring
+  rw [e, natCeil_div_pow2]
+
+/-- `Mcf` from the numerator `x = rt` of `Λ̂_{1/3}`: `t = 31 Λ̂/10 = 31 x/(10·2^{30})`, `k = 16`. -/
+noncomputable def paramMcfC (Pl : ℕ) (x : ℤ) : Comp ℕ :=
+  (prim.mul 31 x).run >>=ᶜ fun c =>
+  prim.pow2C 30 >>=ᶜ fun D =>
+  (prim.mul 10 D).run >>=ᶜ fun d => prim.paramExpKC Pl 16 c d
+
+theorem ok_paramMcfC (Pl : ℕ) (x : ℤ) : (prim.paramMcfC Pl x).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_pow2C _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => prim.ok_paramExpKC _ _ _ _
+
+theorem paramMcfC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Mcf = ⌈((16 : ℤ) : ℚ) * expDy (Plog N)
+      ((((31 : ℤ) * ((rt N : ℕ) : ℤ) : ℤ) : ℚ) / (((10 : ℤ) * 2 ^ 30 : ℤ) : ℚ))⌉₊ := by
+  show ⌈16 * expDy ⌈60 * L2hVal N ^ 2 + 40⌉₊ (31 / 10 * Λ13hVal N)⌉₊ = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 3
+  push_cast
+  ring
+
+/-- `paramMcfC` on the numerator of `Λ̂_{1/3}` returns the field `Mcf` of `Params.ofN N`. -/
+theorem out_paramMcfC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramMcfC (Plog N) ((rt N : ℕ) : ℤ)).out ω = some (Params.ofN N).Mcf := by
+  rw [paramMcfC_eq hN, paramMcfC, Comp.out_bind, DetCost.out_run, Option.bind_some,
+    Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind, DetCost.out_run,
+    Option.bind_some, prim.out_paramExpKC _ _ _ _ (by norm_num) (by positivity) (by positivity)]
+
+end Primitives
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- `⌈k · exp(−t)⌉` at `P_log` for a ratio `t = c/d ≥ 0` and a computed multiplier `k`: `m`, `W`,
+`n` as in `paramExpKC`, the series `S` at `|t|` by `expSumC`, `2^W` by `pow2C`, the product
+`k 2^W` by `mul`, and `⌈k 2^W/S⌉ = −⌊−k 2^W/S⌋` by `divmod` (`S = 0` returns `0`). -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec]
+noncomputable def paramExpNegKC (Pl : ℕ) (k c d : ℤ) : Comp ℕ :=
+  (prim.mul 2 c).run >>=ᶜ fun c2 =>
+  if hd : d = 0 then Comp.pure 0 else
+  (prim.divmod (-c2) d hd).run >>=ᶜ fun mq =>
+  prim.expSumC (2 * Pl + (-mq.1).toNat + 8) c d
+      ((-mq.1).toNat + (2 * Pl + (-mq.1).toNat + 8) + 2) >>=ᶜ fun S =>
+  prim.pow2C (2 * Pl + (-mq.1).toNat + 8) >>=ᶜ fun D =>
+  (prim.mul k D).run >>=ᶜ fun kD =>
+  if hS : S = 0 then Comp.pure 0 else
+  (prim.divmod (-kD) S hS).run >>=ᶜ fun qr => Comp.pure (-qr.1).toNat
+
+theorem ok_paramExpNegKC (Pl : ℕ) (k c d : ℤ) : (prim.paramExpNegKC Pl k c d).Ok := by
+  rw [paramExpNegKC]
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  · refine Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_expSumC _ _ _ _) fun _ =>
+      Comp.ok_bind (prim.ok_pow2C _) fun D => Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+    split
+    · exact Comp.ok_pure _
+    · exact Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_pure _
+
+/-- `paramExpNegKC Pl k c d` returns `⌈k · expDy Pl (−(c/d))⌉₊` for `k, c ≥ 0`, `d > 0`. -/
+theorem out_paramExpNegKC (Pl : ℕ) (k c d : ℤ) (hk : 0 ≤ k) (hc : 0 ≤ c) (hd : 0 < d)
+    (ω : ℕ → Bool) :
+    (prim.paramExpNegKC Pl k c d).out ω = some ⌈(k : ℚ) * expDy Pl (-((c : ℚ) / d))⌉₊ := by
+  lift c to ℕ using hc
+  lift d to ℕ using hd.le
+  have hd1 : 1 ≤ d := by exact_mod_cast hd
+  have hdne : ((d : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (by omega : d ≠ 0)
+  have hq : (((c : ℤ) : ℚ) / ((d : ℤ) : ℚ)) = ((c : ℕ) : ℚ) / ((d : ℕ) : ℚ) := by push_cast; ring
+  have hn : 1 ≤ expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2 := by omega
+  have hSpos : 0 < expSum (expW Pl ((c : ℚ) / d)) c d
+      (expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2) := expSum_pos _ _ _ _ hn
+  have hSne : ((expSum (expW Pl ((c : ℚ) / d)) c d
+      (expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2) : ℕ) : ℤ) ≠ 0 := by
+    exact_mod_cast hSpos.ne'
+  rw [paramExpNegKC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne,
+    Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    prim.out_expSumC _ c d _ hd1, Option.bind_some, Comp.out_bind, Primitives.out_pow2C prim,
+    Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some]
+  dsimp only
+  rw [← expM_ratio c d hd1]
+  have hW : 2 * Pl + expM ((c : ℚ) / d) + 8 = expW Pl ((c : ℚ) / d) := rfl
+  rw [hW, dif_neg hSne, Comp.out_bind, DetCost.out_run, Option.bind_some, hq]
+  change some _ = some _
+  congr 1
+  rw [expDy_neg_ratio Pl c d hd1]
+  dsimp only
+  generalize expSum (expW Pl ((c : ℚ) / d)) c d
+    (expM ((c : ℚ) / d) + expW Pl ((c : ℚ) / d) + 2) = S
+  have e : (k : ℚ) * (2 ^ expW Pl ((c : ℚ) / d) / (S : ℚ))
+      = ((k * 2 ^ expW Pl ((c : ℚ) / d) : ℤ) : ℚ) / ((S : ℕ) : ℚ) := by push_cast; ring
+  rw [e, ← Int.ceil_toNat, Rat.ceil_intCast_div_natCast]
+
+/-- `Wcut` from `W` and the numerator `x = rt23` of `Λ̂_{2/3}`: `t = x/2^{30}`,
+`k = max 1 W` (a selection, glue). -/
+@[glue_allow Max.max@Nat rGuard]
+noncomputable def paramWcutC (Pl W : ℕ) (x : ℤ) : Comp ℕ :=
+  prim.pow2C 30 >>=ᶜ fun D => prim.paramExpNegKC Pl ((max 1 W : ℕ) : ℤ) x D
+
+theorem ok_paramWcutC (Pl W : ℕ) (x : ℤ) : (prim.paramWcutC Pl W x).Ok :=
+  Comp.ok_bind (prim.ok_pow2C _) fun _ => prim.ok_paramExpNegKC _ _ _ _
+
+theorem paramWcutC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Wcut = ⌈(((max 1 (Params.ofN N).W : ℕ) : ℤ) : ℚ) *
+      expDy (Plog N) (-((((rt23 N : ℕ) : ℤ) : ℚ) / (((2 : ℤ) ^ 30 : ℤ) : ℚ)))⌉₊ := by
+  show ⌈(max 1 (((Params.scalarRecord N).W : ℕ) : ℚ)) *
+    expDy (Params.scalarRecord N).Plog (-(Params.scalarRecord N).Λ23h)⌉₊ = _
+  have hP : (Params.scalarRecord N).Plog = Plog N :=
+    (Plog_eq N).resolve_right (by simp [hN])
+  have hL : (Params.scalarRecord N).Λ23h = ((rt23 N : ℕ) : ℚ) / 2 ^ 30 := Λ23hVal_eq hN
+  rw [hP, hL]
+  push_cast
+  try rfl
+
+/-- `paramWcutC` on `W` and the numerator of `Λ̂_{2/3}` returns the field `Wcut`. -/
+theorem out_paramWcutC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramWcutC (Plog N) (Params.ofN N).W ((rt23 N : ℕ) : ℤ)).out ω =
+      some (Params.ofN N).Wcut := by
+  rw [paramWcutC_eq hN, paramWcutC, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some,
+    prim.out_paramExpNegKC _ _ _ _ (by positivity) (by positivity) (by positivity)]
+
+/-- The field `W` of `Params.ofN N` is the natural quotient `⌊3 M_pre/(6 K_ξ)⌋`. -/
+theorem paramWC_eq (N : ℕ) :
+    (Params.ofN N).W = (3 * (Params.ofN N).Mpre) / (6 * (Params.ofN N).Kξ) := rfl
+
+theorem out_paramWC_ofN (N : ℕ) (ω : ℕ → Bool) :
+    (prim.paramWC ((Params.ofN N).Mpre : ℤ) ((Params.ofN N).Kξ : ℤ)).out ω =
+      some (Params.ofN N).W := prim.out_paramWC _ _ ω
+
+end Primitives
+
 end IntegerFactorization
