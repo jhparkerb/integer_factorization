@@ -105,6 +105,31 @@
   - **Then:** `DescCtx.cst_tunedC` + `finB_tunedC`; rewire `DescCtx.tunedC` (`DescentTreeComp.lean:608`,
     currently `polyLogC (sc.tuned N) (P.tuned (num/den) k)`) to `Tuned.tunedC`, value via `out_tunedC`,
     discharge the 3 call-site operand conditions; **remove the `tuned` field**; four gates.
+- **COST WIRING LANDED (green, 6 commits `52ab8de`→`03222ca`, delegated + verified 2026-12-06).**
+  The analog of eqTtry commit `c4cd5c0`: `TunedCoarse.lean` (`Tuned.Coarse`, `detB_tunedC_discharge`,
+  `detB_tunedC_ctx` — `tunedC` is `DetB` at value `P.tuned X k`, time `2300(ℓ+1)²·C·E²`, space
+  `42(E+1)+2CE`, `E = operandE(operandB C ℓ)`, `Lx=2ℓ`, `Ly=ℓ`); `Num.tuned_coarse` (new `Num` field
+  from `Spec`/`LargeN`); `Tuned.unitTime = 2^74(ℓ+1)²(B+1)²`, `unitSpace = 100·E`; `cst_tunedC`
+  (`.Cst` on `Tuned.tunedC` under `hS`/`hX`/`Xr.den ≤ N`); `finB_tunedC` (+ 8 new `finB_*` leaves).
+  Build 0/0, `main` untouched.
+  - **BUG FIXED (cost-soundness) + AUDIT OWED (final phase).** The old `tunedC` evaluated `ygridC`
+    at `ℓ* = (ℓstar X k).toNat` *unconditionally*; when the guard fails `ℓ*` is unbounded, so the
+    `expDy` series length (hence cost) is not polylog. Fix (`52ab8de`): split the guard into
+    `TunedIn` (`2≤X≤N, 2≤k≤J, 4≤Y k`) before `u0C`/`lstarC`, then `TunedOut` (`10≤u0, 0≤ℓ*≤Lgrid`)
+    before `ygridC`; sentinel `(10,0)` otherwise. `tuned_eq` proves this equals `Params.tuned`
+    (whose spec already carries the same guard + sentinel), so the value is unchanged — verified.
+    `out_tunedC` is gone; value now comes from `detB_tunedC` + `tuned_eq`. **Same-class audit for
+    the final phase:** sweep every charged `Comp` evaluator for a cost-unbounded sub-op (`expDy`/
+    series/iterate/fuel) evaluated *outside* the range guard that bounds it.
+  - **REMAINING — the rewire (item 5, atomic multi-file; agent's verified map):** replace
+    `DescCtx.tunedC`'s body (`DescentTreeComp.lean:608`) with `Tuned.tunedC ... (2*lg N) (lg N)`.
+    (1) *Cost constants:* add `Tuned.unitTime`/`unitSpace` where `EqTtry.unitTime/unitSpace` already
+    thread — `trialA`/`nodeFr` (`DescentCostTree`), root-trial `a`/`nodeFr` (`DescentCostRoot:234,262`),
+    `nodeU` polynomial bounds (`DescentCostBound:180+`). (2) *Value layer:* `out_tunedC` consumers
+    (`TreeAccC:73,128,129,205,208`; `RootTrialC:189`; `NodeTrialC:249`; `TreeLocalC`; `TreeInvC:304,503`)
+    rewritten to thread `Spec`/`LargeN`/`Coarse`/`0<den≤N` (old was `rfl`). (3) *Small:* `finB_step`
+    macro rule for `Tuned.finB_tunedC`; delete/replace `StatedStepCostsExact.lean:35`; drop
+    `@[stated_cost tuned, glue_ledger …]` (`DescentTreeComp.lean:606`). Tree is RED until all done.
 - **Phase P (discharge `params`): not started.**
 
 ## Locked design — the value machinery (verified)
