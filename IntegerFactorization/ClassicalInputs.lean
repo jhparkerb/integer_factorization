@@ -104,11 +104,13 @@ for every real `Z ≥ 3`, among the real primitive characters of conductor `≤ 
 an `L`-function with a real zero `β ≥ 1 − c_LP / ln Z`.
 
 Citation: H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev. H. L. Montgomery), GTM 74,
-Springer, 2000, Ch. 14, p. 95 (the paper's citation; the original is A. Page, Proc. London
-Math. Soc. (2) 39 (1935)).
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. The trivial character mod `1`
-(primitive in Mathlib) never meets the hypothesis, since `ζ` has no zero in `(0, 1)` (C11). -/
+Springer, 2000, Ch. 14, p. 95, eq. (9) (due to A. Page, Proc. London Math. Soc. (2) 39 (1935)).
+Verdict: IMPLIED (primary). Davenport p. 95 eq. (9): for `z ≥ 3` there is, with `c₂₀` a positive
+constant, at most one real primitive `χ` of modulus `q ≤ z` whose `L(s, χ)` has a real zero
+`β > 1 − c₂₀/log z`. Take `c_LP < min(c₂₀, 1/4)`: Lean's `β ≥ 1 − c_LP/ln Z` then gives the strict
+`β > 1 − c₂₀/ln Z`, so two such characters coincide, and `c_LP < 1/4` is free. The trivial
+character mod `1` (primitive in Mathlib) never meets the hypothesis, since `ζ` has no zero in
+`(0, 1)` (C11). -/
 def LandauPage : Prop :=
   ∃ cLP : ℝ, 0 < cLP ∧ cLP < 1 / 4 ∧ ∀ Z : ℝ, 3 ≤ Z →
     ∀ (r₁ r₂ : ℕ) [NeZero r₁] [NeZero r₂]
@@ -123,12 +125,13 @@ and complex `a_n`, `∑_{r ≤ Q} (r/φ(r)) ∑*_{χ mod r} |∑_{M₁<n≤M₁+
 ∑ |a_n|²`, the starred sum running over primitive characters.
 
 Citation: H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloq. Publ. 53, 2004,
-Theorem 7.13 (the paper's citation).
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. The source that was read,
-H. L. Montgomery and R. C. Vaughan, *Mathematika* 20 (1973), Theorem 1, p. 119, gives the
-additive constant `N + δ⁻¹`, which yields this inequality only with `L + Q²` in place of
-`L − 1 + Q²`. -/
+Theorem 7.13, p. 179, eq. (7.31).
+Verdict: IMPLIED (primary). Theorem 7.13 eq. (7.31) reads `∑_{q≤Q} (q/φ(q)) ∑*_{χ mod q}
+|∑_{M<n≤M+N} a_n χ(n)|² ≤ (Q² + N − 1) ‖a‖²`, which is this field verbatim: the same `q/φ(q)`
+weight, the same starred sum over primitive characters (with `q = 1` included; p. 179 remarks the
+inequality fails without the primitive restriction), the same support `M < n ≤ M + N`, and the
+exact constant `Q² + N − 1 = L − 1 + Q²`. (The earlier source, Montgomery–Vaughan 1973, Theorem 1,
+p. 119, gave only the weaker `L + Q²`.) -/
 def LargeSieve : Prop :=
   ∀ (Q : ℕ) (M₁ : ℤ) (L : ℕ) (a : ℤ → ℂ), 1 ≤ Q → 1 ≤ L →
     ∑ r ∈ Finset.Icc 1 Q, ((r : ℝ) / Nat.totient r) *
@@ -243,10 +246,13 @@ def EffectiveChebotarev : Prop :=
 `χ_D` is a nontrivial real primitive Dirichlet character of conductor `|D|`. Used implicitly by
 the paper in Lemma 5.1(3), to pass from Stark's lemma (`ζ_F(β₀) = 0`) to Landau–Page.
 
-Citation: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5;
+Citation: character side (χ_D real primitive, conductor `|D|`, `≠ 1`): H. Davenport,
+*Multiplicative Number Theory*, 3rd ed., GTM 74, Springer, 2000, Ch. 5, pp. 37–42. Factorization
+identity: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5;
 D. Marcus, *Number Fields*, Ch. 8.
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. -/
+Verdict: TAKEN ON FAITH. The character side is primary (Davenport Ch. 5), but no accessed source
+states the factorization `ζ_F = ζ · L(·, χ_D)`; a complete secondary cite (e.g. Milne) would flip
+C9 to IMPLIED (secondary). -/
 def QuadraticZetaFactorization : Prop :=
   ∀ (F : Type) [Field F] [NumberField F], Module.finrank ℚ F = 2 →
     ∃ (m : ℕ) (_ : NeZero m), m = (discr F).natAbs ∧
@@ -291,10 +297,12 @@ def RiemannZetaNeZeroIoo : Prop :=
 `|Δ_F|^{[L:F]} ≤ |Δ_L|` (from `Δ_L = Δ_F^{[L:F]} · N_{F/ℚ}(𝔡_{L/F})` with `N(𝔡_{L/F})` a
 positive integer).
 
-Citation: J. Neukirch, *Algebraic Number Theory*, Ch. III, Cor. (2.10); D. Marcus, *Number
-Fields*, Ch. 2, Exercise 23.
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. -/
+Citation: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. III, Cor. (2.10),
+p. 202; D. Marcus, *Number Fields*, Ch. 2, Exercise 23(b).
+Verdict: IMPLIED (primary). Neukirch III (2.10) is the tower `𝔡_{M|K} = 𝔡_{L|K}^{[M:L]} ·
+N_{L|K}(𝔡_{M|L})`; with `K = ℚ` and the subfield `F ⊆ L`, `|Δ_L| = |Δ_F|^{[L:F]} · N(𝔡_{L/F})`
+with `N(𝔡_{L/F}) ≥ 1` a positive integer, so `|Δ_F|^{[L:F]} ≤ |Δ_L|`. Neukirch's identity is of
+ideals; this field is in absolute value, so the lost sign is irrelevant. -/
 def AbsDiscrPowLe : Prop :=
   ∀ {L : Type} [Field L] [NumberField L] (F : IntermediateField ℚ L),
     |((discr F : ℤ) : ℝ)| ^ Module.finrank F L ≤ |((discr L : ℤ) : ℝ)|
@@ -351,10 +359,13 @@ def NotInertOfOddOrd : Prop :=
 square in `K`: `|Δ_L| ≤ |Δ_K|² |N_{K/ℚ}(4h)|`. (The relative discriminant ideal `𝔡_{L/K}`
 divides `disc(X² − h) = 4h`, and `Δ_L = Δ_K² · N_{K/ℚ}(𝔡_{L/K})`.)
 
-Citation: J. Neukirch, *Algebraic Number Theory*, Ch. III, (2.9) and (2.10), and Ch. I, (2.12);
-D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
-Verdict: TAKEN ON FAITH. No legal copy of the source was reached, so this field is kept as
-the citation states it. -/
+Citation: J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. III, (2.8) and
+(2.10), pp. 201–202; D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
+Verdict: IMPLIED (primary). Neukirch III (2.8): the discriminant ideal `𝔡_{L/K}` is generated by
+the discriminants of the `𝓞_K`-bases contained in `𝓞_L`, so `𝔡_{L/K} ∣ disc(X² − h) = 4h`, hence
+`N(𝔡_{L/K}) ∣ N_{K/ℚ}(4h)`. By the tower (2.10), `|Δ_L| = |Δ_K|² · N(𝔡_{L/K}) ≤
+|Δ_K|² · |N_{K/ℚ}(4h)|`. The norm `Algebra.norm ℤ` on `𝓞_K` agrees with `Algebra.norm ℚ` on `K`
+(Lean-side normalization check). -/
 def AbsDiscrLeOfSq : Prop :=
   ∀ {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
     (h : 𝓞 K), h ≠ 0 → Module.finrank K L = 2 → (¬ ∃ w : K, w ^ 2 = (h : K)) →
@@ -394,9 +405,11 @@ structure ClassicalInputs : Prop where
   /-- C3, Prop. 2.6(2): Pólya–Vinogradov `< √r ln r` (Pomerance, Integers 11A (2011), Art. 19,
   Thm 1, with `scripts/classical_small_cases.py` for `r ≤ 10`; IMPLIED (primary)). -/
   polyaVinogradov : PolyaVinogradov
-  /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14; TAKEN ON FAITH). -/
+  /-- C4, Prop. 2.6(3): Landau–Page repulsion (Davenport, MNT, Ch. 14, p. 95 eq. (9); IMPLIED
+  (primary)). -/
   landauPage : LandauPage
-  /-- C5, Prop. 2.6(4): multiplicative large sieve (Iwaniec–Kowalski, Thm 7.13; TAKEN ON FAITH). -/
+  /-- C5, Prop. 2.6(4): multiplicative large sieve (Iwaniec–Kowalski, Thm 7.13; IMPLIED
+  (primary)). -/
   largeSieve : LargeSieve
   /-- C0′: Hecke continuation of `ζ_K` to `ℂ ∖ {1}` (Hecke 1917, p. 77; IMPLIED (primary)). -/
   zetaCont : DedekindZetaContinuation
@@ -412,7 +425,7 @@ structure ClassicalInputs : Prop where
   dedekindKummer : DedekindKummer
   /-- C11: `ζ(β) ≠ 0` for `β ∈ (0, 1)` (Dirichlet eta function; IMPLIED (secondary)). -/
   riemannZetaNeZero : RiemannZetaNeZeroIoo
-  /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); TAKEN ON FAITH). -/
+  /-- C12: `|Δ_F|^{[L:F]} ≤ |Δ_L|` (Neukirch, ANT, III (2.10); IMPLIED (primary)). -/
   absDiscrPowLe : AbsDiscrPowLe
   /-- C13: equal `ζ` implies isomorphic quadratic fields (Milne, ANT, Cor. 8.39; IMPLIED
   (secondary)). -/
@@ -422,7 +435,7 @@ structure ClassicalInputs : Prop where
   inertIffNonsquare : InertIffNonsquare
   /-- C15: odd valuation implies not inert (Milne, ANT, Prop. 3.53; IMPLIED (secondary)). -/
   notInertOfOddOrd : NotInertOfOddOrd
-  /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Neukirch, ANT, III (2.9)–(2.10); TAKEN ON FAITH). -/
+  /-- C16: `|Δ_L| ≤ |Δ_K|² |N(4h)|` (Neukirch, ANT, III (2.8), (2.10); IMPLIED (primary)). -/
   absDiscrLeOfSq : AbsDiscrLeOfSq
   /-- C17: `disc(H) = [G : H]² disc(G)` for full lattices `H ⊆ G` (Milne, ANT, (2.23),
   Rem. 2.25; IMPLIED (secondary)). -/

@@ -8,8 +8,8 @@ Verdicts:
 - `IMPLIED (primary)`: the original source was read and implies the Lean field.
 - `IMPLIED (secondary: …)`: a secondary source was read. Accepted only for C0′ and C9–C17.
 - `TAKEN ON FAITH`: no legal copy of a suitable source was reached, so the field is kept as
-  its citation states it. This applies to C4, C5, C7, C9, C12
-  and C16. The list at the end gives, for each, the exact locator to look up.
+  its citation states it. This applies to C7 and C9. The list at the end gives, for each, the
+  exact locator to look up.
 - `MISMATCH`: the Lean field says more than the source. No field has this verdict.
 
 Every field had the same five comparison checks:
@@ -34,19 +34,19 @@ Wiley and CUP pages were behind bot challenges or paywalls and were not used.
 | C1 | `pnt` | de la Vallée Poussin 1899, §67, p. 63 | IMPLIED (primary) |
 | C2 | `brunTitchmarsh` | Montgomery–Vaughan 1973, Thm 2, (1.10), p. 121 | IMPLIED (primary) |
 | C3 | `polyaVinogradov` | Pomerance 2011, Thm 1, p. 3, plus the computation for 3 ≤ r ≤ 10 | IMPLIED (primary) |
-| C4 | `landauPage` | none reachable (Davenport Ch. 14; Page 1935) | TAKEN ON FAITH |
-| C5 | `largeSieve` | none reachable for `L − 1 + Q²` (Iwaniec–Kowalski Thm 7.13) | TAKEN ON FAITH |
+| C4 | `landauPage` | Davenport MNT 3rd ed., Ch. 14, p. 95 eq. (9) (Pitt, phys.) | IMPLIED (primary) |
+| C5 | `largeSieve` | Iwaniec–Kowalski Thm 7.13, p. 179 eq. (7.31) (Pitt, phys.) | IMPLIED (primary) |
 | C0′ | `zetaCont` | Hecke 1917, p. 77 | IMPLIED (primary) |
 | C6 | `stark` | Stark 1974, Lemma 3, p. 139 and Lemma 8, p. 145 | IMPLIED (primary) |
 | C7 | `chebotarev` | none reachable (Lagarias–Odlyzko 1977) | TAKEN ON FAITH |
-| C9 | `quadZeta` | none quoted | TAKEN ON FAITH |
+| C9 | `quadZeta` | Davenport MNT Ch. 5 (character side; Pitt); identity not reached | TAKEN ON FAITH |
 | C10 | `dedekindKummer` | Milne, ANT v3.08, Thm 3.41, Rem. 3.42–3.43, Rem. 2.25 | IMPLIED (secondary: Milne ANT) |
 | C11 | `riemannZetaNeZero` | Wikipedia "Dirichlet eta function" (identity), plus a derivation | IMPLIED (secondary: Wikipedia, Dirichlet eta function) |
-| C12 | `absDiscrPowLe` | none quoted | TAKEN ON FAITH |
+| C12 | `absDiscrPowLe` | Neukirch ANT, III Cor. (2.10), p. 202 (Pitt, phys.) | IMPLIED (primary) |
 | C13 | `quadIsoOfDzetaEq` | Milne, ANT v3.08, Cor. 8.39, Thm 8.38, Thm 3.34 | IMPLIED (secondary: Milne ANT) |
 | C14 | `inertIffNonsquare` | Milne, ANT v3.08, Thm 3.41, Rem. 3.43 | IMPLIED (secondary: Milne ANT) |
 | C15 | `notInertOfOddOrd` | Milne, ANT v3.08, Prop. 3.53 | IMPLIED (secondary: Milne ANT) |
-| C16 | `absDiscrLeOfSq` | none quoted | TAKEN ON FAITH |
+| C16 | `absDiscrLeOfSq` | Neukirch ANT, III (2.8),(2.10), pp. 201–202 (Pitt, phys.) | IMPLIED (primary) |
 | C17 | `discIndex` | Milne, ANT v3.08, (2.23), Prop. 2.24, Rem. 2.25 and p. 31 | IMPLIED (secondary: Milne ANT) |
 
 Numeric small-case checks of C2, C3 and C5 are in `scripts/classical_small_cases.py` (see the
@@ -161,73 +161,76 @@ section.
 ## C4 `landauPage` (`LandauPage`)
 
 - **Locator.** H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev. H. L. Montgomery), GTM
-  74, Springer, 2000, Ch. 14, p. 95 (the paper's citation; the original is A. Page, Proc. London
-  Math. Soc. (2) 39 (1935)).
-  - Neither Davenport nor Page was accessed.
+  74, Springer, 2000, Ch. 14, p. 95, eq. (9) (due to A. Page, Proc. London Math. Soc. (2) 39
+  (1935)); the repulsion inequality (7) it follows from is on p. 93.
+  - Read against the physical copy at the University of Pittsburgh (Bevier Engineering Library),
+    3 Dec 2026 (first printing, ISBN 0-387-95097-4). p. 96 notes that every constant in the
+    chapter is effective.
   - E. Landau, "Über die Klassenzahl imaginär-quadratischer Zahlkörper", Nachr. Ges. Wiss.
-    Göttingen 1918, 285–295 (GDZ PPN252457811_1918, LOG_0026) was opened. It treats only
-    imaginary-quadratic discriminants (p. 286: "wo χ(n) der Charakter (−k/n) mod. k ist"). It
-    therefore does not cover all real primitive characters and is not used as the source.
-- **Source statement.** Not accessed.
+    Göttingen 1918, 285–295 (GDZ PPN252457811_1918, LOG_0026) was also opened, but it treats only
+    imaginary-quadratic discriminants (p. 286: "wo χ(n) der Charakter (−k/n) mod. k ist"), so it
+    is not the source used here.
+- **Source statement** (p. 95, eq. (9)): for `z ≥ 3`, with `c₂₀` a suitable positive constant,
+  there is at most one real primitive `χ` to a modulus `q ≤ z` for which `L(s, χ)` has a real zero
+  `β` with `β > 1 − c₂₀/log z`. Eq. (7) (p. 93): distinct real primitive `χ₁, χ₂` of moduli
+  `q₁, q₂` with real zeros `β₁, β₂` satisfy `min(β₁, β₂) < 1 − c₁₅/log(q₁q₂)`; eq. (9) follows
+  from it with `c₂₀ = c₁₅/2`.
 - **Lean statement.** There is `c ∈ (0, 1/4)` such that for every real `Z ≥ 3` the following
   holds. Let `χ₁` mod `r₁` and `χ₂` mod `r₂` be primitive with `χᵢ² = 1` and `rᵢ ≤ Z`. If each
   `L(s, χᵢ)` (Mathlib's `LFunction`) has a real zero `β ∈ [1 − c/ln Z, 1)`, then `r₁ = r₂` and
   `χ₁ = χ₂`.
-- **Comparison.** These are prepared for when the source is read.
-  - (a) Lean includes the trivial character mod 1, which is primitive in Mathlib (checked in
-    Lean, see below) and whose `LFunction` is `riemannZeta`.
-  - (b) and (c) `c` is existential and absolute in both.
+- **Comparison.**
+  - (a) Real primitive characters of modulus `≤ z` in both (`χ² = 1` is "real"). Lean also admits
+    the trivial character mod 1, which is primitive in Mathlib (checked in Lean, see below) and
+    whose `LFunction` is `riemannZeta`; it never meets the hypothesis (derivation, step 2).
+  - (b) Lean's `c` and the source's `c₂₀` are each a single positive constant.
+  - (c) `c` is existential in Lean and absolute in the source; existential is weaker.
   - (d) The conductor is Mathlib's `conductor`, and the log is the natural log.
-  - (e) The paper has `β ≥ 1 − c/ln Z`. The expected source form is `β > 1 − c/log z`.
-- **Derivation (ready for the source).**
-  1. If the source gives `c_D` with strict `>`, take `c = min(c_D/2, 1/5)`. Then
-     `β ≥ 1 − c/ln Z` implies `β > 1 − c_D/ln Z`, and `c < 1/4`.
+  - (e) The source has strict `β > 1 − c₂₀/log z`; Lean has non-strict `β ≥ 1 − c/ln Z`. The
+    derivation closes this gap.
+- **Derivation.**
+  1. Take `c = min(c₂₀, 1/4)/2` (any `c` with `0 < c < min(c₂₀, 1/4)` works), so `0 < c < c₂₀` and
+     `c < 1/4`. Then `β ≥ 1 − c/ln Z` implies `β > 1 − c₂₀/ln Z` (as `c < c₂₀`), so both characters
+     meet eq. (9)'s hypothesis and eq. (9) gives at most one of them, i.e. `r₁ = r₂`, `χ₁ = χ₂`.
   2. The trivial character mod 1 never satisfies the hypothesis. A zero would be
-     `β ≥ 1 − (1/4)/ln 3 > 0.77` with `ζ(β) = 0`, which contradicts C11.
-- **Verdict.** TAKEN ON FAITH.
+     `β ≥ 1 − (1/4)/ln 3 > 0.77` with `ζ(β) = 0`, which contradicts C11, so admitting it adds no
+     second qualifying character.
+- **Verdict.** IMPLIED (primary).
 
 ## C5 `largeSieve` (`LargeSieve`)
 
 - **Locator.** H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloq. Publ. 53, 2004,
-  Theorem 7.13 (the paper's citation).
-  - Iwaniec–Kowalski was not accessed.
-  - Montgomery–Vaughan 1973 (the same PDF as C2) was read. Its Theorem 1, (1.4), p. 119, gives
-    only the additive constant `N + δ⁻¹`. On p. 120 it says that "Bombieri and Davenport [3]
-    have given examples in which Δ(N, δ) = N + δ⁻¹ − 1". It does not prove `N − 1 + δ⁻¹`.
-  - Montgomery–Vaughan, "Hilbert's inequality", J. London Math. Soc. (2) 8 (1974) 73–82
-    (author-hosted) was also read. It proves the Hilbert-type inequality, not the `N − 1 + δ⁻¹`
-    form.
-- **Source statement.** For `L − 1 + Q²`: not accessed. For the weaker constant, MV 1973 p. 119:
-  "THEOREM 1. Let S(x) and δ be as in (1.1) and (1.3), respectively. Then ∑_{r=1}^{R} |S(x_r)|² ⩽
-  (N + δ⁻¹) ∑_{M+1}^{M+N} |a_n|². (1.4)"
+  Theorem 7.13, p. 179, eq. (7.31).
+  - Read against the physical copy at the University of Pittsburgh (Bevier Engineering Library),
+    3 Dec 2026 (first printing, ISBN 0-8218-3633-1). The proof uses Theorem 7.11 (the additive
+    large sieve, ≈ p. 177); p. 180 eq. (7.32) gives a stronger `r, s` form.
+  - Earlier, Montgomery–Vaughan 1973 (the PDF of C2) was read: its Theorem 1, (1.4), p. 119,
+    gives only the additive constant `N + δ⁻¹`, which yields the weaker `L + Q²`. The
+    Iwaniec–Kowalski source supersedes it.
+- **Source statement** (p. 179, eq. (7.31)): for complex `a_n` with `M < n ≤ M + N` (`N` a
+  positive integer), `∑_{q≤Q} (q/φ(q)) ∑*_{χ mod q} |∑_{M<n≤M+N} a_n χ(n)|² ≤ (Q² + N − 1) ‖a‖²`,
+  the starred sum running over primitive characters. The remark on p. 179 notes that the
+  inequality fails without the primitive restriction.
 - **Lean statement.** For all `Q, L ≥ 1`, `M₁ ∈ ℤ` and `a : ℤ → ℂ`:
   `∑_{r=1}^{Q} (r/φ(r)) ∑_{χ primitive mod r} ‖∑_{M₁<n≤M₁+L} a_n χ(n)‖² ≤ (L − 1 + Q²) ∑ ‖a_n‖²`.
   The sum includes `r = 1` with the trivial character.
 - **Comparison.**
-  - (a) Not assessable without IK.
-  - (b) Lean's constant `L − 1 + Q²` is exactly the paper's. The source read (MV 1973) supports
-    only `L + Q²`.
+  - (a) The source's hypotheses — complex `a_n` on `M < n ≤ M + N`, `N ≥ 1` — are Lean's `L ≥ 1`
+    and `Q ≥ 1`.
+  - (b) Lean's constant `L − 1 + Q²` is exactly eq. (7.31)'s `Q² + N − 1`.
   - (c) The statement is universal.
-  - (d) The weight is `r/φ(r)`, characters are primitive including the trivial character mod 1,
-    and the interval is `(M₁, M₁+L]`.
+  - (d) The weight is `q/φ(q)`, the starred sum is over primitive characters including the
+    trivial character mod 1 (`q = 1`), and the interval is `(M₁, M₁+L] = (M, M+N]`.
   - (e) Both are non-strict.
-- **Derivation of the weaker `L + Q²` form**, which is what the sources read support.
-  1. For primitive `χ` mod `q`: `τ(χ̄) χ(n) = ∑_{a mod q} χ̄(a) e(an/q)` for all `n`, and
-     `|τ|² = q`.
-  2. So `q |∑ aₙχ(n)|² = |∑_{(a,q)=1} χ̄(a) S(a/q)|²`.
-  3. Summing over all characters mod `q` (a superset of the primitive ones) and using
-     orthogonality gives `(q/φ(q)) ∑*_χ |∑ aₙχ(n)|² ≤ ∑_{(a,q)=1} |S(a/q)|²`.
-  4. The Farey points `a/q` with `q ≤ Q` are `Q⁻²`-spaced. MV (1.4) then gives
-     `≤ (L + Q²) ∑|aₙ|²`. For `Q = 1`, Cauchy–Schwarz gives the same bound.
-  5. This derivation does not reach `L − 1`. The consumer
-     `stepG_LS` (`Sec3/HybridLargeSieve.lean`) uses the `L − 1` to get `2δX + Q²`
-     exactly, as the paper does on PDF p. 16.
+- **No derivation needed.** Eq. (7.31) is this field verbatim. (The consumer
+  `stepG_LS` (`Sec3/HybridLargeSieve.lean`) needs the exact `L − 1` to get `2δX + Q²`, as the
+  paper does on PDF p. 16; the weaker `L + Q²` of MV 1973 does not suffice there.)
 - **Numeric check.** `scripts/classical_small_cases.py` checked 14040 cases (Q ≤ 10, L ≤ 40,
   M₁ ∈ {−7, 0, 5}, random and character-aligned aₙ). The smallest relative margin is 0
   (equality at Q = L = 1), and none is negative.
-- **Verdict.** TAKEN ON FAITH. No legal copy of the source for `L − 1 + Q²` was reached. The
-  derivation above proves the weaker `L + Q²`, and the numeric check finds no case that violates
-  `L − 1 + Q²`.
+- **Verdict.** IMPLIED (primary). Eq. (7.31) gives the exact constant `Q² + N − 1`, the `q/φ(q)`
+  weight and the primitive restriction. The numeric check above independently finds no case that
+  violates `L − 1 + Q²`.
 
 ## C0′ `zetaCont` (`DedekindZetaContinuation`)
 
@@ -349,11 +352,17 @@ section.
 
 ## C9 `quadZeta` (`QuadraticZetaFactorization`)
 
-- **Locator.** J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5; D.
-  Marcus, *Number Fields*, Ch. 8.
-  - Neither was accessed.
+- **Locator.** Character side: H. Davenport, *Multiplicative Number Theory*, 3rd ed. (rev.
+  H. L. Montgomery), GTM 74, Springer, 2000, Ch. 5, pp. 37–42 (read at the University of
+  Pittsburgh, Bevier Engineering Library, 3 Dec 2026). Factorization identity: J. Neukirch,
+  *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. VII, §5; D. Marcus, *Number Fields*,
+  Ch. 8 (not accessed).
+  - Davenport Ch. 5 (p. 37; p. 38 (6); p. 40 (9)) gives the real primitive characters as the
+    Kronecker symbols `(d/·)` with `d` a fundamental discriminant and modulus `|d|`. This makes
+    the character side of the field — `χ_D` real, primitive, conductor `|D|`, `≠ 1` — primary. It
+    does not state the factorization `ζ_F = ζ · L(·, χ_D)`.
   - Milne, *Class Field Theory* v4.03, Example V.3.29 (conductor-discriminant for `Q[√d]`) was
-    seen. No source stating `ζ_F = ζ · L(·, χ_D)` with `χ_D` of conductor `|D|` was quoted.
+    seen. No accessed source states `ζ_F = ζ · L(·, χ_D)` with `χ_D` of conductor `|D|`.
 - **Secondary statement seen.** H. Cohen, "Computational number theory in relation with
   L-functions", arXiv:1809.10904v1 (2018), §1.3, Example 1, p. 4: "Let D be the discriminant of
   a quadratic field, and let K = Q(√D). In that case, ζ_K(s) factors as ζ_K(s) = ζ(s)L(χ_D, s),
@@ -370,7 +379,10 @@ section.
     for `Re s > 1` (checked in Lean, see below).
   - Extending the identity from `Re s > 1` to `s ≠ 1` needs only the identity theorem: both
     sides are holomorphic on `ℂ ∖ {1}`, because `L(·, χ)` is entire for `χ ≠ 1`.
-- **Verdict.** TAKEN ON FAITH.
+- **Verdict.** TAKEN ON FAITH. The character side is now primary (Davenport Ch. 5), but the
+  factorization identity `ζ_F = ζ · L(·, χ_D)` was not reached in an accessed source. C9 is in the
+  C9–C17 range that admits a secondary source, so a complete secondary cite for the identity (e.g.
+  Milne) would flip it to IMPLIED (secondary); see "Sources to look up".
 
 ## C10 `dedekindKummer` (`DedekindKummer`)
 
@@ -435,20 +447,26 @@ section.
 
 ## C12 `absDiscrPowLe` (`AbsDiscrPowLe`)
 
-- **Locator.** J. Neukirch, *Algebraic Number Theory*, Ch. III, Cor. (2.10); D. Marcus, *Number
-  Fields*, Ch. 2, Exercise 23.
-  - Neither was accessed. No free source stating the tower formula
-    `d_L = d_F^{[L:F]} N_{F/ℚ}(𝔡_{L/F})` was quoted. Conrad's "The different ideal" (Remark 4.26)
-    states `N_{E/F}(D_{E/F}) = d_{E/F}` but not the tower formula.
-  - Milne, *Algebraic Number Theory* v3.08, was searched and does not contain the tower formula.
-    It does not define the different. The closest statement is Remark 6.6(c), (19) (p. 101):
-    `disc(KL/ℚ) = disc(K/ℚ)^{[L:ℚ]} · disc(L/ℚ)^{[K:ℚ]}` for a compositum with
-    `[KL : ℚ] = [K : ℚ][L : ℚ]` and `𝓞_{KL} = 𝓞_K 𝓞_L`. That is not the tower `F ⊆ L`.
-- **Source statement.** Not accessed.
+- **Locator.** J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. III,
+  Cor. (2.10), p. 202 (with (2.9), p. 201); D. Marcus, *Number Fields*, Ch. 2, Exercise 23(b).
+  - Read against the physical copy at the University of Pittsburgh (Bevier Engineering Library),
+    3 Dec 2026 (first printing, ISBN 3-540-65399-6).
+  - Marcus Ex. 23(b) keeps the sign but is for the `αᵢβⱼ` basis (not necessarily integral), so it
+    does not by itself give `|Δ_F|^{[L:F]} ≤ |Δ_L|`; Neukirch's ideal form is what is used. Milne
+    v3.08 does not contain the tower formula (its Rem. 6.6(c), (19), p. 101, is for a compositum,
+    not the tower `F ⊆ L`).
+- **Source statement** (p. 201, (2.9); p. 202, (2.10)): (2.9) is `𝔡_{L|K} = N_{L|K}(𝔇_{L|K})`;
+  (2.10), for a tower `K ⊆ L ⊆ M`, is `𝔡_{M|K} = 𝔡_{L|K}^{[M:L]} · N_{L|K}(𝔡_{M|L})`.
 - **Lean statement.** `|Δ_F|^{[L:F]} ≤ |Δ_L|` for an intermediate field `F ⊆ L`.
-- **Comparison (prepared).** This follows from the tower formula, because `N(𝔡_{L/F})` is a
-  positive integer.
-- **Verdict.** TAKEN ON FAITH.
+- **Comparison.**
+  - (a) The tower is Neukirch's with `K = ℚ`, `L = F`, `M = L` (Lean's `L`).
+  - (b) and (c) No constants; `N(𝔡_{L/F}) ≥ 1` is a positive integer.
+  - (d) Neukirch's identity is of ideals; this field is in absolute value, so the lost sign is
+    irrelevant. The log — none here; the discriminants are Mathlib's `discr`.
+  - (e) Not applicable.
+- **Derivation.** (2.10) with `K = ℚ` gives `|Δ_L| = |Δ_F|^{[L:F]} · N(𝔡_{L/F})`; since
+  `N(𝔡_{L/F})` is a positive integer, `|Δ_F|^{[L:F]} ≤ |Δ_L|`.
+- **Verdict.** IMPLIED (primary).
 
 ## C13 `quadIsoOfDzetaEq` (`QuadIsoOfDzetaEq`)
 
@@ -543,21 +561,31 @@ section.
 
 ## C16 `absDiscrLeOfSq` (`AbsDiscrLeOfSq`)
 
-- **Locator.** J. Neukirch, *Algebraic Number Theory*, Ch. III, (2.9) and (2.10), and Ch. I, (2.12);
-  D. Marcus, *Number Fields*, Ch. 2, Exercise 23.
-  - None was accessed.
-  - Milne, *Algebraic Number Theory* v3.08, was searched and does not contain the tower formula
-    for bases or for discriminants (see C12).
-- **Source statement.** Not accessed.
+- **Locator.** J. Neukirch, *Algebraic Number Theory*, GMW 322, Springer, 1999, Ch. III, (2.8) and
+  (2.10), pp. 201–202; D. Marcus, *Number Fields*, Ch. 2, Exercise 23, and p. 25, Thm 6 (the
+  trace-form definition of the discriminant).
+  - Read against the physical copy at the University of Pittsburgh (Bevier Engineering Library),
+    3 Dec 2026 (first printing, ISBN 3-540-65399-6).
+  - Milne v3.08 does not contain the tower formula for bases or discriminants (see C12).
+- **Source statement** (p. 201, (2.8)): the discriminant ideal `𝔡_{L|K}` is generated by the
+  discriminants `d(α₁, …, α_n)` over the `K`-bases of `L` contained in `𝓞_L`, and an integral
+  basis generates it as a principal ideal; so `𝔡_{L|K}` divides the discriminant of any
+  `𝓞_K`-order in `𝓞_L`. (With the tower (2.10) quoted under C12.)
 - **Lean statement.** Suppose `h ∈ 𝓞_K`, `h ≠ 0`, `h` is not a square in `K`, `[L:K] = 2` and
   `z² = h`. Then `|Δ_L| ≤ |Δ_K|² · |N_{𝓞K/ℤ}(4h)|`.
-- **Comparison (prepared).**
-  1. Take the ℤ-basis `{ωᵢ, ωᵢz}` of `𝓞_K[z]` built from a ℤ-basis `ωᵢ` of `𝓞_K`. Its
-     discriminant is `Δ_K² · N_{K/ℚ}(disc(1, z)) = Δ_K² N(4h)` by the tower formula for bases
-     (unquoted).
-  2. Then `|Δ_L| ≤` that discriminant by C17.
-  3. `Algebra.norm ℤ` on `𝓞 K` equals `Algebra.norm ℚ` on `K` (checked in Lean, see below).
-- **Verdict.** TAKEN ON FAITH.
+- **Comparison.**
+  - (a) The hypotheses give `L = K(z)` with `z² = h` and minimal polynomial `X² − h` (irreducible
+    because `h` is not a square), so `[L:K] = 2`.
+  - (b) and (c) No constants.
+  - (d) The discriminant is ideal/absolute-valued; `Algebra.norm ℤ` on `𝓞 K` equals
+    `Algebra.norm ℚ` on `K` (checked in Lean, see below).
+  - (e) Not applicable.
+- **Derivation.**
+  1. By (2.8) the relative discriminant ideal `𝔡_{L/K}` divides the discriminant of the order
+     `𝓞_K[z]`, which is `disc(X² − h) = 4h`; so `𝔡_{L/K} ∣ (4h)` and `N(𝔡_{L/K}) ∣ N_{K/ℚ}(4h)`.
+  2. By the tower (2.10) with `[L:K] = 2`, `|Δ_L| = |Δ_K|² · N(𝔡_{L/K})`.
+  3. Hence `|Δ_L| ≤ |Δ_K|² · |N_{K/ℚ}(4h)|`.
+- **Verdict.** IMPLIED (primary).
 
 ## C17 `discIndex` (`DiscIndexFormula`)
 
@@ -622,8 +650,8 @@ These checks were run once, from scratch files (not in the repository) elaborate
 
 ## Sources to look up
 
-For the fields taken on faith, and for the paper's own citations of fields checked against
-another source, this is what to confirm in a library copy.
+For the fields still taken on faith (C7, C9), and for the paper's own citations of fields
+checked against another source, this is what to confirm in a library copy.
 
 1. **C7.** Lagarias–Odlyzko, *Algebraic Number Fields* (Academic Press 1977), pp. 409–464. Find
    the unconditional π_C bound (Theorem 1.3 or Corollary 1.3: say which). Confirm or refute:
@@ -634,29 +662,15 @@ another source, this is what to confirm in a library copy.
    - β₀ is the zero in Stark's region;
    - whether there is any "d_L sufficiently large" hypothesis;
    - the constants are absolute.
-2. **C5.** Iwaniec–Kowalski, *Analytic Number Theory*, AMS Colloq. 53 (2004), Theorem 7.13.
-   Confirm:
-   - the weight `q/φ(q)`;
-   - primitive characters, with `q = 1` included;
-   - the constant `Q² + N − 1`;
-   - the support `M < n ≤ M + N`.
-3. **C4.** Davenport, *Multiplicative Number Theory*, 3rd ed., GTM 74, Ch. 14, p. 95.
-   Alternatively, A. Page, Proc. London Math. Soc. (2) 39 (1935). Confirm:
-   - the form "at most one real primitive χ of modulus ≤ z with a real zero β > 1 − c/log z";
-   - the range of z;
-   - that c is absolute.
-4. **C1, C3** (paper citations only; the fields are already IMPLIED by the primaries).
+2. **C1, C3** (paper citations only; the fields are already IMPLIED by the primaries).
    - Davenport Ch. 18, p. 113 (PNT with the de la Vallée Poussin error term).
    - Davenport Ch. 23 and Montgomery–Vaughan, *Multiplicative Number Theory I* (CUP 2007),
      Thm 9.18: does it give an explicit constant, or only `≪`?
-5. **C9.** Any of:
-   - Neukirch, *ANT*, Ch. VII §5;
-   - Marcus, *Number Fields*, Ch. 7–8;
-   - Washington, *Introduction to Cyclotomic Fields*, Thm 4.3.
-
-   The statement to confirm is `ζ_F = ζ · L(·, χ_D)` with `χ_D` primitive of conductor `|D|`.
-   Cohen (see C9) gives the factorization with `χ_D = (D/·)`, so only the primitivity and
-   conductor of `χ_D` remain (e.g. Davenport, *Multiplicative Number Theory*, Ch. 5).
-6. **C12, C16.** Neukirch, *ANT*, Ch. III, (2.9), Cor. (2.10); Marcus, *Number Fields*, Ch. 2,
-   Ex. 23. The statements to confirm are the discriminant tower formula and the
-   relative-discriminant formula for bases. Milne ANT does not contain them.
+3. **C9.** The character side (`χ_D` real primitive of conductor `|D|`) is now primary via
+   Davenport, *Multiplicative Number Theory*, 3rd ed., Ch. 5, pp. 37–42 (read at Pitt). What
+   remains is a source for the factorization identity `ζ_F = ζ · L(·, χ_D)` on `ℂ ∖ {1}`:
+   - a primary cite — Neukirch, *ANT*, Ch. VII §5; Marcus, *Number Fields*, Ch. 7–8; or
+     Washington, *Introduction to Cyclotomic Fields*, Thm 4.3; or
+   - a secondary cite (C9 is in the C9–C17 range that allows one): Cohen arXiv:1809.10904 §1.3
+     Example 1 gives the identity but not `χ_D`'s primitivity/conductor, so it does not by itself
+     suffice; a complete secondary (e.g. Milne) would flip C9 to IMPLIED (secondary).
