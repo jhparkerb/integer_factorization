@@ -7,17 +7,17 @@ FactorPos -- the paper's notation FactorPos(m) for a factorization of m, introdu
 ParamsValid -- the paper's predicate ParamsValid(N) on the parameters
 Slow -- local set name in the proof of the two-sided shift averaging (Sec4/Lemma43/Pairs.lean)
 Shigh -- local set name in the proof of the two-sided shift averaging (Sec4/Lemma43/Pairs.lean)
-Kth -- local threshold in the proof of (E3) (Sec3/Lemma364.lean)
+Kth -- local threshold in the proof of (E3) (Sec3/Lemma364)
 Lg -- local bound on the number of candidates (Sec6/TreeRoot.lean)
-Pn -- local product in Sec3/Lemma354a.lean
-Zr -- local name in a proof (Sec3/Lemma354a.lean)
+Pn -- local product in Sec3/Lemma354a
+Zr -- local name in a proof (Sec3/Lemma354a)
 cX -- local constant in Sec4/FiberDecouple.lean
 cSt -- the constant of Stark's third clause, a local variable (Sec5/Lemma513.lean)
 B2 -- local name in a proof (Sec4/Lemma43/Moment.lean)
 S0 -- local set name in proofs (Sec4/Lemma43/CandPair.lean, Far.lean)
 R' -- local predicate name (Sec6/Step3CostC.lean)
-X₁X₂ -- the product X₁X₂ (a local in Sec4/Lemma441.lean)
-ev_ -- a name prefix, not a name (Sec4/Lemma441.lean)
+X₁X₂ -- the product X₁X₂ (a local in Sec4/Lemma441)
+ev_ -- a name prefix, not a name (Sec4/Lemma441)
 finB_tac -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
 finB_step -- a tactic macro (Sec6/SpaceFinBase.lean), not a constant
 Aclean -- a local set name (Sec3/LatticeBox.lean)

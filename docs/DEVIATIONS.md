@@ -16,7 +16,7 @@ coin split, space as `Comp` units) are stated in the module docstrings of `CostM
   moment, second moment, and `E_sk` expectation … within error `≪ e^{−30(ln ln N)²}ν₁ν₂`,
   preserving every stated inequality"; Lemma 4.2(3)(c) itself, p. 29, is additive:
   `|E_Lap − E_P₀| ≤ 2ε·E_P₀ + 5ε`). The code's additive steps (`E2_Xa_mul_le_of_classB`,
-  `E2_Esk_Xa_le`, and the `P₀` sub-lemmas, `Sec4/Lemma441.lean`) render this faithfully.
+  `E2_Esk_Xa_le`, and the `P₀` sub-lemmas, `Sec4/Lemma441`) render this faithfully.
   Read as an isolated two-sided `P_Lap` bound, the paper's close inequality is not meaningful: the
   transfer additive `e^{−30(ln ln N)²}ν₁ν₂` exceeds the close right-hand side
   `≈ L_N(1/3,−3.80)` by a factor `→ ∞`; it is correct only aggregated into the variance sum, where
