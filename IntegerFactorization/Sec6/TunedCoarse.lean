@@ -110,6 +110,36 @@ theorem natAbs_numE_le {a b u0 c uc : ℤ} {m : ℕ} (ha : a.natAbs ≤ 2 ^ m)
   have h6 : 2 ^ (3 * m + 7) = 128 * 2 ^ (3 * m) := by rw [pow_add]; ring
   nlinarith
 
+/-- The intermediate operands of the charged `lstarC` chain, each in `m + c` bits. -/
+theorem natAbs_chain_le {a b u0 c uc : ℤ} {m : ℕ} (ha : a.natAbs ≤ 2 ^ m)
+    (hb : b.natAbs ≤ 2 ^ m) (hu : u0.natAbs ≤ 2 ^ m) (hc : c.natAbs ≤ 2 ^ m)
+    (huc : uc.natAbs ≤ 2 ^ m) :
+    (b - c).natAbs ≤ 2 ^ (m + 1) ∧ (4 * (u0 * (b - c))).natAbs ≤ 2 ^ (2 * m + 3) ∧
+    (4 * (u0 * (b - c)) - a).natAbs ≤ 2 ^ (2 * m + 4) ∧ (10 * uc).natAbs ≤ 2 ^ (m + 4) := by
+  set x := 2 ^ m with hx
+  have hx1 : 1 ≤ x := Nat.one_le_two_pow
+  have h1 : (b - c).natAbs ≤ 2 * x := by have := Int.natAbs_sub_le b c; omega
+  have h2 : (4 * (u0 * (b - c))).natAbs ≤ 4 * (x * (2 * x)) := by
+    rw [Int.natAbs_mul, Int.natAbs_mul, show (4 : ℤ).natAbs = 4 from rfl]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul hu h1)
+  have h3 : (4 * (u0 * (b - c)) - a).natAbs ≤ 9 * (x * x) := by
+    have := Int.natAbs_sub_le (4 * (u0 * (b - c))) a
+    nlinarith
+  have h4 : (10 * uc).natAbs ≤ 10 * x := by
+    rw [Int.natAbs_mul, show (10 : ℤ).natAbs = 10 from rfl]
+    exact Nat.mul_le_mul_left _ huc
+  have e1 : 2 ^ (m + 1) = 2 * x := by rw [pow_succ]; ring
+  have e2 : 2 ^ (2 * m + 3) = 8 * (x * x) := by
+    rw [pow_add, two_mul, pow_add]; ring
+  have e3 : 2 ^ (2 * m + 4) = 16 * (x * x) := by
+    rw [pow_add, two_mul, pow_add]; ring
+  have e4 : 2 ^ (m + 4) = 16 * x := by rw [pow_add]; ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · omega
+  · rw [e2]; nlinarith
+  · rw [e3]; nlinarith
+  · rw [e4]; omega
+
 /-- Numerator and denominator bounds of a scale `X ∈ [1, N]` with `den ≤ N < 2^ℓ`. -/
 theorem scale_facts {X : ℚ} {N ℓ : ℕ} (hX : 1 ≤ X) (hXN : X ≤ N) (hd : X.den ≤ N)
     (hNℓ : N < 2 ^ ℓ) :
@@ -175,7 +205,7 @@ theorem space_aux (E D sG : ℕ) :
                         max
                           (max (23 * (E + 1) + D)
                             (E + 1 + max (23 * (E + 1) + D) (8 * (E + 1) + D)))
-                          (7 * (E + 1) + D)))))
+                          (12 * (E + 1) + D)))))
             (E + 1 + max sG (E + 1))) ≤ 30 * (E + 1) + D + sG := by
   simp only [max_le_iff]
   omega
@@ -190,7 +220,7 @@ theorem time_aux (ℓ P pX pY Q tG : ℕ) (hP : P ≤ ℓ) (hpX : pX ≤ 3 * ℓ
               ((P + 3) * Q +
                 ((3 * (2 * ℓ) + 16 * pX + 16) * Q +
                     ((3 * ℓ + 16 * pY + 16) * Q + ((P - 1) * Q + 2 * Q)) +
-                  (P * Q + 2 * Q)))) +
+                  (P * Q + 7 * Q)))) +
           tG) ≤ 1200 * (ℓ + 1) * Q + tG := by
   have h1 := Nat.mul_le_mul_right Q (show 3 * (2 * ℓ) + 16 * pX + 16 ≤ 54 * ℓ + 176 by omega)
   have h2 := Nat.mul_le_mul_right Q (show 3 * ℓ + 16 * pY + 16 ≤ 51 * ℓ + 176 by omega)
@@ -332,21 +362,28 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
       rw [Int.natAbs_pow]; exact Nat.pow_le_pow_right (by norm_num) (by omega)
     have h3 : (2 : ℕ) ^ (m + 3) = 8 * 2 ^ m := by rw [pow_add]; ring
     linarith
-  have hnumE : (10 * (P.ucap : ℤ) * (4 * P.u0raw X k *
+  have hnumE : (10 * (P.ucap : ℤ) * (4 * (P.u0raw X k *
       (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
-        - P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ))
-      - FixedPoint.lnDyNum P.Plog X.num.toNat X.den)).natAbs < 2 ^ E :=
-    natAbs_lt_of_le (natAbs_numE_le hbX hbY hu0nat hcnat hucnat) hmE
-  have hdenE : (4 * P.u0raw X k * 2 ^ P.Plog).natAbs < 2 ^ E := by
+        - P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ)))
+      - FixedPoint.lnDyNum P.Plog X.num.toNat X.den)).natAbs < 2 ^ E := by
+    have := natAbs_numE_le hbX hbY hu0nat hcnat hucnat
+    rw [← mul_assoc 4 (P.u0raw X k)]
+    exact natAbs_lt_of_le this hmE
+  obtain ⟨hch1, hch2, hch3, hch4⟩ := natAbs_chain_le hbX hbY hu0nat hcnat hucnat
+  have hbcE := natAbs_lt_of_le hch1 (show m + 1 < E by omega)
+  have h4pE := natAbs_lt_of_le hch2 (show 2 * m + 3 < E by omega)
+  have hqE := natAbs_lt_of_le hch3 (show 2 * m + 4 < E by
+    have := hlin 4 10 (by norm_num) (by norm_num); omega)
+  have h10E := natAbs_lt_of_le hch4 (show m + 4 < E by omega)
+  have hdenE : (4 * (P.u0raw X k * 2 ^ P.Plog)).natAbs < 2 ^ E := by
     refine natAbs_lt_of_le (m := 2 * m + 2) ?_ (by omega)
     rw [Int.natAbs_mul, Int.natAbs_mul, show (4 : ℤ).natAbs = 4 from rfl, Int.natAbs_pow]
     have h2 : 2 ^ P.Plog ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) (by omega)
     have h3 : (2 : ℕ) ^ (2 * m + 2) = 4 * (2 ^ m * 2 ^ m) := by
       rw [pow_add, two_mul, pow_add]; ring
-    have h4 : 4 * (P.u0raw X k).natAbs * (2 : ℤ).natAbs ^ P.Plog ≤ 4 * 2 ^ m * 2 ^ m :=
-      Nat.mul_le_mul (Nat.mul_le_mul_left _ hu0nat) h2
-    calc _ ≤ 4 * 2 ^ m * 2 ^ m := h4
-      _ = _ := by rw [h3]; ring
+    have h4 : (P.u0raw X k).natAbs * (2 : ℤ).natAbs ^ P.Plog ≤ 2 ^ m * 2 ^ m :=
+      Nat.mul_le_mul hu0nat h2
+    rw [h3]; exact Nat.mul_le_mul_left _ h4
   have hcE : (P.κ0h.num * 2 ^ P.Plog / (P.κ0h.den : ℤ)).natAbs < 2 ^ E :=
     natAbs_lt_of_le hcnat hmE'
   have hu0out : (P.u0raw X k).natAbs < 2 ^ E := natAbs_lt_of_le hu0nat hmE'
@@ -363,7 +400,7 @@ theorem detB_tunedC_discharge (hC : 1 ≤ prim.C) (h : Coarse P ℓ) {X : ℚ} {
     (by rw [hYn]; exact hYlt) (by rw [hYn]; exact hYlt)
     (by rw [hYd]; exact Nat.one_lt_two_pow (by omega))
     (by have := hlin 1 2 (by norm_num) (by norm_num); omega) hbigY hnum hden hmm hD haE hbE
-    hdivE hnumE hdenE hcE hYg hu0out hlsout hygout
+    hdivE rfl rfl rfl hnumE hdenE hcE hbcE h4pE hqE h10E hYg hu0out hlsout hygout
   have hpX : FixedPoint.lnPrec P.Plog X.num.toNat X.den ≤ 3 * ℓ + 10 := by omega
   have hpY : FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den ≤ 3 * ℓ + 10 := by
     omega

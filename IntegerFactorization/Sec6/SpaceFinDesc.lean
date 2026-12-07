@@ -140,7 +140,10 @@ theorem finB_lstarC (X : ℚ) (yk Lx Ly : ℕ) : (Tuned.lstarC prim P X yk Lx Ly
   unfold lstarC
   refine Comp.finB_bind (finB_lnhC prim P _ _) fun _ => Comp.finB_bind (finB_lnhC prim P _ _)
     fun _ => Comp.finB_bind (finB_kappa0C prim P) fun _ => Comp.finB_bind
-    (finB_u0C prim P _ _ _ _) fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => ?_
+    (finB_u0C prim P _ _ _ _) fun _ => Comp.finB_bind (prim.finB_pow2C _) fun _ => Comp.finB_bind
+    (prim.finB_subC _ _) fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind
+    (prim.finB_subC _ _) fun _ => Comp.finB_bind (DetCost.finB_run _) fun _ => Comp.finB_bind
+    (DetCost.finB_run _) fun _ => ?_
   split
   · exact prim.finB_floorDivIntC _ _ _
   · exact Comp.finB_pure _
