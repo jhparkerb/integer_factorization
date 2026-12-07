@@ -54,9 +54,18 @@
     (`EqTtryComp.lean:1283–1470`) + `Coarse P (lg N)` (struct `EqTtryComp.lean:646`, built by
     `coarse_of_spec`:669) + `operandE`/`operandB` + `linear_lt_operandE`, then `omega`. For `tuned`
     the analogues **must be built new**:
-    * **`LnFixBound`-coarse** for `lnh X` and `lnh Y_k` at the coarse `E` (structure `LnFixBound`
-      `FixedPointRoutines.lean:857`; `detB_lnFixC`:879). Nothing like it exists — new work on the ln
-      series precision. This is the keystone obligation of `detB_lnhC`/`out_lnhC`, plus `hRh`.
+    * **`LnFixBound`-coarse — DONE (commit `d58f113`).** `Tuned.lnFixBound_gen` and
+      `Tuned.lnFixRh_gen` (`TunedComp.lean`, after `detB_lnhC`): for ANY scale `1 ≤ v ≤ u < 2^k` and
+      coarse `E` with the single hypothesis `(k+2)*(2*lnPrec P u v + 1) < E`, they produce
+      `LnFixBound (lnPrec P u v) u v E` and the rounding headroom `hRh`. Mirrors ParamBComp's
+      `lnFixBound_one`/`two` + `lnFixRh_one`/`two` but generic in the scale bit length `k` — so it
+      serves BOTH `lnh X` and `lnh Y_k` by instantiating `u,v,k`. The dominating field is `main.den`
+      `(2W+1)(u+2^m v+1)^{2W+1} < 2^{(k+2)(2W+1)}`; every field reduces to `omega` on the two atoms
+      `k*(2W+1)` and `(2W+1)`. These feed `detB_lnhC`'s `hlf`/`hRh` directly.
+    * **Still to do for the ln calls:** a thin `detB_lnhC_coarse` wrapper that, from `1 ≤ x` (⇒
+      `x.den ≤ x.num.toNat`) and raw scale bounds, supplies `detB_lnhC`'s hyps via `lnFixBound_gen`/
+      `lnFixRh_gen`. NOTE the call sites pass `X* = (num:ℚ)/den`, so `lnhC` sees the REDUCED
+      `X.num.toNat`/`X.den` (≤ raw `num`/`den`); the size bounds transfer (reduction only shrinks).
     * **`ScaleBound`-coarse for the `ygrid` exp series** (adapt `scaleBound_eqEighth_coarse`).
     * **descent `num`/`den`/`k` bounds** at the 3 call-site shapes (root `k=2`, alg `k=min(j+2,J)`,
       rational `k=J`), feeding the bit bounds `haE`/`hbE`/`hcE`/`hu0E`/`hlsE`/`hygE`/`hnumE`/`hdenE`.
