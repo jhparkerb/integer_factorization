@@ -27,11 +27,25 @@
     `Nat.cast_max`); floor exp variants have no pure `out` lemma, values come via
     `detB_expScaleFloorC`/`detB_expFloorC` + `scaleFloor_*`; `ygrid` needs an `ℓ = 0` / `t = 0`
     guard (handled by requiring `ℓ > 0` in `detB_ygridC`).
-  - **Remaining in Phase T:** `out_lnhC`, `u0C`/`lstarC` (scale arithmetic via the div wrappers +
-    `kappa0C`), `YfunC`/`YC` (`expFloorC`, branch on `J`), `JC` (bounded `mul` loop + `Nat.find`
-    identification), `tunedC` (`out_tunedC` value `= P.tuned` in range; `detB_tunedC`; `finB`),
-    then **`Tuned.Coarse` + `coarse_of_spec` (the hard ~70%)**, the `DescCtx.tunedC` rewiring +
-    field removal, and the four gates.
+  - **VALUE LAYER COMPLETE (green, committed):** `out_lnhC`; `u0C` + `out_u0C`
+    (`⌈a/(4(b−2^{Plog−1}))⌉`, scale identity); `lstarC` + `out_lstarC`
+    (`⌊10 ucap(4u0(b−c)−a)/(4u0·2^{Plog})⌋`, scale identity through `lnh`/`κ0h`);
+    `tunedC` + `out_tunedC` (`= Params.tuned X k`). **Key simplification:** `tunedC`'s range guard
+    references `P.J`, `P.Y k`, `P.N`, `P.Lgrid` directly in the `if` (free comparisons / loop
+    control, like `ttryC`'s guard), so **no separate `JC`/`YC`/`YfunC`/`LgridC` charged evaluators
+    are needed** for the value — only `u0C`/`lstarC`/`ygridC`. `out_tunedC` takes the three
+    evaluators' `out`-values at `Y_k` as hypotheses (discharged by Coarse).
+  - **Cost architecture (mirror `eqTtry`, now understood):** the `eqTtry` field removal spans
+    `EqTtryComp.detB_eqTtryC` (per-evaluator DetB, operand hyps) → `EqTtryCoarse.detB_eqTtryC_coarse`
+    (discharge all hyps at coarse `E = 2^30 (B+1)²`, `B = (C+3)·16ℓ²`, `ℓ = lg N`; **the hard ~70%**)
+    → `DescentCostTree.cst_eqTtryC` (wrap into `.Cst` via `X.Sz`/`X.Num.coarse` + call-site bounds)
+    → `SpaceFinDesc.finB_eqTtryC` (space finiteness). `DescCtx.eqTtryC` exposes only `ok` + `out`.
+  - **Remaining in Phase T:** `detB_ceilDivIntC`/`detB_floorDivIntC`, `detB_kappa0C`, `detB_u0C`,
+    `detB_lstarC`, `detB_tunedC` (compose; mechanical, Sonnet-appropriate); then
+    **`Tuned.detB_tunedC_coarse` (discharge every operand hyp from `Spec` + descent num/den/k
+    bounds — the hard ~70%)**; `DescCtx.cst_tunedC` + `finB_tunedC`; rewire `DescCtx.tunedC`
+    (`DescentTreeComp.lean:608`) to `Tuned.tunedC`, update its value proof to `out_tunedC`, discharge
+    the 3 call-site operand conditions; remove the `tuned` field; then the four gates.
 - **Phase P (discharge `params`): not started.**
 
 ## Locked design — the value machinery (verified)
