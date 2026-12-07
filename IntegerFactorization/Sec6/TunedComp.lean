@@ -382,6 +382,80 @@ theorem detB_lnhC_coarse {x : ℚ} {L k E : ℕ} (hx1 : 1 ≤ x)
   exact detB_lnhC prim P hnum0 huL hvL hLE
     (lnFixBound_gen hv1 hvu huk hbig) (lnFixRh_gen hv1 hvu huk hbig)
 
+/-! ### The coarse operand bound for the `expDy` scaling series (`ygridC`)
+
+`detB_ygridC` needs a `ScaleBound` for the truncated `exp` series. As with `LnFixBound`, we prove it
+generically in the bit lengths of the operands `W, c, d, n` (and the scaling factors `an, ad`), so
+the `ygrid` call instantiates it. The new ingredient over `lnFixBound_gen` is the factorial in the
+series denominator, bounded by `n! ≤ n^n ≤ 2^{kn · n}` (`Nat.factorial_le_pow`). -/
+
+/-- **`ExpBound` at generic operand sizes.** `c + 1 ≤ 2^kc`, `d + 1 ≤ 2^kd`, `n ≤ nB`,
+`n + 1 ≤ 2^kn`, with a coarse `E` dominating each series bound. -/
+theorem expBound_gen {W c d n E nB kc kd kn : ℕ}
+    (hd1 : 1 ≤ d) (hWE : W + 2 ≤ E)
+    (hc : c + 1 ≤ 2 ^ kc) (hd : d + 1 ≤ 2 ^ kd) (hn : n ≤ nB) (hn1 : n + 1 ≤ 2 ^ kn)
+    (hcE : kc ≤ E) (hdE : kd ≤ E)
+    (hnumE : W + kc * nB + kn < E) (hdenE : kd * nB + kn * nB + kn < E) :
+    ExpBound W c d n E := by
+  have hkcn : kc * n ≤ kc * nB := Nat.mul_le_mul_left _ hn
+  have hkdn : kd * n ≤ kd * nB := Nat.mul_le_mul_left _ hn
+  have hknn : kn * n ≤ kn * nB := Nat.mul_le_mul_left _ hn
+  have hnpow : n ≤ 2 ^ kn := by omega
+  refine { hd := hd1, hW := hWE, cE := ?_, dE := ?_, num := ?_, den := ?_ }
+  · exact lt_of_lt_of_le (by omega : c < 2 ^ kc) (Nat.pow_le_pow_right (by norm_num) hcE)
+  · exact lt_of_lt_of_le (by omega : d < 2 ^ kd) (Nat.pow_le_pow_right (by norm_num) hdE)
+  · exact mul_lt_two_pow₃ (le_refl (2 ^ W)) (pow_le_two_pow hc n) hn1 (by omega)
+  · exact mul_lt_two_pow₃ (pow_le_two_pow hd n)
+      (le_trans (Nat.factorial_le_pow n) (pow_le_two_pow hnpow n)) hn1 (by omega)
+
+/-- `expSum + 2^W ≤ 2 (2^W (c+1)^n (n+1))`: the scaling-series sum bound (from `expSum_le`). -/
+theorem expSum_add_pow_le (W c d n : ℕ) :
+    FixedPoint.expSum W c d n + 2 ^ W ≤ 2 * (2 ^ W * (c + 1) ^ n * (n + 1)) := by
+  have h1 := Primitives.expSum_le W c d n
+  have h2 : 2 ^ W ≤ 2 ^ W * (c + 1) ^ n :=
+    Nat.le_mul_of_pos_right _ (pow_pos (by omega) _)
+  have h3 : n * (2 ^ W * (c + 1) ^ n) ≤ 2 ^ W * (c + 1) ^ n * (n + 1) := by
+    have h0 : 0 ≤ 2 ^ W * (c + 1) ^ n := by positivity
+    simpa [mul_comm] using mul_le_mul_of_nonneg_right (Nat.le_succ n) h0
+  have h5 : 2 ^ W ≤ 2 ^ W * (c + 1) ^ n * (n + 1) :=
+    le_trans h2 (Nat.le_mul_of_pos_right _ (by omega))
+  omega
+
+/-- **`ScaleBound` at generic operand sizes.** Builds `ExpBound` internally and bounds the scaled
+numerator/denominator. `an + 1 ≤ 2^ka`, `ad + 1 ≤ 2^kad`. -/
+theorem scaleBound_gen {W c d n E nB kc kd kn an ad ka kad : ℕ}
+    (hd1 : 1 ≤ d) (hn1pos : 1 ≤ n) (had1 : 1 ≤ ad) (hWE : W + 2 ≤ E)
+    (hc : c + 1 ≤ 2 ^ kc) (hd : d + 1 ≤ 2 ^ kd) (hn : n ≤ nB) (hn1 : n + 1 ≤ 2 ^ kn)
+    (han : an + 1 ≤ 2 ^ ka) (had : ad + 1 ≤ 2 ^ kad)
+    (hcE : kc ≤ E) (hdE : kd ≤ E) (hanE : ka ≤ E) (hadE : kad ≤ E)
+    (hnumE : W + kc * nB + kn < E) (hdenE : kd * nB + kn * nB + kn < E)
+    (hsnumE : ka + 1 + (W + kc * nB + kn) < E) (hsdenE : kad + 1 + (W + kc * nB + kn) < E) :
+    ScaleBound W c d n E an ad := by
+  have hP : 2 ^ W * (c + 1) ^ n * (n + 1) ≤ 2 ^ (W + kc * nB + kn) := by
+    have hb1 : (c + 1) ^ n ≤ 2 ^ (kc * nB) :=
+      le_trans (pow_le_two_pow hc n) (Nat.pow_le_pow_right (by norm_num) (Nat.mul_le_mul_left _ hn))
+    have hb2 : n + 1 ≤ 2 ^ kn := hn1
+    calc 2 ^ W * (c + 1) ^ n * (n + 1) ≤ 2 ^ W * 2 ^ (kc * nB) * 2 ^ kn :=
+          Nat.mul_le_mul (Nat.mul_le_mul_left _ hb1) hb2
+      _ = 2 ^ (W + kc * nB + kn) := by rw [← pow_add, ← pow_add]
+  have hsum := expSum_add_pow_le W c d n
+  have key : ∀ a ha : ℕ, a + 1 ≤ 2 ^ ha → ha + 1 + (W + kc * nB + kn) < E →
+      a * (FixedPoint.expSum W c d n + 2 ^ W) < 2 ^ E := by
+    intro a ha hab habE
+    have h1 : a * (FixedPoint.expSum W c d n + 2 ^ W)
+        ≤ 2 ^ (ha + 1) * 2 ^ (W + kc * nB + kn) := by
+      calc a * (FixedPoint.expSum W c d n + 2 ^ W)
+            ≤ a * (2 * (2 ^ W * (c + 1) ^ n * (n + 1))) := Nat.mul_le_mul_left _ hsum
+        _ = 2 * a * (2 ^ W * (c + 1) ^ n * (n + 1)) := by ring
+        _ ≤ 2 ^ (ha + 1) * 2 ^ (W + kc * nB + kn) :=
+            Nat.mul_le_mul (by rw [pow_succ]; omega) hP
+    exact lt_of_le_of_lt h1 (by rw [← pow_add]; exact Nat.pow_lt_pow_right (by norm_num) (by omega))
+  refine ⟨expBound_gen hd1 hWE hc hd hn hn1 hcE hdE hnumE hdenE, hn1pos, had1, ?_, ?_, ?_, ?_⟩
+  · exact lt_of_lt_of_le (by omega : an < 2 ^ ka) (Nat.pow_le_pow_right (by norm_num) hanE)
+  · exact lt_of_lt_of_le (by omega : ad < 2 ^ kad) (Nat.pow_le_pow_right (by norm_num) hadE)
+  · exact key an ka han hsnumE
+  · exact key ad kad had hsdenE
+
 /-! ### `Q₀ = max{q : 4 q^{2 r₀} ≤ N}` by the integer root `rootFloorC (2 r₀) ⌊N/4⌋` -/
 
 /-- `Q₀` is the integer `2r₀`-th root of `⌊N/4⌋` (`4 q^{2r₀} ≤ N ⟺ q^{2r₀} ≤ ⌊N/4⌋`). -/
