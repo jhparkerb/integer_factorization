@@ -40,12 +40,32 @@
     (discharge all hyps at coarse `E = 2^30 (B+1)²`, `B = (C+3)·16ℓ²`, `ℓ = lg N`; **the hard ~70%**)
     → `DescentCostTree.cst_eqTtryC` (wrap into `.Cst` via `X.Sz`/`X.Num.coarse` + call-site bounds)
     → `SpaceFinDesc.finB_eqTtryC` (space finiteness). `DescCtx.eqTtryC` exposes only `ok` + `out`.
-  - **Remaining in Phase T:** `detB_ceilDivIntC`/`detB_floorDivIntC`, `detB_kappa0C`, `detB_u0C`,
-    `detB_lstarC`, `detB_tunedC` (compose; mechanical, Sonnet-appropriate); then
-    **`Tuned.detB_tunedC_coarse` (discharge every operand hyp from `Spec` + descent num/den/k
-    bounds — the hard ~70%)**; `DescCtx.cst_tunedC` + `finB_tunedC`; rewire `DescCtx.tunedC`
-    (`DescentTreeComp.lean:608`) to `Tuned.tunedC`, update its value proof to `out_tunedC`, discharge
-    the 3 call-site operand conditions; remove the `tuned` field; then the four gates.
+  - **COST DetB LAYER COMPLETE (green, committed):** `detB_floorDivIntC`, `detB_ceilDivIntC`
+    (mirror `detB_ceilDivNatC`), `detB_kappa0C` (pow2C+mul+divmod, reuses `detB_floorDivIntC`),
+    `detB_u0C` (two `lnhC` `DetB` facts + pow2C + ceilDivIntC; space telescoped via `max`),
+    `detB_lstarC` (six sub-`DetB` facts), `detB_tunedC` (compose `u0C`/`lstarC`/`ygridC` `DetB`
+    facts + the free guard → `DetB (tunedC …) (P.tuned X k) (tU+tL+tG) (telescoped space)`). Each
+    `detB_*` for a composite **takes its sub-evaluators' `DetB` facts as hypotheses** (symbolic
+    costs `tX sX …`), so the coarse layer supplies them. Helpers: `prim.detB_{add,mul,divmod,pow2C}`
+    (`LapSamplerCost.lean`, uniform `C E²`/`C E`), `Primitives.two_pow_natAbs`, `LapCost.bits_int_le`.
+  - **Remaining in Phase T — the hard research tail (`detB_tunedC_coarse`).** The `EqTtry` template
+    (`EqTtryCoarse.detB_eqTtryC_coarse`) discharges operand bounds via dedicated
+    `scaleBound_eqEighth_coarse` / `scaleBound_ttry_coarse` / `expBound_eqEighth_coarse` lemmas
+    (`EqTtryComp.lean:1283–1470`) + `Coarse P (lg N)` (struct `EqTtryComp.lean:646`, built by
+    `coarse_of_spec`:669) + `operandE`/`operandB` + `linear_lt_operandE`, then `omega`. For `tuned`
+    the analogues **must be built new**:
+    * **`LnFixBound`-coarse** for `lnh X` and `lnh Y_k` at the coarse `E` (structure `LnFixBound`
+      `FixedPointRoutines.lean:857`; `detB_lnFixC`:879). Nothing like it exists — new work on the ln
+      series precision. This is the keystone obligation of `detB_lnhC`/`out_lnhC`, plus `hRh`.
+    * **`ScaleBound`-coarse for the `ygrid` exp series** (adapt `scaleBound_eqEighth_coarse`).
+    * **descent `num`/`den`/`k` bounds** at the 3 call-site shapes (root `k=2`, alg `k=min(j+2,J)`,
+      rational `k=J`), feeding the bit bounds `haE`/`hbE`/`hcE`/`hu0E`/`hlsE`/`hygE`/`hnumE`/`hdenE`.
+    * **`ygrid` `ℓ=0` boundary**: `detB_ygridC` needs `0<ℓ`, but the guard allows `ℓ*=0`; need an
+      `ℓ=0` cost variant or a case split in the coarse `hYg`.
+    * κ0h dyadicity + `0<u0raw` (`10≤u0raw` in the good case) from `Spec`.
+  - **Then:** `DescCtx.cst_tunedC` + `finB_tunedC`; rewire `DescCtx.tunedC` (`DescentTreeComp.lean:608`,
+    currently `polyLogC (sc.tuned N) (P.tuned (num/den) k)`) to `Tuned.tunedC`, value via `out_tunedC`,
+    discharge the 3 call-site operand conditions; **remove the `tuned` field**; four gates.
 - **Phase P (discharge `params`): not started.**
 
 ## Locked design — the value machinery (verified)
