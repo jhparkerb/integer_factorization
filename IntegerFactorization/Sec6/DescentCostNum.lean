@@ -227,6 +227,153 @@ theorem Params.num_tuned {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) 
       exact_mod_cast this
     exact ⟨hlg, Nat.zero_le _⟩
 
+/-- `1/2 < ln̂ Y_k` once `Y_k ≥ 4` (`Y_k ≤ N`). -/
+theorem Params.lnh_Yk_gt {P : Params} (hP : P.Spec) (hL : LargeN P.N) (k : ℕ)
+    (h4 : 4 ≤ P.Y k) : (1 : ℚ) / 2 < P.lnh (P.Y k) := by
+  have hYk := (Params.Y_le_Q0 hP hL k).trans (Params.Q0_le_N)
+  have hlk := hP.lnh_nat_err_le_hundredth (m := P.Y k) (by omega) hYk
+  have hl4 : log 4 ≤ log (P.Y k : ℝ) := log_le_log (by norm_num) (by exact_mod_cast h4)
+  have hl4' : (1.38 : ℝ) ≤ log 4 := by
+    have : log (4 : ℝ) = 2 * log 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num
+    linarith [Real.log_two_gt_d9]
+  have := (abs_le.1 hlk).1
+  have h : ((1 : ℚ) / 2 : ℝ) < (P.lnh (P.Y k) : ℝ) := by
+    push_cast; linarith
+  exact_mod_cast h
+
+/-- `u₀ ∈ [1, lg N]` inside the range guard (`Params.num_u` without the output guard). -/
+theorem Params.u0raw_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) (Y : ℚ) (k : ℕ)
+    (hc : 2 ≤ Y ∧ Y ≤ P.N ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k) (hY : Y.den ≤ P.N) :
+    0 < P.u0raw Y k ∧ P.u0raw Y k ≤ lg P.N := by
+  obtain ⟨hY2, hYN, hk2, hkJ, h4⟩ := id hc
+  have hlog := hL.logN
+  have hlg := log_le_lg P.N
+  have hN4 := hP.four_le_N
+  have hYnum : Y.num ≤ (P.N : ℤ) ^ 2 := by
+    have h1 : (Y : ℚ) * Y.den = Y.num := Rat.mul_den_eq_num Y
+    have h2 : (Y.num : ℚ) ≤ (P.N : ℚ) ^ 2 := by
+      rw [← h1, sq]
+      have : (Y.den : ℚ) ≤ P.N := by exact_mod_cast hY
+      have : (0 : ℚ) ≤ Y.den := by positivity
+      have : (0 : ℚ) ≤ Y := by linarith
+      nlinarith
+    exact_mod_cast h2
+  have hYd : Y.den ≤ P.N ^ 2 := hY.trans (Nat.le_self_pow (by norm_num) _)
+  have hYN2 : Y ≤ (P.N : ℚ) ^ 2 := by
+    have : (P.N : ℚ) ≤ (P.N : ℚ) ^ 2 := by
+      have : (1 : ℚ) ≤ P.N := by exact_mod_cast (show 1 ≤ P.N by omega)
+      nlinarith
+    linarith
+  obtain ⟨-, hlnY⟩ := hP.lnh_spec Y hY2 hYN2 hYnum hYd
+  have hη : (2⁻¹ : ℝ) ^ P.Plog ≤ 1 / 100 := Params.eta_le
+  have hYr : (2 : ℝ) ≤ (Y : ℝ) := by exact_mod_cast hY2
+  have hlY2 : log 2 ≤ log (Y : ℝ) := log_le_log (by norm_num) hYr
+  have hlnYpos : (0 : ℝ) < (P.lnh Y : ℝ) := by
+    have := (abs_le.1 hlnY).1
+    have h2 : (0.69 : ℝ) ≤ log 2 := by linarith [Real.log_two_gt_d9]
+    have hc : ((Y : ℚ) : ℝ) = (Y : ℝ) := rfl
+    linarith
+  have hlnY' : (P.lnh Y : ℝ) ≤ log (P.N : ℝ) + 1 := by
+    have hlY : log (Y : ℝ) ≤ log (P.N : ℝ) := by
+      apply log_le_log (by linarith)
+      exact_mod_cast hYN
+    have := (abs_le.1 hlnY).2
+    have hc : ((Y : ℚ) : ℝ) = (Y : ℝ) := rfl
+    linarith
+  have hYk := (Params.Y_le_Q0 hP hL k).trans (Params.Q0_le_N)
+  have hlk := hP.lnh_nat_err_le_hundredth (m := P.Y k) (by omega) hYk
+  have hl4 : log 4 ≤ log (P.Y k : ℝ) := log_le_log (by norm_num) (by exact_mod_cast h4)
+  have hl4' : (1.38 : ℝ) ≤ log 4 := by
+    have : log (4 : ℝ) = 2 * log 2 := by
+      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num
+    linarith [Real.log_two_gt_d9]
+  have hden : (3 : ℝ) ≤ 4 * ((P.lnh (P.Y k) : ℝ) - 1 / 2) := by
+    have := (abs_le.1 hlk).1
+    linarith
+  unfold Params.u0raw
+  constructor
+  · apply Int.ceil_pos.2
+    have : (0 : ℝ) < ((P.lnh Y / (4 * (P.lnh (P.Y k) - 1 / 2)) : ℚ) : ℝ) := by
+      push_cast
+      exact div_pos hlnYpos (by linarith)
+    exact_mod_cast this
+  · apply Int.ceil_le.2
+    have : ((P.lnh Y / (4 * (P.lnh (P.Y k) - 1 / 2)) : ℚ) : ℝ) ≤ ((lg P.N : ℤ) : ℝ) := by
+      push_cast
+      rw [div_le_iff₀ (by linarith)]
+      have : (0 : ℝ) ≤ lg P.N := by positivity
+      nlinarith
+    exact_mod_cast this
+
+/-- `L_grid ≤ 61 (lg N)²`. -/
+theorem Params.Lgrid_le {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+    P.Lgrid ≤ 61 * lg P.N ^ 2 := by
+  have hu := Params.ucap_le_log hP hL
+  have hlg := log_le_lg P.N
+  have hlogN := hL.logN
+  have hlq := abs_le.1 (Params.ℓQ_near hP hL)
+  have hQ0 := (Params.Q0_facts hP hL).1
+  have hlogQ : log (P.Q0 : ℝ) ≤ log (P.N : ℝ) :=
+    log_le_log (by linarith) (by exact_mod_cast Params.Q0_le_N)
+  have hu0 : (0 : ℝ) ≤ P.ucap := Nat.cast_nonneg _
+  have hℓ0 : (0 : ℝ) ≤ log (P.N : ℝ) := by linarith
+  have hlQ1 : 1 ≤ log (P.Q0 : ℝ) := by
+    rw [Real.le_log_iff_exp_le (by linarith)]; linarith [Real.exp_one_lt_d9]
+  have hm : (P.ucap : ℝ) * (P.ℓQ : ℝ) ≤ (5 * log (P.N : ℝ)) * (log (P.N : ℝ) + 1) :=
+    mul_le_mul hu (by linarith [hlq.2]) (by linarith [hlq.1]) (by linarith)
+  unfold Params.Lgrid
+  apply Nat.ceil_le.2
+  have hl1 : (1 : ℝ) ≤ lg P.N := by exact_mod_cast one_le_lg P.N
+  have hLL : log (P.N : ℝ) * (log (P.N : ℝ) + 1) ≤ (lg P.N : ℝ) * ((lg P.N : ℝ) + 1) :=
+    mul_le_mul hlg (by linarith) (by linarith) (by linarith)
+  have key : 6 * (P.ucap : ℝ) * (P.ℓQ : ℝ) ≤ 61 * (lg P.N : ℝ) ^ 2 := by
+    nlinarith [hm, hLL, hl1]
+  have : ((6 * (P.ucap : ℚ) * P.ℓQ : ℚ) : ℝ) ≤ (((61 * lg P.N ^ 2 : ℕ) : ℚ) : ℝ) := by
+    push_cast; exact key
+  exact_mod_cast this
+
+/-- The parameter facts `tunedC` uses, for large `N` (`Tuned.Coarse`). -/
+theorem Params.tunedCoarse {P : Params} (hP : P.Spec) (hL : LargeN P.N)
+    (hPlog : P.Plog ≤ lg P.N) : Tuned.Coarse P (lg P.N) where
+  hℓ := one_le_lg _
+  hN := LapCost.lt_two_pow_lg P.N
+  hPlog1 := by have := Params.Plog_ge (P := P); omega
+  hPlog := hPlog
+  hκ := hP.κ0h_spec.1
+  hκ0 := by
+    have h := (abs_le.1 hP.κ0h_spec.2).1
+    have hη : (2⁻¹ : ℝ) ^ P.Plog ≤ 1 / 100 := Params.eta_le
+    have := Params.κ0_bounds.1
+    have : (0 : ℝ) ≤ (P.κ0h : ℝ) := by linarith
+    exact_mod_cast this
+  hκ1 := by
+    have h := (abs_le.1 hP.κ0h_spec.2).2
+    have hη : (2⁻¹ : ℝ) ^ P.Plog ≤ 1 / 100 := Params.eta_le
+    have := Params.κ0_bounds.2
+    have : (P.κ0h : ℝ) ≤ 1 := by linarith
+    exact_mod_cast this
+  hucap0 := by
+    unfold Params.ucap
+    apply Nat.ceil_pos.2
+    have hΥ := abs_le.1 hP.Υh_near
+    have : (0 : ℝ) < 4 * (P.Υh : ℝ) := by linarith [hL.U]
+    exact_mod_cast this
+  hucap := by
+    have hu := Params.ucap_le_log hP hL
+    have hlg := log_le_lg P.N
+    have : (P.ucap : ℝ) ≤ ((5 * lg P.N : ℕ) : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+  hY := fun k => (Params.Y_le_Q0 hP hL k).trans Params.Q0_le_N
+  hLgrid := Params.Lgrid_le hP hL
+  hu0 := fun X k hin hXd => Params.u0raw_facts hP hL X k hin hXd
+  hlnY := fun k h4 => Params.lnh_Yk_gt hP hL k h4
+  hyg := fun X k hin hXd hout => by
+    have h4Q := (Params.num_sizes hP hL).1
+    have := (Params.num_tuned hP hL X k hXd h4Q).2
+    rw [Tuned.tuned_eq, if_pos hin, if_pos hout] at this
+    exact this
+
 /-- `Λ_{1/3}(x) ≤ ln x` for `ln x ≥ 1` (local copy, avoiding a `Sec6/CharStep2` import). -/
 theorem Lambda13_le_log_local {x : ℝ} (hx : 1 ≤ log x) (hx0 : 0 < x) :
     Lambda13 x ≤ log x := by
@@ -396,7 +543,8 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     L1h_rat := hL1rat
     Λ13h_rat := hΛrat
     L1h_dyadic := hP.dyadic.1
-    Λ13h_dyadic := hP.dyadic.2.2.1 }
+    Λ13h_dyadic := hP.dyadic.2.2.1
+    tuned_coarse := Params.tunedCoarse hP hL hPlog }
   · have h6 : 6 * X.C.P.W ≤ X.C.P.M := X.C.six_W_le_M
     have hM1 := (Params.M_log hP hL).2.2
     have : (1 : ℝ) ≤ X.C.P.M := hM1

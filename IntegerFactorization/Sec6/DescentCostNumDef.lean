@@ -1,6 +1,7 @@
 module
 
 public import IntegerFactorization.Sec6.DescentCostOps
+public import IntegerFactorization.Sec6.TunedCoarse
 
 @[expose] public section
 
@@ -126,6 +127,8 @@ structure Num (X : DescCtx) : Prop where
   L1h_dyadic : IsDyadic 30 X.C.P.L1h
   /-- `Λ̂_{1/3}` is a multiple of `2^{-30}`. -/
   Λ13h_dyadic : IsDyadic 30 X.C.P.Λ13h
+  /-- The parameter facts of `Tuned.tunedC` (the operand bounds of `Tuned.detB_tunedC_ctx`). -/
+  tuned_coarse : Tuned.Coarse X.C.P (lg X.C.N)
 
 end DescCtx
 
