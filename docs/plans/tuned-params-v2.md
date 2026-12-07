@@ -66,7 +66,14 @@
       `x.den ≤ x.num.toNat`) and raw scale bounds, supplies `detB_lnhC`'s hyps via `lnFixBound_gen`/
       `lnFixRh_gen`. NOTE the call sites pass `X* = (num:ℚ)/den`, so `lnhC` sees the REDUCED
       `X.num.toNat`/`X.den` (≤ raw `num`/`den`); the size bounds transfer (reduction only shrinks).
-    * **`ScaleBound`-coarse for the `ygrid` exp series** (adapt `scaleBound_eqEighth_coarse`).
+    * **`ScaleBound`-coarse — DONE (commit `137f46f`).** `Tuned.expBound_gen` + `Tuned.scaleBound_gen`
+      (`TunedComp.lean`, after `detB_lnhC_coarse`): `ExpBound`/`ScaleBound` at ANY operand sizes
+      (`c+1≤2^kc`, `d+1≤2^kd`, `n≤nB`, `n+1≤2^kn`, `an+1≤2^ka`, `ad+1≤2^kad`) under dominating-`E`
+      hypotheses. New ingredient vs `lnFixBound_gen`: the series denominator factorial, bounded
+      `n! ≤ n^n ≤ 2^{kn·n}` (`Nat.factorial_le_pow` + `pow_le_two_pow`). Helper `expSum_add_pow_le`
+      (`expSum+2^W ≤ 2·(2^W(c+1)^n(n+1))`). Still TODO: a `detB_ygridC_coarse` wrapper instantiating
+      `scaleBound_gen` for the `ygrid` scale `ygT = -ℓ/(10 ucap)` (bound `expW`/`expM`/reduced
+      num/den/`max 1 yk` in terms of `ℓ,ucap,P.Plog`), mirroring `detB_lnhC_coarse`.
     * **descent `num`/`den`/`k` bounds** at the 3 call-site shapes (root `k=2`, alg `k=min(j+2,J)`,
       rational `k=J`), feeding the bit bounds `haE`/`hbE`/`hcE`/`hu0E`/`hlsE`/`hygE`/`hnumE`/`hdenE`.
     * **`ygrid` `ℓ=0` boundary**: `detB_ygridC` needs `0<ℓ`, but the guard allows `ℓ*=0`; need an
