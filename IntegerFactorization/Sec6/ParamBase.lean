@@ -490,4 +490,457 @@ theorem paramKappa0h_eq {N : ℕ} (hN : Nalg < N) :
 
 end Primitives
 
+/-! ### The `expCeil` fields -/
+
+namespace FixedPoint
+
+/-- The terms `⌊2^W cⁱ/(dⁱ i!)⌋` depend on `(c, d)` only through the ratio `c/d`: scaling both by
+`k > 0` leaves the series unchanged. -/
+theorem expSum_scale (W c d n k : ℕ) (hk : 0 < k) :
+    expSum W (k * c) (k * d) n = expSum W c d n := by
+  unfold expSum
+  refine Finset.sum_congr rfl fun i _ => ?_
+  unfold expTerm
+  have hk' : 0 < k ^ i := pow_pos hk i
+  rw [mul_pow, mul_pow, show 2 ^ W * (k ^ i * c ^ i) = k ^ i * (2 ^ W * c ^ i) by ring,
+    show k ^ i * d ^ i * i.factorial = k ^ i * (d ^ i * i.factorial) by ring]
+  exact Nat.mul_div_mul_left _ _ hk'
+
+/-- `expSum` at `(c, d)` is `expSum` at the reduced `t = c/d`: the representation of the ratio
+does not matter. -/
+theorem expSum_ratio (W c d n : ℕ) (hd : 1 ≤ d) :
+    expSum W ((c : ℚ) / d).num.toNat ((c : ℚ) / d).den n = expSum W c d n := by
+  set t : ℚ := (c : ℚ) / d with ht
+  have hd0 : (0 : ℚ) < d := by exact_mod_cast hd
+  have ht0 : 0 ≤ t := by rw [ht]; positivity
+  have hnum : (((t.num.toNat : ℕ) : ℤ)) = t.num := Int.toNat_of_nonneg (Rat.num_nonneg.2 ht0)
+  have hb : 1 ≤ t.den := t.den_pos
+  have hcross : t.num.toNat * d = c * t.den := by
+    have h1 : (t.num : ℚ) / t.den = (c : ℚ) / d := by rw [Rat.num_div_den, ht]
+    have hb0 : (0 : ℚ) < t.den := by exact_mod_cast hb
+    rw [div_eq_div_iff hb0.ne' hd0.ne'] at h1
+    have h2 : (((t.num.toNat : ℕ) : ℤ) : ℚ) * d = c * t.den := by rw [hnum]; exact h1
+    exact_mod_cast h2
+  have e1 := expSum_scale W c d n t.den hb
+  have e2 := expSum_scale W t.num.toNat t.den n d (by omega)
+  rw [← e1, ← e2]
+  congr 1
+  · rw [mul_comm t.den c, ← hcross, mul_comm]
+  · rw [mul_comm]
+
+end FixedPoint
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- The pass of `expSumC` returns `expStep` on every coin sequence. -/
+theorem out_expPass (c d : ℤ) (u : Unit) (st : ℤ × ℤ × ℤ × ℤ) (ω : ℕ → Bool) :
+    (prim.expPass c d u st).out ω = some (expStep c d st) := by
+  unfold expPass expStep
+  by_cases h : st.2.1 = 0
+  · rw [dif_pos h, if_pos h]; rfl
+  · rw [dif_neg h, if_neg h, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+      DetCost.out_run, Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some,
+      Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind, DetCost.out_run,
+      Option.bind_some, Comp.out_bind, DetCost.out_run, Option.bind_some]
+    rfl
+
+/-- `expSumC` returns `expSum W c d n` on every coin sequence (`1 ≤ d`). -/
+theorem out_expSumC (W c d n : ℕ) (hd : 1 ≤ d) (ω : ℕ → Bool) :
+    (prim.expSumC W (c : ℤ) (d : ℤ) n).out ω = some ((expSum W c d n : ℕ) : ℤ) := by
+  have h0 : ((2 : ℤ) ^ W, (1 : ℤ), (0 : ℤ), (0 : ℤ)) = expState W c d 0 := by
+    simp [expState, expSum]
+  unfold expSumC
+  rw [Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind,
+    Comp.out_iterate_foldl (step := prim.expPass (c : ℤ) (d : ℤ))
+      (fun _ st => expStep (c : ℤ) (d : ℤ) st) (fun x st ω => prim.out_expPass _ _ x st ω),
+    Option.bind_some, h0, foldl_expPass_state hd n]
+  rfl
+
+/-- `expCeilC` returns `⌈expSum W c d n/2^W⌉` on every coin sequence (`1 ≤ d`). -/
+theorem out_expCeilC (W c d n : ℕ) (hd : 1 ≤ d) (ω : ℕ → Bool) :
+    (prim.expCeilC W (c : ℤ) (d : ℤ) n).out ω =
+      some (-((-((expSum W c d n : ℕ) : ℤ)) / 2 ^ W)) := by
+  have hD : ((2 : ℤ) ^ W) ≠ 0 := by positivity
+  unfold expCeilC
+  rw [Comp.out_bind, prim.out_expSumC W c d n hd, Option.bind_some, Comp.out_bind,
+    Primitives.out_pow2C prim, Option.bind_some, dif_neg hD, Comp.out_bind, DetCost.out_run,
+    Option.bind_some]
+  rfl
+
+end Primitives
+
+namespace FixedPoint
+
+/-- `m = ⌈2c/d⌉` as the integer the `divmod` of the chain returns, negated. -/
+theorem expM_ratio (c d : ℕ) (hd : 1 ≤ d) :
+    expM ((c : ℚ) / d) = (-((-(2 * (c : ℤ))) / (d : ℤ))).toNat := by
+  unfold expM
+  rw [abs_of_nonneg (by positivity)]
+  have h : 2 * ((c : ℚ) / d) = ((2 * (c : ℤ) : ℤ) : ℚ) / ((d : ℕ) : ℚ) := by
+    push_cast; ring
+  rw [h, ← Int.ceil_toNat, Rat.ceil_intCast_div_natCast]
+
+end FixedPoint
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- **`⌈exp t⌉` at precision `P_log` for a ratio `t = c/d`** (the final step of `paramBCore`, for
+an arbitrary ratio): `m = ⌈2t⌉` by one `mul` and one `divmod`, then `expCeilC` at the working
+precision `W = 2 P_log + m + 8` with `n = m + W + 2` terms. The series depends on `(c, d)` only
+through `c/d` (`expSum_ratio`), so no reduction to lowest terms is needed. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow HMul.hMul@Nat rPrec]
+noncomputable def paramExpC (Pl : ℕ) (c d : ℤ) : Comp ℕ :=
+  (prim.mul 2 c).run >>=ᶜ fun c2 =>
+  if hd : d = 0 then Comp.pure 0 else
+  (prim.divmod (-c2) d hd).run >>=ᶜ fun mq =>
+  prim.expCeilC (2 * Pl + (-mq.1).toNat + 8) c d
+      ((-mq.1).toNat + (2 * Pl + (-mq.1).toNat + 8) + 2) >>=ᶜ fun Bz =>
+  Comp.pure Bz.toNat
+
+theorem ok_paramExpC (Pl : ℕ) (c d : ℤ) : (prim.paramExpC Pl c d).Ok := by
+  rw [paramExpC]
+  refine Comp.ok_bind (DetCost.ok_run _) fun _ => ?_
+  split
+  · exact Comp.ok_pure _
+  · exact Comp.ok_bind (DetCost.ok_run _) fun _ =>
+      Comp.ok_bind (prim.ok_expCeilC _ _ _ _) fun _ => Comp.ok_pure _
+
+/-- `paramExpC Pl c d` returns `expCeil Pl (c/d)` for `c ≥ 0`, `d > 0`. -/
+theorem out_paramExpC (Pl : ℕ) (c d : ℤ) (hc : 0 ≤ c) (hd : 0 < d) (ω : ℕ → Bool) :
+    (prim.paramExpC Pl c d).out ω =
+      some (_root_.IntegerFactorization.expCeil Pl ((c : ℚ) / d)) := by
+  lift c to ℕ using hc
+  lift d to ℕ using hd.le
+  have hd1 : 1 ≤ d := by exact_mod_cast hd
+  have hdne : ((d : ℕ) : ℤ) ≠ 0 := by exact_mod_cast (by omega : d ≠ 0)
+  have ht0 : (0 : ℚ) ≤ ((c : ℤ) : ℚ) / ((d : ℤ) : ℚ) := by positivity
+  have hq : (((c : ℤ) : ℚ) / ((d : ℤ) : ℚ)) = ((c : ℕ) : ℚ) / ((d : ℕ) : ℚ) := by push_cast; ring
+  rw [paramExpC, Comp.out_bind, DetCost.out_run, Option.bind_some, dif_neg hdne, Comp.out_bind,
+    DetCost.out_run, Option.bind_some, Comp.out_bind,
+    prim.out_expCeilC _ c d _ hd1, Option.bind_some, hq]
+  change some _ = some _
+  congr 1
+  rw [expCeil_eq_num Pl (by positivity), ← expM_ratio c d hd1]
+  have hW : 2 * Pl + expM ((c : ℚ) / d) + 8 = expW Pl ((c : ℚ) / d) := rfl
+  dsimp only
+  rw [hW, expSum_ratio _ c d _ hd1]
+
+end Primitives
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- `t = x/2^s`: the power `2^s` by `pow2C`, then `paramExpC`. -/
+noncomputable def paramExpOverPowC (Pl : ℕ) (x : ℤ) (s : ℕ) : Comp ℕ :=
+  prim.pow2C s >>=ᶜ fun D => prim.paramExpC Pl x D
+
+theorem ok_paramExpOverPowC (Pl : ℕ) (x : ℤ) (s : ℕ) : (prim.paramExpOverPowC Pl x s).Ok :=
+  Comp.ok_bind (prim.ok_pow2C _) fun _ => prim.ok_paramExpC _ _ _
+
+theorem out_paramExpOverPowC (Pl : ℕ) (x : ℤ) (s : ℕ) (hx : 0 ≤ x) (ω : ℕ → Bool) :
+    (prim.paramExpOverPowC Pl x s).out ω =
+      some (_root_.IntegerFactorization.expCeil Pl ((x : ℚ) / 2 ^ s)) := by
+  rw [paramExpOverPowC, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some,
+    prim.out_paramExpC _ _ _ hx (by positivity)]
+  push_cast
+  rfl
+
+/-- `t = k x/2^s` for a literal `k`: the product `k x` by `mul`, then `paramExpOverPowC`. -/
+noncomputable def paramExpMulC (Pl : ℕ) (k : ℤ) (s : ℕ) (x : ℤ) : Comp ℕ :=
+  (prim.mul k x).run >>=ᶜ fun c => prim.paramExpOverPowC Pl c s
+
+theorem ok_paramExpMulC (Pl : ℕ) (k : ℤ) (s : ℕ) (x : ℤ) : (prim.paramExpMulC Pl k s x).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => prim.ok_paramExpOverPowC _ _ _
+
+theorem out_paramExpMulC (Pl : ℕ) (k : ℤ) (s : ℕ) (x : ℤ) (hk : 0 ≤ k) (hx : 0 ≤ x)
+    (ω : ℕ → Bool) :
+    (prim.paramExpMulC Pl k s x).out ω =
+      some (_root_.IntegerFactorization.expCeil Pl ((k : ℚ) * x / 2 ^ s)) := by
+  rw [paramExpMulC, Comp.out_bind, DetCost.out_run, Option.bind_some,
+    prim.out_paramExpOverPowC _ _ _ (mul_nonneg hk hx)]
+  push_cast
+  rfl
+
+/-- `t = k x/(q 2^{30})` for literals `k`, `q`: `k x`, `2^{30}` and `q 2^{30}` by `mul`/`pow2C`,
+then `paramExpC`. -/
+noncomputable def paramExpFracC (Pl : ℕ) (k q : ℤ) (x : ℤ) : Comp ℕ :=
+  (prim.mul k x).run >>=ᶜ fun c =>
+  prim.pow2C 30 >>=ᶜ fun D =>
+  (prim.mul q D).run >>=ᶜ fun d => prim.paramExpC Pl c d
+
+theorem ok_paramExpFracC (Pl : ℕ) (k q x : ℤ) : (prim.paramExpFracC Pl k q x).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => Comp.ok_bind (prim.ok_pow2C _) fun _ =>
+    Comp.ok_bind (DetCost.ok_run _) fun _ => prim.ok_paramExpC _ _ _
+
+theorem out_paramExpFracC (Pl : ℕ) (k q x : ℤ) (hk : 0 ≤ k) (hq : 0 < q) (hx : 0 ≤ x)
+    (ω : ℕ → Bool) :
+    (prim.paramExpFracC Pl k q x).out ω =
+      some (_root_.IntegerFactorization.expCeil Pl ((k : ℚ) * x / (q * 2 ^ 30))) := by
+  rw [paramExpFracC, Comp.out_bind, DetCost.out_run, Option.bind_some, Comp.out_bind,
+    Primitives.out_pow2C prim, Option.bind_some, Comp.out_bind, DetCost.out_run,
+    Option.bind_some, prim.out_paramExpC _ _ _ (mul_nonneg hk hx) (mul_pos hq (by positivity))]
+  push_cast
+  rfl
+
+/-- `t = k L²/2^{60}` for a literal `k`: `L·L` by `mul`, then `paramExpMulC` at `s = 60`. -/
+noncomputable def paramExpSqC (Pl : ℕ) (k : ℤ) (L : ℤ) : Comp ℕ :=
+  (prim.mul L L).run >>=ᶜ fun sq => prim.paramExpMulC Pl k 60 sq
+
+theorem ok_paramExpSqC (Pl : ℕ) (k L : ℤ) : (prim.paramExpSqC Pl k L).Ok :=
+  Comp.ok_bind (DetCost.ok_run _) fun _ => prim.ok_paramExpMulC _ _ _ _
+
+theorem out_paramExpSqC (Pl : ℕ) (k L : ℤ) (hk : 0 ≤ k) (ω : ℕ → Bool) :
+    (prim.paramExpSqC Pl k L).out ω =
+      some (_root_.IntegerFactorization.expCeil Pl ((k : ℚ) * (L * L) / 2 ^ 60)) := by
+  rw [paramExpSqC, Comp.out_bind, DetCost.out_run, Option.bind_some,
+    prim.out_paramExpMulC _ _ _ _ hk (mul_self_nonneg L)]
+  push_cast
+  rfl
+
+end Primitives
+
+
+namespace Primitives
+
+variable (prim : Primitives)
+
+open FixedPoint ParamB
+
+/-- `G` as `⌈exp t⌉` from the numerator `x` of its base (`MulC`). -/
+noncomputable def paramGC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (3 : ℤ) 30 x
+
+theorem ok_paramGC (Pl : ℕ) (x : ℤ) : (prim.paramGC Pl x).Ok :=
+  prim.ok_paramExpMulC _ _ _ _
+
+theorem paramGC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).G = _root_.IntegerFactorization.expCeil (Plog N)
+      (((3 : ℤ) : ℚ) * (((rt23 N : ℕ) : ℤ) : ℚ) / 2 ^ 30) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (3 * Λ23hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ23hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramGC` on the base numerator returns the field `G` of `Params.ofN N`. -/
+theorem out_paramGC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramGC (Plog N) (((rt23 N : ℕ) : ℤ))).out ω = some (Params.ofN N).G := by
+  rw [paramGC_eq hN, paramGC, prim.out_paramExpMulC _ _ _ _ (by norm_num) (by positivity)]
+
+/-- `Mpre` as `⌈exp t⌉` from the numerator `x` of its base (`MulC`). -/
+noncomputable def paramMpreC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (8 : ℤ) 30 x
+
+theorem ok_paramMpreC (Pl : ℕ) (x : ℤ) : (prim.paramMpreC Pl x).Ok :=
+  prim.ok_paramExpMulC _ _ _ _
+
+theorem paramMpreC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Mpre = _root_.IntegerFactorization.expCeil (Plog N)
+      (((8 : ℤ) : ℚ) * (((rt23 N : ℕ) : ℤ) : ℚ) / 2 ^ 30) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (8 * Λ23hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ23hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramMpreC` on the base numerator returns the field `Mpre` of `Params.ofN N`. -/
+theorem out_paramMpreC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramMpreC (Plog N) (((rt23 N : ℕ) : ℤ))).out ω = some (Params.ofN N).Mpre := by
+  rw [paramMpreC_eq hN, paramMpreC, prim.out_paramExpMulC _ _ _ _ (by norm_num) (by positivity)]
+
+/-- `Kξ` as `⌈exp t⌉` from the numerator `x` of its base (`SqC`). -/
+noncomputable def paramKxiC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpSqC Pl (30 : ℤ) x
+
+theorem ok_paramKxiC (Pl : ℕ) (x : ℤ) : (prim.paramKxiC Pl x).Ok :=
+  prim.ok_paramExpSqC _ _ _
+
+theorem paramKxiC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Kξ = _root_.IntegerFactorization.expCeil (Plog N)
+      (((30 : ℤ) : ℚ) * ((L2num N : ℚ) * (L2num N : ℚ)) / 2 ^ 60) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (30 * L2hVal N ^ 2) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), L2hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramKxiC` on the base numerator returns the field `Kξ` of `Params.ofN N`. -/
+theorem out_paramKxiC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramKxiC (Plog N) (L2num N)).out ω = some (Params.ofN N).Kξ := by
+  rw [paramKxiC_eq hN, paramKxiC, prim.out_paramExpSqC _ _ _ (by norm_num)]
+
+/-- `Sskew` as `⌈exp t⌉` from the numerator `x` of its base (`OverPowC`). -/
+noncomputable def paramSskewC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpOverPowC Pl x 31
+
+theorem ok_paramSskewC (Pl : ℕ) (x : ℤ) : (prim.paramSskewC Pl x).Ok :=
+  prim.ok_paramExpOverPowC _ _ _
+
+theorem paramSskewC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Sskew = _root_.IntegerFactorization.expCeil (Plog N)
+      ((((rt N : ℕ) : ℤ) : ℚ) / 2 ^ 31) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (Λ13hVal N / 2) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramSskewC` on the base numerator returns the field `Sskew` of `Params.ofN N`. -/
+theorem out_paramSskewC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramSskewC (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).Sskew := by
+  rw [paramSskewC_eq hN, paramSskewC, prim.out_paramExpOverPowC _ _ _ (by positivity)]
+
+/-- `Mbins` as `⌈exp t⌉` from the numerator `x` of its base (`FracC`). -/
+noncomputable def paramMbinsC (Pl : ℕ) (x : ℤ) : Comp ℕ :=
+  prim.paramExpFracC Pl (19 : ℤ) (100 : ℤ) x
+
+theorem ok_paramMbinsC (Pl : ℕ) (x : ℤ) : (prim.paramMbinsC Pl x).Ok :=
+  prim.ok_paramExpFracC _ _ _ _
+
+theorem paramMbinsC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Mbins = _root_.IntegerFactorization.expCeil (Plog N)
+      (((19 : ℤ) : ℚ) * (((rt N : ℕ) : ℤ) : ℚ) / (((100 : ℤ) : ℚ) * 2 ^ 30)) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (19 / 100 * Λ13hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramMbinsC` on the base numerator returns the field `Mbins` of `Params.ofN N`. -/
+theorem out_paramMbinsC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramMbinsC (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).Mbins := by
+  rw [paramMbinsC_eq hN, paramMbinsC,
+    prim.out_paramExpFracC _ _ _ _ (by norm_num) (by norm_num) (by positivity)]
+
+/-- `Mwed` as `⌈exp t⌉` from the numerator `x` of its base (`SqC`). -/
+noncomputable def paramMwedC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpSqC Pl (45 : ℤ) x
+
+theorem ok_paramMwedC (Pl : ℕ) (x : ℤ) : (prim.paramMwedC Pl x).Ok :=
+  prim.ok_paramExpSqC _ _ _
+
+theorem paramMwedC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Mwed = _root_.IntegerFactorization.expCeil (Plog N)
+      (((45 : ℤ) : ℚ) * ((L2num N : ℚ) * (L2num N : ℚ)) / 2 ^ 60) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (45 * L2hVal N ^ 2) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), L2hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramMwedC` on the base numerator returns the field `Mwed` of `Params.ofN N`. -/
+theorem out_paramMwedC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramMwedC (Plog N) (L2num N)).out ω = some (Params.ofN N).Mwed := by
+  rw [paramMwedC_eq hN, paramMwedC, prim.out_paramExpSqC _ _ _ (by norm_num)]
+
+/-- `H0` as `⌈exp t⌉` from the numerator `x` of its base (`FracC`). -/
+noncomputable def paramH0C (Pl : ℕ) (x : ℤ) : Comp ℕ :=
+  prim.paramExpFracC Pl (21 : ℤ) (5 : ℤ) x
+
+theorem ok_paramH0C (Pl : ℕ) (x : ℤ) : (prim.paramH0C Pl x).Ok :=
+  prim.ok_paramExpFracC _ _ _ _
+
+theorem paramH0C_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).H0 = _root_.IntegerFactorization.expCeil (Plog N)
+      (((21 : ℤ) : ℚ) * (((rt N : ℕ) : ℤ) : ℚ) / (((5 : ℤ) : ℚ) * 2 ^ 30)) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (21 / 5 * Λ13hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramH0C` on the base numerator returns the field `H0` of `Params.ofN N`. -/
+theorem out_paramH0C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramH0C (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).H0 := by
+  rw [paramH0C_eq hN, paramH0C,
+    prim.out_paramExpFracC _ _ _ _ (by norm_num) (by norm_num) (by positivity)]
+
+/-- `K0` as `⌈exp t⌉` from the numerator `x` of its base (`SqC`). -/
+noncomputable def paramK0C (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpSqC Pl (160 : ℤ) x
+
+theorem ok_paramK0C (Pl : ℕ) (x : ℤ) : (prim.paramK0C Pl x).Ok :=
+  prim.ok_paramExpSqC _ _ _
+
+theorem paramK0C_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).K0 = _root_.IntegerFactorization.expCeil (Plog N)
+      (((160 : ℤ) : ℚ) * ((L2num N : ℚ) * (L2num N : ℚ)) / 2 ^ 60) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (160 * L2hVal N ^ 2) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), L2hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramK0C` on the base numerator returns the field `K0` of `Params.ofN N`. -/
+theorem out_paramK0C {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramK0C (Plog N) (L2num N)).out ω = some (Params.ofN N).K0 := by
+  rw [paramK0C_eq hN, paramK0C, prim.out_paramExpSqC _ _ _ (by norm_num)]
+
+/-- `Egcd` as `⌈exp t⌉` from the numerator `x` of its base (`OverPowC`). -/
+noncomputable def paramEgcdC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpOverPowC Pl x 30
+
+theorem ok_paramEgcdC (Pl : ℕ) (x : ℤ) : (prim.paramEgcdC Pl x).Ok :=
+  prim.ok_paramExpOverPowC _ _ _
+
+theorem paramEgcdC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Egcd = _root_.IntegerFactorization.expCeil (Plog N)
+      ((((rtL1q N : ℕ) : ℤ) : ℚ) / 2 ^ 30) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (L1qhVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), L1qhVal_eq hN]
+  congr 1
+
+/-- `paramEgcdC` on the base numerator returns the field `Egcd` of `Params.ofN N`. -/
+theorem out_paramEgcdC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramEgcdC (Plog N) (((rtL1q N : ℕ) : ℤ))).out ω = some (Params.ofN N).Egcd := by
+  rw [paramEgcdC_eq hN, paramEgcdC, prim.out_paramExpOverPowC _ _ _ (by positivity)]
+
+/-- `Kch` as `⌈exp t⌉` from the numerator `x` of its base (`FracC`). -/
+noncomputable def paramKchC (Pl : ℕ) (x : ℤ) : Comp ℕ :=
+  prim.paramExpFracC Pl (8 : ℤ) (15 : ℤ) x
+
+theorem ok_paramKchC (Pl : ℕ) (x : ℤ) : (prim.paramKchC Pl x).Ok :=
+  prim.ok_paramExpFracC _ _ _ _
+
+theorem paramKchC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Kch = _root_.IntegerFactorization.expCeil (Plog N)
+      (((8 : ℤ) : ℚ) * (((rt N : ℕ) : ℤ) : ℚ) / (((15 : ℤ) : ℚ) * 2 ^ 30)) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (8 / 15 * Λ13hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramKchC` on the base numerator returns the field `Kch` of `Params.ofN N`. -/
+theorem out_paramKchC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramKchC (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).Kch := by
+  rw [paramKchC_eq hN, paramKchC,
+    prim.out_paramExpFracC _ _ _ _ (by norm_num) (by norm_num) (by positivity)]
+
+/-- `Tout` as `⌈exp t⌉` from the numerator `x` of its base (`MulC`). -/
+noncomputable def paramToutC (Pl : ℕ) (x : ℤ) : Comp ℕ := prim.paramExpMulC Pl (2 : ℤ) 30 x
+
+theorem ok_paramToutC (Pl : ℕ) (x : ℤ) : (prim.paramToutC Pl x).Ok :=
+  prim.ok_paramExpMulC _ _ _ _
+
+theorem paramToutC_eq {N : ℕ} (hN : Nalg < N) :
+    (Params.ofN N).Tout = _root_.IntegerFactorization.expCeil (Plog N)
+      (((2 : ℤ) : ℚ) * (((rt N : ℕ) : ℤ) : ℚ) / 2 ^ 30) := by
+  show _root_.IntegerFactorization.expCeil ⌈60 * L2hVal N ^ 2 + 40⌉₊ (2 * Λ13hVal N) = _
+  rw [(Plog_eq N).resolve_right (by simp [hN]), Λ13hVal_eq hN]
+  congr 1
+  push_cast
+  ring
+
+/-- `paramToutC` on the base numerator returns the field `Tout` of `Params.ofN N`. -/
+theorem out_paramToutC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
+    (prim.paramToutC (Plog N) (((rt N : ℕ) : ℤ))).out ω = some (Params.ofN N).Tout := by
+  rw [paramToutC_eq hN, paramToutC, prim.out_paramExpMulC _ _ _ _ (by norm_num) (by positivity)]
+
+end Primitives
+
 end IntegerFactorization
