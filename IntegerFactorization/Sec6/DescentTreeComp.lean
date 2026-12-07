@@ -604,6 +604,8 @@ def facVal (fl : List (ℕ × ℕ)) : ℤ := ((fl.map fun pe => pe.1 ^ pe.2).pro
 /-- `(y*(X*, Y_k), u₀(X*, Y_k))` for the rational scale `X* = num/den` (Definition 2.7(3),
 Lemma 2.8, PDF pp. 11–12) from the §2.1 primitives (`Tuned.tunedC`, `Sec6/TunedComp.lean`), at
 the operand bit lengths `L_x = 2 lg N`, `L_y = lg N`; returned as `(u₀, y*)`. -/
+@[glue_allow HDiv.hDiv@Rat rTunedArg, glue_allow HMul.hMul@Nat rTunedArg,
+  glue_allow Int.cast@Rat rTunedArg, glue_allow lg rTunedArg]
 noncomputable def tunedC (num den : ℤ) (k : ℕ) : Comp (ℕ × ℕ) :=
   Tuned.tunedC prim X.C.P ((num : ℚ) / den) k (2 * lg X.C.N) (lg X.C.N)
 

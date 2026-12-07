@@ -212,6 +212,7 @@ theorem detB_ceilDivIntC {a b : ℤ} {E : ℕ} (hb : b ≠ 0) (hE : 2 ≤ E)
 /-- `ln̂ x` as the integer numerator `lnDyNum P_log x.num x.den` at scale `2^{P_log}`, by `lnDyC`
 (`L` is the bit budget of the binary-search on the integer part). For `x ≥ 1` the rational value
 is `P.lnh x = (lnhC / 2^{P_log} : ℚ)` (`lnhC_eq`). -/
+@[glue_allow Params.Plog rPrec]
 noncomputable def lnhC (x : ℚ) (L : ℕ) : Comp ℤ :=
   prim.lnDyC P.Plog x.num (x.den : ℤ) (by exact_mod_cast x.den_nz) L
 
@@ -497,6 +498,9 @@ noncomputable def ygT (ℓ : ℕ) : ℚ := -((ℓ : ℚ) / (10 * P.ucap))
 
 /-- `y_{k,ℓ}` from the §2.1 primitives: the scaled exponential `expScaleFloorC` at the negative
 argument `ygT ℓ`, numerator `max 1 Y_k` and denominator `1`. -/
+@[glue_allow HAdd.hAdd@Nat rPrec, glue_allow FixedPoint.expM rPrec,
+  glue_allow FixedPoint.expW rPrec, glue_allow Params.Plog rPrec, glue_allow Tuned.ygT rYgArg,
+  glue_allow Neg.neg@Rat rYgArg, glue_allow Max.max@Nat rGuard]
 noncomputable def ygridC (yk ℓ : ℕ) : Comp ℤ :=
   prim.expScaleFloorC (expW P.Plog (ygT P ℓ)) ((-(ygT P ℓ)).num.toNat : ℤ) ((-(ygT P ℓ)).den : ℤ)
     (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) ((max 1 yk : ℕ) : ℤ) ((1 : ℕ) : ℤ) true
@@ -636,6 +640,7 @@ theorem dyadic_scale_eq {Q : ℕ} {q : ℚ} (h : IsDyadic Q q) :
   linear_combination -hmq
 
 /-- `κ̂₀` as the scaled integer `κ0h.num·2^{Plog} / κ0h.den`: `pow2C`, one `mul`, one `divmod`. -/
+@[glue_allow Params.Plog rPrec]
 noncomputable def kappa0C : Comp ℤ :=
   prim.pow2C P.Plog >>=ᶜ fun D =>
   (prim.mul P.κ0h.num D).run >>=ᶜ fun m =>
@@ -707,6 +712,8 @@ theorem u0rawVal_eq (X : ℚ) (k : ℕ) : u0rawVal P X (P.Y k) = P.u0raw X k := 
 /-- `u₀` from the primitives: `ln̂ X` and `ln̂ Y_k` as numerators (scale `2^{Plog}`), the charged
 subtraction `b − 2^{Plog−1}` (the `−½` becomes `−2^{Plog−1}` at scale), then the ceil-division
 `⌈a / (4(b − 2^{Plog−1}))⌉`; the literal multiple `4·bh` is uncharged. -/
+@[glue_allow HMul.hMul@Int rLitMul, glue_allow HSub.hSub@Nat rPrec,
+  glue_allow Params.Plog rPrec, glue_allow Nat.cast@Rat rTunedArg]
 noncomputable def u0C (X : ℚ) (yk Lx Ly : ℕ) : Comp ℤ :=
   Tuned.lnhC prim P X Lx >>=ᶜ fun a =>
   Tuned.lnhC prim P (yk : ℚ) Ly >>=ᶜ fun b =>
@@ -832,6 +839,8 @@ theorem lstarRawVal_eq (X : ℚ) (k : ℕ) : lstarRawVal P X (P.Y k) (P.u0raw X 
 `c = κ̂₀`, `u₀`), then the floor-division `⌊10 u_cap (4 u₀(b − c) − a) / (4 u₀ 2^{Plog})⌋`. Every
 product of two operands and every subtraction is a charged §2.1 step (`subC`, `mul`); the
 literal multiples `4·p`, `10·u_cap`, `4·den` are uncharged. -/
+@[glue_allow HMul.hMul@Int rLitMul, glue_allow Params.Plog rPrec,
+  glue_allow Params.ucap rParamRead, glue_allow Nat.cast@Rat rTunedArg]
 noncomputable def lstarC (X : ℚ) (yk Lx Ly : ℕ) : Comp ℤ :=
   Tuned.lnhC prim P X Lx >>=ᶜ fun a =>
   Tuned.lnhC prim P (yk : ℚ) Ly >>=ᶜ fun b =>
@@ -1025,6 +1034,8 @@ the grid point `y* = y_{k, ℓ*}`, returning `((u₀).toNat, y*)` (else the sent
 The guards compare against the parameters `P.J`, `P.Y k`, `P.N`, `P.Lgrid` directly (free
 comparisons / loop control, not charged work); evaluating `y_{k,ℓ}` only for `ℓ ≤ L_grid` keeps
 its series length polylogarithmic. -/
+@[glue_allow Params.Lgrid rParamRead, glue_allow Nat.cast@Rat rTunedArg,
+  glue_allow Rat.instDecidableLe rGuard]
 noncomputable def tunedC (X : ℚ) (k Lx Ly : ℕ) : Comp (ℕ × ℕ) :=
   if TunedIn P X k then
     Tuned.u0C prim P X (P.Y k) Lx Ly >>=ᶜ fun u0 =>

@@ -845,7 +845,9 @@ def rPrec : String :=
   (ParamsVal.P0), the working precision 2P + ⌊log₂(u/v)⌋ + 10 of lnDyC, the rounding shifts \
   W − P and W − P − 1 of roundDyC, the grid exponent s − 30k of rootDyC, the pass counts \
   lg N₂, P₀ + lg N₂ + 3 and P₀ + 2 lg N₂ + 37 and the scale 3P₀ of the searches, and the \
-  series length 2P_log + m + 8. Each is a pass count of pow2C or of an overwrite loop, or an \
+  series length 2P_log + m + 8, the pow2C exponents P_log and P_log − 1 (the scale 2^{P_log} \
+  and the half-scale 2^{P_log−1} of the tuned pair), and the series length m + w + 2 of the \
+  grid exponential y_{k,ℓ}. Each is a pass count of pow2C or of an overwrite loop, or an \
   exponent, never an operand of a charged step (costs.md §A, precisions of the Lemma 2.8 chain)"
 def rFuel : String :=
   "termination fuel of a loop that stops by its own test (costs.md §A, termination fuel)"
@@ -877,6 +879,33 @@ def rFlist : String :=
   "the coefficients of f̃_ι, Lemma 5.2's input (PDF p. 43: the algorithm is given f̃), read: \
   Factor runs sqrtC on formOf σ ι, whose f̃ is the setup's f̃_ι (Matches.ftil_eq), so flist is \
   the list Step 1 stored (costs.md §C, Lemma 5.2 input row)"
+def rLitMul : String :=
+  "a literal small-constant multiple of one already computed or stored integer (4·p, 4·bh, \
+  4·den, 10·u_cap in the tuned-pair chain u₀, ℓ*): the multiplier is a fixed constant of the \
+  formula (4 or 10), so this is a shift-and-add of one operand, never a product of two \
+  computed operands (those are charged `mul` steps); formed once as the operand of the next \
+  charged step (costs.md §A, small constants)"
+def rParamRead : String :=
+  "a read of a quantity stored with the Definition 2.7 record (u_cap, L_grid), a stored \
+  parameter used as a constant factor or a comparison bound (costs.md §A, stored parameters; \
+  costs.md §B, parameters row)"
+def rTunedArg : String :=
+  "the arguments handed to the charged tuned-pair chain Tuned.tunedC and its sub-steps: the \
+  rational scale X* = num/den formed from two stored integers, the operand bit lengths \
+  L_x = 2 lg N and L_y = lg N, and the casts (Nat.cast, Int.cast) that re-represent a stored \
+  natural or integer as the rational or integer a primitive expects; each is formed once, \
+  consumed as an argument of a charged step, and no cast or division is an operand step \
+  (costs.md §A, data movement and casts)"
+def rGuard : String :=
+  "the range guards TunedIn and TunedOut of the tuned pair, a comparison of a rational or \
+  natural with a stored parameter or constant, and the numerator max 1 Y_k of the grid \
+  exponential, a comparison with the constant 1 that selects one operand (costs.md §A, \
+  comparisons)"
+def rYgArg : String :=
+  "the argument −ℓ/(10 u_cap) of the grid exponential y_{k,ℓ}: the grid index ℓ over the \
+  stored constant 10 u_cap, negated, whose reduced numerator and denominator feed the charged \
+  expScaleFloorC; one constant multiple, quotient and negation of stored values, formed once \
+  to feed a charged step (costs.md §A)"
 def rExpArg : String :=
   "the argument and divisor of a Lemma 2.8 fixed-point evaluation of E_q or T_try, formed from \
   stored values and the constants of Definition 4.5: the dyadic exponent 2Λ̂ (for E_q) and ±κΛ̂ \
@@ -895,7 +924,9 @@ def reasonKeys : List (Name × String) :=
     (`rIndex, rIndex), (`rPrec, rPrec), (`rFuel, rFuel), (`rHalve, rHalve), (`rNorm, rNorm),
     (`rPolyEq, rPolyEq),
     (`rSort, rSort), (`rQuot, rQuot), (`rBbit, rBbit), (`rFinal, rFinal), (`rK, rK),
-    (`rRelShape, rRelShape), (`rFlist, rFlist), (`rExpArg, rExpArg)]
+    (`rRelShape, rRelShape), (`rFlist, rFlist), (`rExpArg, rExpArg),
+    (`rLitMul, rLitMul), (`rParamRead, rParamRead), (`rTunedArg, rTunedArg),
+    (`rGuard, rGuard), (`rYgArg, rYgArg)]
 
 open IntegerFactorization in
 /-- The ops each reason's text names, by reason key: a `@[glue_allow op key]` whose `op` is not
@@ -951,7 +982,13 @@ def reasonScope : List (Name × List String) :=
     (`rRelShape, [op ``PhaseC.instDecidableRelShape]),
     (`rFlist, [op ``FormField.flist]),
     (`rExpArg, [opAt ``HMul.hMul ``Rat, opAt ``HMul.hMul ``Int, opAt ``HMul.hMul ``Nat,
-      opAt ``Neg.neg ``Rat])]
+      opAt ``Neg.neg ``Rat]),
+    (`rLitMul, [opAt ``HMul.hMul ``Int]),
+    (`rParamRead, [op ``Params.ucap, op ``Params.Lgrid]),
+    (`rTunedArg, [opAt ``HDiv.hDiv ``Rat, opAt ``HMul.hMul ``Nat, opAt ``Int.cast ``Rat, op ``lg,
+      opAt ``Nat.cast ``Rat]),
+    (`rGuard, [op ``Rat.instDecidableLe, opAt ``Max.max ``Nat]),
+    (`rYgArg, [op ``Tuned.ygT, opAt ``Neg.neg ``Rat])]
 
 open IntegerFactorization.AuditAttr in
 /-- The `@[glue_allow op key]` records whose op is outside the scope `reasonScope` gives `key`
