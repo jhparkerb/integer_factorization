@@ -421,6 +421,41 @@ theorem out_lstarC (X : ℚ) (yk Lx Ly : ℕ) (hX1 : 1 ≤ X) (hyk1 : 1 ≤ yk)
   push_cast [ha2, hb2, hc2]
   field_simp
 
+/-! ### The tuned pair `(u₀, y*)` of Definition 2.7(3) -/
+
+/-- `tunedC`: evaluate `u₀`, `ℓ*` and the grid point `y* = y_{k, ℓ*}` from the primitives, then
+return `((u₀).toNat, y*)` inside the in-range guard of `Params.tuned` (the sentinel `(10, 0)`
+otherwise). The guard compares against the parameters `P.J`, `P.Y k`, `P.N`, `P.Lgrid` directly
+(free comparisons / loop control, not charged work). -/
+noncomputable def tunedC (X : ℚ) (k Lx Ly : ℕ) : Comp (ℕ × ℕ) :=
+  Tuned.u0C prim P X (P.Y k) Lx Ly >>=ᶜ fun u0 =>
+  Tuned.lstarC prim P X (P.Y k) Lx Ly >>=ᶜ fun ls =>
+  Tuned.ygridC prim P (P.Y k) ls.toNat >>=ᶜ fun yg =>
+  if 2 ≤ X ∧ X ≤ (P.N : ℚ) ∧ 2 ≤ k ∧ k ≤ P.J ∧ 4 ≤ P.Y k ∧ (10 : ℤ) ≤ u0 ∧ (0 : ℤ) ≤ ls
+      ∧ ls ≤ (P.Lgrid : ℤ) then
+    Comp.pure (u0.toNat, yg.toNat)
+  else Comp.pure (10, 0)
+
+theorem ok_tunedC (X : ℚ) (k Lx Ly : ℕ) : (Tuned.tunedC prim P X k Lx Ly).Ok := by
+  unfold tunedC
+  refine Comp.ok_bind (ok_u0C prim P _ _ _ _) fun _ => Comp.ok_bind (ok_lstarC prim P _ _ _ _)
+    fun _ => Comp.ok_bind (ok_ygridC prim P _ _) fun _ => ?_
+  split <;> exact Comp.ok_pure _
+
+/-- `tunedC` returns `P.tuned X k`, given the three evaluators' values at `Y_k`. -/
+theorem out_tunedC (X : ℚ) (k Lx Ly : ℕ)
+    (hu0 : ∀ ω, (Tuned.u0C prim P X (P.Y k) Lx Ly).out ω = some (P.u0raw X k))
+    (hls : ∀ ω, (Tuned.lstarC prim P X (P.Y k) Lx Ly).out ω = some (P.ℓstar X k))
+    (hyg : ∀ ω, (Tuned.ygridC prim P (P.Y k) (P.ℓstar X k).toNat).out ω
+      = some ((P.ygrid k (P.ℓstar X k).toNat : ℕ) : ℤ)) (ω : ℕ → Bool) :
+    (Tuned.tunedC prim P X k Lx Ly).out ω = some (P.tuned X k) := by
+  unfold tunedC
+  rw [Comp.out_bind, hu0, Option.bind_some, Comp.out_bind, hls, Option.bind_some,
+    Comp.out_bind, hyg, Option.bind_some, Params.tuned]
+  split_ifs with h
+  · simp only [Int.toNat_natCast]; rfl
+  · rfl
+
 end Tuned
 
 end IntegerFactorization
