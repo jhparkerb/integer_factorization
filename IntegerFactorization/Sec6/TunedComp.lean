@@ -996,6 +996,37 @@ theorem detB_tunedC {X : ℚ} {k Lx Ly E : ℕ} {tU sU tL sL tG sG : ℕ}
       exact max_le_max (le_refl _) (by omega)
   exact hdet.of_out (fun ω => out_tunedC prim P X k Lx Ly hU.out hL.out hYg.out ω)
 
+/-! ### Coarse assembly: `u₀`, `ℓ*`, `tuned` at a single operand bound `E` -/
+
+/-- **`u0C` at a coarse `E`**: builds the two `lnhC` facts (`detB_lnhC_coarse`) and feeds them to
+`detB_u0C`. The scale bit-bounds are the caller's obligations (discharged by `Coarse`). -/
+theorem detB_u0C_coarse {X : ℚ} {k Lx Ly E kX kY : ℕ}
+    (hX1 : 1 ≤ X) (hYk1 : 1 ≤ P.Y k) (hP1 : 1 ≤ P.Plog) (hE : 2 ≤ E) (hPE : P.Plog + 1 ≤ E)
+    (hukX : X.num.toNat < 2 ^ kX) (huLX : X.num.toNat < 2 ^ Lx) (hvLX : X.den < 2 ^ Lx)
+    (hLEX : Lx + 2 ≤ E)
+    (hbigX : (kX + 2) * (2 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 1) < E)
+    (hukY : ((P.Y k : ℚ)).num.toNat < 2 ^ kY) (huLY : ((P.Y k : ℚ)).num.toNat < 2 ^ Ly)
+    (hvLY : ((P.Y k : ℚ)).den < 2 ^ Ly) (hLEY : Ly + 2 ≤ E)
+    (hbigY : (kY + 2) * (2 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat
+      ((P.Y k : ℚ)).den + 1) < E)
+    (hD : (0 : ℤ) < 4 * (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+      - 2 ^ (P.Plog - 1)))
+    (haE : (FixedPoint.lnDyNum P.Plog X.num.toNat X.den).natAbs < 2 ^ E)
+    (hbE : (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den).natAbs < 2 ^ E)
+    (hdivE : (4 * (FixedPoint.lnDyNum P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+      - 2 ^ (P.Plog - 1))).natAbs < 2 ^ E) :
+    Comp.DetB (Tuned.u0C prim P X (P.Y k) Lx Ly) (P.u0raw X k)
+      ((3 * Lx + 16 * FixedPoint.lnPrec P.Plog X.num.toNat X.den + 16) * (prim.C * E ^ 2)
+        + ((3 * Ly + 16 * FixedPoint.lnPrec P.Plog ((P.Y k : ℚ)).num.toNat ((P.Y k : ℚ)).den
+            + 16) * (prim.C * E ^ 2)
+          + ((P.Plog - 1) * (prim.C * E ^ 2) + 2 * (prim.C * E ^ 2))))
+      (max (23 * (E + 1) + prim.C * E)
+        ((E + 1) + max (23 * (E + 1) + prim.C * E) (8 * (E + 1) + prim.C * E))) :=
+  detB_u0C prim P hX1 hYk1 hP1 hE hPE
+    (detB_lnhC_coarse prim P hX1 hukX huLX hvLX hLEX hbigX)
+    (detB_lnhC_coarse prim P (by exact_mod_cast hYk1) hukY huLY hvLY hLEY hbigY)
+    hD haE hbE hdivE
+
 end Tuned
 
 end IntegerFactorization
