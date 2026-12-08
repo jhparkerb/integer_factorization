@@ -1,7 +1,6 @@
 module
 
 public import IntegerFactorization.Sec6.ParamBase
-import IntegerFactorization.AuditAttr
 
 @[expose] public section
 
