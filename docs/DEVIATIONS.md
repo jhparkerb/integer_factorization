@@ -155,7 +155,7 @@ every charged step against the paper's stated cost is in `docs/costs.md`.
   changed: `Theorem_1_1`'s `LeL13Paper … 105` and `… 40` and Steps 4–5's `L_N(1/3, 55.05)` and
   `L_N(1/3, 37.3)` are what they were. What moved are the internal constants of the absorptions
   (`time_absorb`'s polylog factor `9 + e²⁰` became `2^64 + 8 + e²⁰`, `Primitives.sS_le`'s `100`
-  became `2^33` with `space_absorb` following, `Primitives.fQ_le`'s `16` became `2^66`, and the
+  became `2^33` with `space_absorb` following, `Primitives.fQ_le`'s `16` became `2^71`, and the
   existential constant of `exists_factorC_time_le` with it). This is the accounting of (gamma-space) and of
   the Gaussian-elimination discharge: a step the paper prices, computed here, whose honest count
   the enclosing bound absorbs.
