@@ -22,11 +22,13 @@ probability `≤ L_N(1/3, −1)`."
   the outer cap `T_out ≥ e^{2Λ−2}` is `e^{1.4Λ}/(16e² ln N)` times the expected number
   `≤ 16 d ln x_ch` of proposals.
 * `Lch_timeout_le`: `2 L_ch L_N(1/3, −1) ≤ 1/100` for large `N`.
-* `chDraw_jointKernel_card_le_four_ge`: Proof of Theorem 1.1, Step 3 (PDF p. 47): "By Lemma 5.1(3),
-  Step 2 finishes
-  without timeout and yields `dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`", for the `L_ch`
-  i.i.d. capped draws `iidDraw (chDraw P f̃_ι) L_ch` (`ι = 1, 2`): `iid_pair_cert_ge` with
-  `jointKernel_card_le_four_frac_ge`, `chDraw_real` and `chDraw_timeout_le`.
+* `char_field_facts`: for large `N`, the monicity, degree and positivity facts of the character
+  field `f̃_ι` that the sampler's law and cost rely on.
+
+The Step 2 `98/100` certificate itself — `chDraw_jointKernel_card_le_four_ge` (Proof of
+Theorem 1.1, Step 3, PDF p. 47: "By Lemma 5.1(3), Step 2 finishes without timeout and yields
+`dim_{𝔽₂}(E₁ × E₂) ≤ 2` with probability `≥ 98/100`"), for the `L_ch` i.i.d. capped draws
+`iidDraw (chDraw P f̃_ι) L_ch` (`ι = 1, 2`) — is assembled from these in `CharCert.lean`.
 -/
 
 namespace IntegerFactorization

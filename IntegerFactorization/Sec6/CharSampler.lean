@@ -769,7 +769,7 @@ theorem czGood_card (S : Finset (ZMod p)) (hS : 2 ≤ S.card) (hp : p ≠ 2) :
   · simp only [Finset.mem_filter, Finset.mem_range] at hu
     exact ZMod.val_cast_of_lt hu.1
 
-/-- **A pass times out with probability `< 2^{−T}`** (the §2.1 capped draw, PDF p. 8). -/
+/-- **A pass times out with probability `≤ 2^{−T}`** (the §2.1 capped draw, PDF p. 8). -/
 theorem czPass_none_le (T m : ℕ) (hT : 1 ≤ T) (st : CZState) :
     (prim.czPass p T m () (some st)).outProb (· = none) ≤ (2⁻¹ : ℝ≥0∞) ^ T := by
   classical

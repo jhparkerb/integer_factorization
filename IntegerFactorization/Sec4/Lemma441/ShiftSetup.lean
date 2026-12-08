@@ -159,12 +159,12 @@ theorem f_boxδ (D : NodeData) (w₁ w₂ : ℤ × ℤ) (n : ℕ) (hn : C.d = D.
 
 end PolyCtx
 
-/-! #### `P₀` shift bridges (mirroring `Lemma442`) and the proved derivations of the moment bounds
+/-! #### Closeness of `avgW` to `ν_s` (Lemma 3.5(4)(a), 3.5(3)) for `P₀`
 
-As in L4.4(2): the geometric content (Proposition 2.4 applied to the shift `δ(w)`, Lemma
-4.2(3)(a),(4), the AP-hypothesis checks of Lemma 3.5(4)(a)/(b), 3.6(3)) is one bridge per
-claim; Lemma 3.5(4)(a), 3.5(3) continuity and the arithmetic are proved. Every bridge is for `P₀`
-(`lap = false`) and for either side `s` (`true` = `U_S`, `false` = `U_O`). -/
+This section holds the proved arithmetic that the shift bridges (in `Lemma441/ShiftBridge.lean`)
+consume: the numerics `exp_neg_llN_sq_small`, the real-number lemma `avg_alg`, and
+`abs_avgW_sub_nu_le` / `abs_avgW_sub_νs_le` (Lemma 3.5(4)(a) together with the continuity of `ν`,
+Lemma 3.5(3)). The bridges themselves are not stated here. -/
 
 theorem exp_neg_llN_sq_small : EvParams fun P =>
     exp (-27 * P.llN ^ 2) ≤ 1 / 100 ∧ exp (-28 * P.llN ^ 2) ≤ exp (-27 * P.llN ^ 2) / 100 ∧

@@ -12,9 +12,11 @@ import IntegerFactorization.AuditAttr
 the §2.1 primitives. This file bounds its cost for `N₂ = N` above the threshold of Lemma 2.8 and
 below `2^E`, with the one operand exponent `BE E = 2^{22} E³` of `Sec6/ParamBComp.lean`.
 
-Every piece is bounded by the same coarse budget (`Tp`, `Sp`, `Bp`): time `2^{62} (C E⁸)`,
-space `2^{30} ((C+1) E³)`, and the bits of the value it returns at most `2^{24} E³`
-(`PB`). The telescope over the pieces is `DetB.bind_bits`.
+Every piece is bounded by the same coarse budget (`Tp`, `Sp`, `Bp`): time `2^{64} (C E⁸)`,
+space `2^{31} ((C+1) E³)`, and the bits of the value it returns at most `2^{24} E³`
+(`PB`); the per-series budgets `Tq`/`Sq` are the smaller `2^{62} (C E⁸)` / `2^{29} ((C+1) E³)`
+(a piece is at most four series). The telescope over the pieces is `DetB.bind_bits`; the final
+`detB_paramsCoreC` bound is time `2^{69} (C E⁸)`, space `2^{32} ((C+1) E³)`.
 -/
 
 namespace IntegerFactorization

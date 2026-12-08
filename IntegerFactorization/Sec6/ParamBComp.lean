@@ -21,7 +21,7 @@ rounding `L̂₂` to `2^{−30}ℤ`, `P_log = ⌈60 L̂₂² + 40⌉`, `Λ̂_{1/
 * `ParamB.BVal` mirrors the computation at the level of values and `ParamB.BVal_eq` identifies it
   with `(Params.ofN N₂).B`;
 * `ParamB.BE` is the one operand exponent every step of the chain is charged against,
-  `2^21 (lg N₂ + 1)³` in the form `2^21 E³` for an `E` with `N₂ < 2^E`; the size bounds of §4
+  `2^22 (lg N₂ + 1)³` in the form `2^22 E³` for an `E` with `N₂ < 2^E`; the size bounds of §4
   check that every operand of every step stays below `2^BE`;
 * `Primitives.paramBCore` is the computation and `Primitives.detB_paramBCore` its cost:
   time `2^64 (C E⁸)`, space `2^32 ((C+1) E³)`.

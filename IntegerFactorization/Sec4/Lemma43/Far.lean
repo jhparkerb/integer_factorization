@@ -590,10 +590,9 @@ theorem far_pair (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSett
   exact mul_le_mul_of_nonneg_right hcoef hX
 
 open Classical in
-/-- **Short interior fibre, one line** (the per-point input of `small_pair`): for `(a,b) ≠ (a',b')
-∈ B*`
-on one lattice with `D = |ab' − a'b|/q₀ < D_min`, and a valid `g ∈ I`, the `w̃`-sum of `z_{a,b}`
-along
+/-- **Short interior fibre, one line** (the per-point input of `small_pair`): for
+`(a,b) ≠ (a',b') ∈ B*` on one lattice with `D = |ab' − a'b|/q₀ < D_min`, and a valid `g ∈ I`,
+the `w̃`-sum of `z_{a,b}` along
 `T = 2⌊T_min/2⌋+1` points `g − t σ (a', b')` is `≤ 2·20√u·3·(9 ln y)² T ν_{a,b}`: Lemma 3.5(4)(b)
 with `u' = 2` and modulus `D`, `H = 2D⌊T_min/2⌋`, `6Dz₀/H = 3z₀/⌊T_min/2⌋ ≤ (y/2)³`, and the
 continuity of `ν`. -/

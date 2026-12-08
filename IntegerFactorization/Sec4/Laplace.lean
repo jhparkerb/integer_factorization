@@ -1239,10 +1239,7 @@ theorem P0_PLap_tails_le : EvParams fun P => ∀ C : PolyCtx, C.P = P → C.Hyp 
       hN0 hX (hLnn _) h3 h2 ?_ (L13_le_frac hΛ (by norm_num)) (L13_le_frac hΛ (by norm_num))
     exact (mul_le_mul_of_nonneg_left (C.Z0_mono hsub3) hN0.le).trans h5
 
-/-! ### L4.2(3)(c): expectation transfer -/
-
-
-/-! #### Expectation transfer (L4.2(3)(c)) from (a) and (b) -/
+/-! ### L4.2(3)(c): expectation transfer (from (a) and (b)) -/
 
 /-- Fiberwise decomposition of a weighted sum. -/
 theorem sum_fiber_weighted {α β : Type*} [DecidableEq β] (U : Finset α) (T : Finset β) (e : α → β)

@@ -51,7 +51,7 @@ theorem Params.five_mul_le_of_log {N : ℕ} (hN : 0 < N) {a : ℝ} (ha : 0 < a)
   nlinarith
 
 /-- `Λ_{2/3} ≤ ln N / 10⁶`. -/
-theorem Params.Lambda23_le_log {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+theorem Params.Lambda23_le_log_div_1e6 {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     Lambda23 (P.N : ℝ) ≤ log (P.N : ℝ) / 10 ^ 6 := by
   obtain ⟨h8, -, e1, -⟩ := Params.m_facts hP hL
   have hU := hL.U
@@ -77,7 +77,7 @@ theorem Params.num_J_d {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 theorem Params.num_sizes {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     4 * P.Q0 + 1 ≤ P.N ∧ 2 * P.B ≤ P.Q0 ∧ 2 ≤ P.B ∧ 2 * P.G ≤ P.N ∧ 5 * P.M ≤ P.N := by
   have hN : 0 < P.N := by have := hP.four_le_N; omega
-  have hΛ := Params.Lambda23_le_log hP hL
+  have hΛ := Params.Lambda23_le_log_div_1e6 hP hL
   have hlog := hL.logN
   obtain ⟨hQ1, hQ2, hQ3⟩ := Params.Q0_facts hP hL
   obtain ⟨hB1, hB2, hB0⟩ := Params.B_log hP hL

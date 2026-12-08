@@ -18,9 +18,12 @@ public import Mathlib.Topology.Sheaves.Presheaf
 @[expose] public section
 
 /-!
-# Proposition 2.3: Lagrange–Gauss reduction and smooth modular-ratio splitting
+# Proposition 2.3, part (1) and the lattice half of part (2): Lagrange–Gauss reduction
 
-All statements are for integer vectors in `ℤ²`, with squared norms (no square roots).
+All statements are for integer vectors in `ℤ²`, with squared norms (no square roots). The rest
+of Proposition 2.3 — the smooth modular-ratio splitting (the combinatorial half of part (2)) —
+is in `Prop23.lean`; this file is named out of step with the `Prop22*`/`Prop23*` siblings and is
+scheduled for a later rename.
 
 ## Part (1)
 * `LGReduced v₁ v₂`: `‖v₁‖ ≤ ‖v₂‖` and `2|⟨v₁,v₂⟩| ≤ ‖v₁‖²`.

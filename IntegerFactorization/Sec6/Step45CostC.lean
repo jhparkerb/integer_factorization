@@ -17,7 +17,8 @@ Gaussian elimination in `O(R_tot²) ≤ L_N(1/3, 37)` space and calls Lemma 5.2 
 `≤ L_N(1/3, 19)`." Lemma 5.2 (PDF p. 43): "`O(d³ B_bit²)` bit operations and `O(d² B_bit)`
 space".
 
-* `step45C_tb` (Sec6/Step45TimeC.lean): expected time `≤ L_N(1/3, 55.05)` under `Step45Hyp`;
+* `step45C_tb` (Sec6/Step45TimeC.lean): expected time `≤ L_N(1/3, 55.05)` under `Step45Hyp` and
+  `z < 2^⌈L_N(1/3, 0.1)⌉` for each `z ∈ zs`;
 * `step45C_sb`: space `≤ L_N(1/3, 37.3)` on every coin sequence under `Step45HypAll`.
 
 Lemma 5.2's cost enters only through `SqrtCostBound prim K` (from `exists_sqrtCostBound`, which

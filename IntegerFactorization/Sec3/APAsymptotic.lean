@@ -15,7 +15,8 @@ public import IntegerFactorization.Sec5.LiFacts
 
 /-!
 # Lemma 3.5(2)–(4) — exceptional conductors, main-term density, and the Siegel-free short-interval
-AP asymptotic for `w̃_{y₁,u₀}` (PDF pp. 18–24) — items L3.5(2), L3.5(3), L3.5(4a), L3.5(4b)
+AP asymptotic for `w̃_{y₁,u₀}` (PDF pp. 18–24) — items L3.5(2), L3.5(3), L3.5(4b); L3.5(4a)
+(`lemma_3_5_4a`) is proved in `Sec3/Lemma354a`
 -/
 
 namespace IntegerFactorization
@@ -574,7 +575,7 @@ theorem fbad_moment (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
 
 /-- **L3.5(2)**, first half (the paper's proof of (2)): `|X_heavy| ≤ (ln N)^83`, via Lemma 3.2
 (`LargeSieve`) with `Q = ⌊y₁^{3/5}⌋`, `X = y₁²`, `T = T_Mel`, the fourth-moment bound
-`≤ 6000 (ln y₁)³ |P(y₁)|⁴ ≤ (ln N)³ |P(y₁)|⁴` (leaf `xheavy_moment`), and Chebyshev (proved
+`≤ 20000 (ln y₁)³ |P(y₁)|⁴ ≤ (ln N)³ |P(y₁)|⁴` (leaf `xheavy_moment`), and Chebyshev (proved
 here). -/
 theorem card_Xheavy_le (hLS : LargeSieve) (hPNT : PNTWithError) : EvParams fun P =>
     ∀ y₁ u₀, P.Admissible y₁ u₀ → ((Xheavy P.N y₁).card : ℝ) ≤ (log P.N) ^ 83 := by
@@ -1671,7 +1672,7 @@ theorem cont_setup {P : Params} (hP : P.Spec) (hL : LargeN P.N) {y u : ℕ}
   rw [hδ']
   exact mul_le_mul_of_nonneg_right hconst (Real.exp_pos _).le
 
-/-- The final numerical step: `2 (30 δ Z)/F ≤ e^{-28 ll²} · (Z/(10√u F))`. -/
+/-- The final numerical step: `2 (80 δ Z)/F ≤ e^{-28 ll²} · (Z/(10√u F))`. -/
 theorem cont_final {u : ℕ} (hu : (10 : ℝ) ≤ u) {δ E Z F : ℝ} (hZ : 0 ≤ Z) (hF : 0 < F)
     (hkey : 1600 * sqrt (u : ℝ) * δ ≤ E) :
     2 * (80 * δ * Z) / F ≤ E * (1 / (10 * sqrt (u : ℝ)) * Z / F) := by

@@ -625,7 +625,7 @@ theorem Params.storedBits_le_poly {P : Params} (hP : P.Spec) (hL : LargeN P.N)
   obtain ⟨hm8, he2, he1, -⟩ := Params.m_facts hP hL
   have hU := hL.U
   have hUℓ : Ups (P.N : ℝ) ≤ ℓ := Ups_le_log hL.e_le_log
-  have hΛ23 := DescCtx.Params.Lambda23_le_log hP hL
+  have hΛ23 := DescCtx.Params.Lambda23_le_log_div_1e6 hP hL
   have hΛ13_23 : Lambda13 (P.N : ℝ) ≤ Lambda23 (P.N : ℝ) := by rw [he2]; nlinarith
   have hΛ13h := abs_le.1 hP.Λ13h_near
   have hΛ23h := abs_le.1 hP.Λ23h_near
@@ -865,7 +865,7 @@ theorem Params.ofN_rat_le {N : ℕ} (hL : LargeN N) (hNa : Nalg < N)
   have hΛ0 : 0 ≤ Lambda13 (N : ℝ) := Lambda13_nonneg_of_one_le_log (by linarith)
   have hΛℓ : Lambda13 (N : ℝ) ≤ log N := Lambda13_le_log (by linarith)
   obtain ⟨hm8, -, -, -⟩ := Params.m_facts hP hL'
-  have hΛ23 := DescCtx.Params.Lambda23_le_log hP hL'
+  have hΛ23 := DescCtx.Params.Lambda23_le_log_div_1e6 hP hL'
   have hU := hL.U
   have hUℓ : Ups (N : ℝ) ≤ log N := Ups_le_log hL.e_le_log
   have hll0 := hL.loglog

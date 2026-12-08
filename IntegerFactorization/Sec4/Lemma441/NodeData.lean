@@ -17,8 +17,10 @@ open Real
 The ancestors `a*_t` (`t < r`), followed by `e ≤ 2` extra points of `Λ_{q,r_q} ∩ B_q`
 (`a₁, a₂`), form the evaluation points of an `EvalData`; the special prime `(q, r_q)` is the
 optional condition on the `S` side. The facts below are the copy of the relevant part of
-`NodeHyp.ancestorHyp` (which lives downstream, in `Sec6/TreeCancel.lean`); every name carries the
-prefix `ev_` to avoid clashes. -/
+`NodeHyp.ancestorHyp` (which lives downstream, in `Sec6/TreeCancel.lean`); the auxiliary facts
+and definitions carry the prefix `ev_` / `evAnc` to avoid clashes (the node-level results
+`exists_evalData_of_nodeSetting`, `Z0_sl_pos_and_tails_le`, `abs_E0_lap_sub_P0_le`,
+`abs_E2_lap_sub_P0_le` and the `sl_true`/`sl_false` helpers do not). -/
 
 namespace PolyCtx
 
@@ -542,8 +544,10 @@ theorem abs_E2_lap_sub_P0_le : EvParams fun P => ∀ C : PolyCtx, C.P = P →
 The paper shifts `f_{c̃}` by `3 P_anc (b₂X − a₂Y) ∑ w_s X^s(−Y)^{n−s}` with `w` uniform in the box
 `[−W₀, W₀]^{n+1}` (PDF p. 36). Proposition 2.4 turns the box sum into a mixture of window
 sums (`prop_2_4`), and Lemma 4.2(4) (`lemma_4_2_4`, for a finitely supported measure on a subgroup
-`L`) turns the box average of `Φ(c̃ + δ(w))` into `E_{P₀(·|U)}[Φ]`. The names of this section carry
-the prefix `bx` (they do not clash with the `E0` calculus of `Sec4/Lemma442`). -/
+`L`) turns the box average of `Φ(c̃ + δ(w))` into `E_{P₀(·|U)}[Φ]`. The auxiliary
+names of this section
+(`boxAvg`, `bx_sum_neg`) carry the prefix `box` / `bx` (they do not clash with the `E0` calculus of
+`Sec4/E0Calculus.lean`); the main result is `E0_boxAvg_bounds`. -/
 
 namespace PolyCtx
 

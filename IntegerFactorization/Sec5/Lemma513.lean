@@ -29,7 +29,7 @@ Steps:
   `|D_q| ≤ Z_Q = exp((ln N)²)` with a real zero `≥ 1 − 20/ln x_ch`, injectively in `q`
   (Stark → quadratic subfield `F_q`, `L_q = K F_q`, C9).
 * `landauPage_numeric`: `20/ln x_ch ≤ c/ln Z_Q` for each fixed `c > 0`.
-* `step_numeric`: `2 · 2^{(ln N)²} (2/3)^{L_ch} ≤ 1/100`.
+* `certFail_numeric`: `2 · 2^{(ln N)²} (2/3)^{L_ch} ≤ 1/100`.
 
 Proved here: `|E*| ≤ 1` from Landau–Page (`card_Eexc_le`), the per-class bound
 `3|kerSet q| ≤ 2|I|` (`kerSet_card`), the union bound in counting form (`card_bad_le`), the
@@ -1769,7 +1769,7 @@ theorem card_Ich_le (hC : ClassicalInputs) : EvParams fun P =>
   linarith [hd.1, hd.2, hc1.1, hc1.2, hc2.1, hc2.2]
 
 /-- **L5.1(3) step (`I_ch` nonempty)** (PDF p. 42): the lower half of
-`|I_ch(ι)| = (½ + o(1)) Li(x_ch)` (same Chebotarev/Stark application as `…_Ich_upper`), used by
+`|I_ch(ι)| = (½ + o(1)) Li(x_ch)` (same Chebotarev/Stark application as `card_Ich_le`), used by
 Step 2 of Definition 6.1 (an empty `I_ch` restarts the phase). -/
 theorem Ich_nonempty (hC : ClassicalInputs) : EvParams fun P =>
     ∀ (F : FormField) (_ : F.Hyp), CertHyp P F → (F.Ich P.N P.xch).Nonempty := by
@@ -1865,7 +1865,8 @@ theorem exists_injective_char_with_real_zero (hC : ClassicalInputs) : EvParams f
     (fun E _ _ h => (hSt3 E h).2.2) (hP F hF hH) rfl
 
 /-- **L5.1(3) step (Landau–Page range)** (PDF p. 43): "`(20/ln x_ch) < c_LP/ln Z_Q`", for any
-fixed `c > 0` (`ln x_ch = κ_ch Λ̂^{1/3}`-scale `≫ (ln N)²= ln Z_Q`), and `Z_Q ≥ 3`. -/
+fixed `c > 0` (`ln x_ch = K_ch · ln 2` with `K_ch ≈ exp((8/15) Λ̂_{1/3})`, so
+`ln x_ch ≫ (ln N)² = ln Z_Q`), and `Z_Q ≥ 3`. -/
 theorem landauPage_numeric (c : ℝ) (hc : 0 < c) : EvParams fun P =>
     3 ≤ exp (log P.N ^ 2) ∧ 20 / log P.xch ≤ c / log (exp (log P.N ^ 2)) := by
   have hl2 : 0 < log (2 : ℝ) := log_pos (by norm_num)

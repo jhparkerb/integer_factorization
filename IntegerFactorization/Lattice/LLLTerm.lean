@@ -11,8 +11,8 @@ public import IntegerFactorization.Lattice.LLLStep
 * Between two swaps there are at most `n(n+1)` size-reduction steps: the position of the first
   size violation strictly advances (`key_reduce`).
 * Each swap multiplies the potential `∏_{l<n} d_l ≥ 1` by less than `3/4`.
-* Hence the algorithm stops within `(s+1)(n(n+1)+2)` steps when `3^s pot < 4^s`
-  (`halts_of_pot`), e.g. for `s = 4 · size(pot)` (`lll_halts`).
+* Hence the algorithm stops within `s(n(n+1)+2)` steps when `3^s pot < 4^s`
+  (`halts_of_pot`), e.g. for `s = 4 · size(pot)` (`lll_halts`, via `stepBound`).
 * The output is LLL-reduced and spans the same lattice (`lll_correct`).
 -/
 

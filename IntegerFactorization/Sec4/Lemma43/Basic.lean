@@ -1248,9 +1248,10 @@ theorem localSetting_facts {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ
 
 
 open Classical in
-/-- **L4.3 step (skewed residues)** (PDF p. 32): at most `4q₀S_skew^{−2}` residues are
-skewed; since `L_G ≫ q₀`, each residue occurs on `I` with probability `q₀^{−1+o(1)}`, so
-`Pr_I[q₀ ∣ g₀g₁ or r^{rat}_{q₀} ∉ F^{ns}_{q₀}] ≤ 3/q₀ + 5S_skew^{−2} < 10^{−5}`. -/
+/-- **L4.3 step (skewed residues)** (PDF p. 32): at most `9q₀S_skew^{−2}` residues are
+skewed (`skew_card`, constant 9 in place of the paper's 4); since `L_G ≫ q₀`, each residue
+occurs on `I` with probability `q₀^{−1+o(1)}`, so
+`Pr_I[q₀ ∣ g₀g₁ or r^{rat}_{q₀} ∉ F^{ns}_{q₀}] ≤ 4/q₀ + 18S_skew^{−2} < 10^{−5}`. -/
 theorem card_subBlock_eskew_le : EvParams fun P => ∀ q s, P.LocalSetting q s →
     100000 * (((P.subBlock s).filter (P.Eskew q)).card : ℝ) ≤ (P.subBlock s).card := by
   refine EvParams.of_eventually ?_
@@ -1319,8 +1320,7 @@ open Classical in
 /-- **L4.3 sub-step (`|B*|`, primitive and non-skewed part)**: the primitive `(a, b) ∈ B_{q₀}`
 with `a b⁻¹ mod q₀` non-skewed number at least `E²/55`. Proof: they are the disjoint union over
 the non-skewed residues `r` of the primitive points of `Λ_{q₀,r} ∩ B_{q₀}`, each of size
-`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`lemma_3_6_2`); at most `9q₀/S_skew²`
-residues are
+`(1 − o(1))(6/π²)E²/(32q₀)` by L3.6(2) (`lemma_3_6_2`); at most `9q₀/S_skew²` residues are
 skewed (`skew_card`); and `6/(32π²) > 1/55`. -/
 theorem mu_card_primskew : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (P.Efun q : ℝ) ^ 2 / 55 ≤ (((P.Bq q).filter fun w : ℤ × ℤ => Int.gcd w.1 w.2 = 1 ∧

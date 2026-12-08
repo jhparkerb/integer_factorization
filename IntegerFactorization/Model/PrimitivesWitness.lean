@@ -14,7 +14,8 @@ public import IntegerFactorization.Lattice.LLLBound
 of the hypothesis of `Theorem_1_1` is satisfiable (`nonempty_detPrimitives`). Each field
 returns a value meeting its spec and is charged exactly its stated time and space bound
 (`DetCost.full`); the only facts to prove are the specs and that each result fits in the stated
-space (`DetCost.fits`). The three samplers of `Primitives` are not witnessed here.
+space (`DetCost.fits`). The four samplers of `Primitives` (`uniformCapped`, `uniformUncapped`,
+`bernoulli`, `irredF3`) are not witnessed here.
 
 Below, `M = max (ilg a) (ilg b) ≥ 1`. For each field: the stated bound (time; space), the
 paper's page, the standard reference, the bound on the result's bits that `fits` needs, and the

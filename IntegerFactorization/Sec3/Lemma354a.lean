@@ -20,7 +20,7 @@ counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁
 * Sandwich `Σ₋ ≤ Σ ≤ Σ₊` with the cutoffs `ψ±` of Lemma 3.1 (proved here: `Sig_mono`).
 * `Sig_eq_Mψ_add_charSum` (proved): orthogonality mod `m′`,
   `Σ± = φ(m′)^{−1}(M±_prin + ∑_{χ ≠ χ₀} χ̄(z₀′) S±(χ))`.
-* `abs_Mψ_div_D_sub_nu_le`, `norm_Sχ_div_D_le` + `card_X1_le` + `step_numeric`,
+* `abs_Mψ_div_D_sub_nu_le`, `norm_Sχ_div_D_le` + `card_X1_le` + `log_pow_83_mul_exp_neg34_le`,
   `norm_charSum_X2_div_D_le`: the three
   pieces, each `≤ ¼e^{−27(ln ln N)²} ν(z₀)` after division by `D = (2R+1)(4u₀)! φ(m′)`.
 * `mAP_X0_pos_and_cutoff_params`: positivity and the ranges of `δ₁`, `η₁` needed by Lemma 3.1.
@@ -37,5 +37,6 @@ sub-steps):
   `sum_norm_Qpoly_pow_le` (combined by the proved
   `sum_tbound`) and `rest_mellin_terms_le`.
 
-The assembly gives `|avgW − ν(z₀)| ≤ ¾ e^{−27(ln ln N)²} ν(z₀)`.
+The assembly gives `|avgW − ν(z₀)| ≤ ¾ e^{−27(ln ln N)²} ν(z₀)` internally (sandwich), and
+`lemma_3_5_4a` states the weaker `|avgW − ν(z₀)| ≤ e^{−27(ln ln N)²} ν(z₀)`.
 -/

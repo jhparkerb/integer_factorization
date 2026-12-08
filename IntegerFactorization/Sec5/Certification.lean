@@ -20,12 +20,14 @@ public import IntegerFactorization.Sec3.Brun
 # Lemma 5.1 — enlarged obstruction group and Stark–Chebotarev certification
 (PDF pp. 41–43), and the integrality half of Lemma 5.2 (PDF p. 43)
 
-Items L5.1(1), L5.1(2), L5.1(3) (probabilistic part), L5.2(integrality): `exists_mem_of_sq`,
+Items L5.1(1), L5.1(2), L5.2(integrality): `exists_mem_of_sq`,
 `exists_reduced`; the coefficient bound of Lemma 5.2 is `coeff_bound_core` (Sec5/CoeffBound.lean).
-The sampler cost of L5.1(3) is in `Sec6/CharCost.lean` and `Sec6/CharDrawCost.lean`; the algorithm
-of L5.2 with its cost is `lemma_5_2_alg` (`Sec6/Lemma52Main.lean`).
+The L5.1(3) probabilistic part (the certification probability) is in `Sec5/Lemma513.lean` and
+`Sec6/CharCert.lean`; its sampler cost is in `Sec6/CharCost.lean` and `Sec6/CharDrawCost.lean`; the
+algorithm of L5.2 with its cost is `lemma_5_2_alg` (`Sec6/Lemma52Main.lean`).
 
-`FormField` packages the number field `K = ℚ(θ)` of a binary form
+`FormField` (defined in `Sec5/FormField.lean`, imported here) packages the number field
+`K = ℚ(θ)` of a binary form
 `f(X, Y) = ∑_{i ≤ d} cᵢ Xⁱ Y^{d−i}` with leading coefficient `c_d`, where `θ = c_d α` has monic
 minimal polynomial `f̃(X) = c_d^{d−1} f(X/c_d, 1) = X^d + ∑_{i<d} cᵢ c_d^{d−1−i} Xⁱ`.
 -/

@@ -747,7 +747,7 @@ theorem condIII_fail_card_le : EvParams fun P =>
 open Classical in
 /-- **L3.6(4) step (condition (iii′))** (PDF p. 27): a failing product has a
 powerful prefix `s ∈ (K₀, K₀H₀]` dividing `Δ'_t(a)`; counting powerful integers and (3.2) give
-at most `r(120E_q²/(qK₀^{1/2}) + 3(K₀H₀)^{1/2}) ≤ e^{−78(ln ln N)²}|A₀|` points. -/
+at most `r(5E_q²/(4qK₀^{1/2}) + 3(K₀H₀)^{1/2}) ≤ e^{−78(ln ln N)²}|A₀|` points. -/
 theorem card_not_CondIII_le : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w => ∃ t, ¬ P.CondIII D t w).card : ℝ) ≤
       exp (-78 * P.llN ^ 2) * (P.latBoxPrim D.q D.rq).card := by

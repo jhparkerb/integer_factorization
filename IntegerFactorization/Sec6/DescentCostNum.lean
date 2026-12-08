@@ -188,7 +188,7 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
     have hM3 : X.C.P.M = 3 * X.C.P.Mpre := rfl
     show X.C.P.M + 6 * X.C.P.W + 4 ≤ X.C.P.N
     omega
-  · have hΛ := Params.Lambda23_le_log hP hL
+  · have hΛ := Params.Lambda23_le_log_div_1e6 hP hL
     obtain ⟨h8, e2, -, -⟩ := Params.m_facts hP hL
     have hU := hL.U
     have hl := hL.lam
@@ -201,7 +201,7 @@ theorem num_eventually : ∃ N₀ : ℕ, ∀ X : DescCtx, X.C.P.Spec → N₀ �
   · intro q h1 h2 κ hκ
     exact Params.Ttry_le_L13 hP hL h1 h2 hκ
   · -- `M_wed ≤ 3 exp(45 L̂₂²) + 1`, `45 L̂₂² ≤ 46 (ln ln N)² ≤ Λ_{1/3}(N) ≤ ln N / 10⁶`
-    have hΛ := Params.Lambda23_le_log hP hL
+    have hΛ := Params.Lambda23_le_log_div_1e6 hP hL
     obtain ⟨h8, e2, -, -⟩ := Params.m_facts hP hL
     have hU := hL.U
     have hl := hL.lam

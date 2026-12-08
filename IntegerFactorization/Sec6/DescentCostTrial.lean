@@ -16,9 +16,9 @@ of §2.1 primitives on integers of `O((ln N)²)` bits, the capped draws, and the
 the stated `(ln N)^{O(1)}` charges), and the counts are:
 * `facChecksC` (the three checks on `Δ′_t` from its factorization): `facA (lg N) |H|` units;
 * `ancCheckC` (one ancestor `t`): `ancA (lg N) |H|` units and one `Factor` call;
-* `nodeTrialC`: `T_box + 9d + 30 + |H| · ancA (lg N) |H|` units and `|H| + 2` `Factor` calls
-  (`cst_nodeTrialC`);
-* `rootTrialC`: `T_box + 9d + 20` units and two `Factor` calls (`cst_rootTrialC`).
+* `nodeTrialC`: `T_box + 9d + 30 + 2·unitTime + |H| · ancA (lg N) |H|` units and `|H| + 2`
+  `Factor` calls (`cst_nodeTrialC`);
+* `rootTrialC`: `T_box + 9d + 20 + 2·unitTime` units and two `Factor` calls (`cst_rootTrialC`).
 -/
 
 namespace IntegerFactorization
@@ -957,7 +957,8 @@ theorem cst_nodeTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
     hu₂L).mono (by omega) (by omega) (by omega) fun _ h => h
 
 /-- **One trial of `AlgNode(ι, q, r_q; H)`** (Definition 4.5(2), PDF pp. 38–39): the capped draw
-(`T_box` units), `9d + 30` further units, the `|H|` ancestor checks, and the two `FactorPos`
+(`T_box` units), `9d + 30` further units, two tuned-parameter units (`Tuned.unitTime` each), the
+`|H|` ancestor checks, and the two `FactorPos`
 calls on `C_ι, C_{ι′} ≤ N^{1/10}`: `|H| + 2` calls of `Factor` ("calling `Factor` on at most
 `r + 3` integers in `[2, N^{1/10}]` per trial", PDF p. 49). -/
 theorem cst_nodeTrialC (hS : X.Sz prim B V) (hX : X.Num)
@@ -1297,7 +1298,8 @@ theorem cst_rootTailC (hS : X.Sz prim B V) (hX : X.Num) (hD : X.DescHypBox)
   exact ⟨⟨t1, t2, t3, t4⟩, hg1, hx ▸ rfl, rfl, rfl, hr1', hr2', hr3', hfr, hfa⟩
 
 /-- **One trial of the root step** (Definition 4.5(1), PDF p. 38): the capped draw (`T_box`
-units), `9d + 20` further units, and the two `FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
+units), `9d + 20` further units, two tuned-parameter units (`Tuned.unitTime` each), and the two
+`FactorPos` calls on `n_rat, n_alg ≤ N^{1/10}`
 (PDF p. 40). -/
 theorem cst_rootTrialC (hS : X.Sz prim B V) (hX : X.Num)
     (hD : X.DescHypBox)

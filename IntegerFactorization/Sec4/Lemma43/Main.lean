@@ -5,7 +5,12 @@ public import IntegerFactorization.Sec4.Lemma43.Lattice
 @[expose] public section
 
 /-!
-# Lemma 4.3, part 5: depth-3 assemblies, slope-bin clustering, `card_subBlock_fail_le`, `lemma_4_3`.
+# Lemma 4.3, part 5: depth-3 assemblies and slope-bin clustering.
+
+Depth-3 assemblies (`nuB_sum_le`, `nuB_le_avg`, `var_cross`, `sum_subBlock_Wrat_sq_le`,
+`sum_subBlock_Prune_le`, `Wrat_sub_Prune_le_card_Rq0`), then the slope-bin clustering counts
+(`binCount_le`, `adjSum_le`, `bins_bad`, `Mbins_bounds`). `card_subBlock_fail_le` and `lemma_4_3`
+are proved in `Sec4/Lemma43/Final.lean` (part 7).
 -/
 
 namespace IntegerFactorization

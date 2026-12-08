@@ -11,8 +11,9 @@ Let `B0 ≥ 1` bound the squared lengths of the input rows. Along the run:
 
 * every Gram–Schmidt length satisfies `‖b*_l‖² ≤ B0`, so `d_l ≤ B0^l`;
 * every row outside the one being size-reduced has `‖b_j‖² ≤ n B0`; inside that row the
-  coefficients obey `|μ_{jl}| + 1/2 ≤ (3/2)^{j-1-i} (M0 + 1/2)` with `M0 = n B0^{n+1}`;
-* hence every row has `‖b_j‖² ≤ X := B0 (1 + n (2^n (M0 + 1))²)`.
+  coefficients obey `|μ_{jl}| ≤ M0` with `M0 = n B0^{n+1}` (`mu_le_M0`);
+* these are packaged as the invariant `RowsInv`, which `Inv_init` establishes and `Inv_step`
+  preserves across every size-reduction and swap, so on termination every row has `‖b_j‖² ≤ n B0`.
 -/
 
 namespace IntegerFactorization.LLL

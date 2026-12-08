@@ -97,7 +97,7 @@ time `2^69 C E^8`, space `2^32 (C+1) E^3`, `E = lg N`, on operands below `2^{BE 
 **Thresholds: `N_alg` and `N₀`.** The charges of this table apply in every `SingleSplit(N₂)` with
 `N₂ > N_alg` that passes `ParamsValid(N₂)` (`singleSplitC`); the parameters are computed only
 for `N > N_alg` (`findDivC` takes `min{t ≥ 3 : t ∣ N₂}` below it). One statement quoted is made only for `N ≥ N₀`, the
-paper's effective threshold: Lemma 5.2 (for `f_ι` satisfying Lemma 4.2(1), p. 43; its algorithm
+paper's effective threshold: Lemma 5.2 (for `f_ι` satisfying Lemma 4.2(1), p. 29; its algorithm
 is charged the §2.1 primitives of §C, at every `N`). For `N_alg < N₂ ≤ N₀` the paper states no cost
 for these steps and prices the whole call by a constant: "calls to `SingleSplit(N₂)` with
 `N₂ ≤ N₀` cost at most `C_time`" (p. 48). The proof does the same.

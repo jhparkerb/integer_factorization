@@ -7,7 +7,8 @@ public import IntegerFactorization.Sec4.Laplace
 /-!
 # Lemma 4.3 — Level-0 rational base-`(g₀, g₁)` smoothing (PDF pp. 32–35) — item L4.3
 
-Definitions only; the statement and proof skeleton are in `Sec4/Lemma43.lean`.
+Definitions only; `Sec4/Lemma43.lean` is a declaration-free umbrella import, and `lemma_4_3`
+(with its proof skeleton) is in `Sec4/Lemma43/Final.lean`.
 -/
 
 namespace IntegerFactorization

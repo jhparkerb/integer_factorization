@@ -20,6 +20,18 @@ of Theorem 1.1 reaches this file through `PhaseC.phaseC_one_third` (`Sec6/PhaseO
 * `L13_mul_card_le_card_splitEvent` — the Proposition 2.3(2) rate `L_N(1/3, −3.05)` (PDF pp. 47–48),
   in the shape of `Phase.Blind.TrialRate`. Proved from `splitEvent_prob_ge` and the numerical step
   `L13_le_splitEventBound`.
+* **Invariants of accepted descent outputs** (the ingredients of relation (6.1)): `NodeG` and the
+  `TreeInv` record.
+* **The form field of a setup** (Step 4 of Definition 6.1): `FormStmt`, the `Matches` relation,
+  `exists_formField_of_irred`, `exists_formField_matches`, the Lemma 4.2(1) coefficient bound
+  `abs_coeff_le_two_M`, and `formStmt_of_B_lt`.
+* **The structure of `finish`** (Step 4): `two_exp_le_hitProb_mul_L13`, `xvec`, `Tset`, and
+  `finish_spec_of_some`.
+* **Relation (6.1), the algebra of accepted descent outputs**: the `ZMod N` integer-power calculus
+  `zpowN` (`zpowN_add`, `zpowN_sum`, …), `zpowN_eq_Rhs_of_treeInv` and `prod_Tset`.
+
+The bullets above name the file's statement-level results; the rest of its declarations are the
+helpers and numerical steps those proofs use.
 -/
 
 namespace IntegerFactorization
@@ -743,7 +755,7 @@ theorem exists_formField_matches : EvParams fun P =>
     unfold PolyCtx.cd; omega
   exact exists_formField_of_irred C c hirr hodd hd3 hcd
 
-/-- **Step 3 (coefficient bound)** (Lemma 4.2(1), PDF p. 42): the coefficients of
+/-- **Step 3 (coefficient bound)** (Lemma 4.2(1), PDF p. 29): the coefficients of
 `f_{c̃}` for `c̃ ∈ B̃` satisfy `|c_i| ≤ 2M` (`c_i = c̄_i + 3 c̃_i`, `c̄_i < 3`, `|c̃_i| ≤ W ≪ M`,
 `c_d ≤ M(1 + 2/K_ξ)`). -/
 theorem abs_coeff_le_two_M : EvParams fun P =>

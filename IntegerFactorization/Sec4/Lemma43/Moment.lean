@@ -59,7 +59,8 @@ theorem mcr_numeric_sharp {E T t : ℝ} (hE : 1000 ≤ E) (hT0 : 0 ≤ T) (hTe :
 open Classical in
 /-- **L4.3 sub-step (rounding boundary, sharp)** (PDF p. 33): the pairs `(a, b) ∈ B_{q₀}` whose
 tuned pair `(u₀, y*)` of `z_{a,b}(g)` is not constant over the sub-block `I` number at most
-`O(M_G^{-1}) E² ≤ E²/1000`. (`ln z_{a,b}` varies by `≪ 1/M_G` over `I`, and the thresholds of
+`E² e^{−28t²}` (`t = llN`; the paper states this as `O(M_G^{-1}) E²`). (`ln z_{a,b}` varies by
+`≪ 1/M_G` over `I`, and the thresholds of
 `u₀(·, B)` and `ℓ*(·, B)` are separated, so only a strip of `≪ M_G^{-1}E²` pairs meets one.) -/
 theorem mu_card_round_sharp : EvParams fun P => ∀ q s, P.LocalSetting q s →
     (((P.Bq q).filter fun w : ℤ × ℤ =>

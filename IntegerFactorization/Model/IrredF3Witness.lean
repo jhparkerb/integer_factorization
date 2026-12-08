@@ -26,7 +26,7 @@ public import IntegerFactorization.IrredCount
 * **Sampler** (`irredC`): up to `T` proposals. It fails with probability
   `≤ (1 − 1/(2d))ᵀ`, its law given success is uniform on `IrredF3 d` (`Comp.capLoop_law`), its
   expected time is `≤ 3(M + Ci d⁴) · 2d ≤ (6 Ci + 12) d⁵`, and its space is
-  `≤ (2d + 5) + (2d + 4) + (M + 1 + Ci d²) ≤ (Ci + 4) d²`.
+  `≤ (2d + 5) + (2d + 4) + (M + 2 + Ci d²) ≤ (Ci + 4) d²`.
 
 **The proposal is up to 3 raw attempts, where the paper's is one** (`docs/DEVIATIONS.md` (p)).
 The paper draws `h₀` "uniformly from the `3ᵈ` monic degree-`d` polynomials" and counts

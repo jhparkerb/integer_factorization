@@ -122,7 +122,7 @@ theorem var_bounds {σ2 C L : ℝ} (_hL : 0 < L) (hC : C / L ≤ 1 / 10000)
   have hh := abs_le.1 h
   constructor <;> nlinarith [hh.1, hh.2]
 
-/-- **Abstract uniform local limit bound** (PDF p. 20, the four-range Fourier argument; here
+/-- **Abstract uniform local limit bound** (PDF p. 20, the three-range Fourier argument; here
 with Gaussian kernels `e^{-x²/(2s²)}` in place of the tent functions).  Let `w` be a probability
 law on a finite set `A` with values `v`, centred at its mean `μ`, with `|v − μ| ≤ ln 2`,
 variance within `C/L` of `(ln 2)²/12`, and characteristic function within `C(1+|t|)/L` of

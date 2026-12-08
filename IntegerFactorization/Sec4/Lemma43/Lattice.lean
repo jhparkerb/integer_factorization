@@ -30,7 +30,8 @@ Proof (Lean, `LatticeAux.lean`): `Λ ∩ B* ⊆ Λ ∩ B_{q₀} ∩ prim` (`inLa
 `lat_prim_sum_le` (cells of side `⌊E/(16 M_G)⌋`, `cell_sum_le`, `cell_count_le`,
 `nuB_cell_cont`, `bad_cell_card`, `cell_err_total`); `prim_sum_le` (`box_skew_prim_card`,
 `mu_card_bada_L13`, `mu_card_round_sharp`, `nuB_le_max`); `μ_rat ≥ 0` from `far_total_sharp`.
-The error terms are bounded relative to `∑_{B*} ν/q₀` (so the `μ_rat` term is not needed). -/
+The error terms are bounded relative to `∑_{B*} ν/q₀` and `μ_rat`; the statement keeps the
+`e^{−27(ln ln N)²} μ_rat` term. -/
 theorem far_lattice_main (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s,
       ∑ w' ∈ (P.Bstar q s).filter (fun w' : ℤ × ℤ => (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1),

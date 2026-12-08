@@ -251,7 +251,7 @@ theorem fVec_eq_fList (T : ℕ) : ∀ (n : ℕ) (K : Fin n → ℕ),
 theorem lintegral_drawU (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) (h : Option ℕ → ℝ≥0∞) :
     ∫⁻ ω, ((prim.drawU K T).out ω).elim 0 h ∂coinMeasure =
       h none * prim.fU K T + ∑ k ∈ Finset.range K, h (some k) * prim.qU K T := by
-  rw [prim.drawU_eq K T hK hT, prim.lintegral_uniform K T hK hT, qU, prim.fU_eq K T hK hT]
+  rw [prim.drawU_eq K T hK hT, prim.lintegral_uniformCapped K T hK hT, qU, prim.fU_eq K T hK hT]
 
 open Classical in
 /-- **Law of the passes over the coordinates `xs`** (distinct), from the partially filled vector

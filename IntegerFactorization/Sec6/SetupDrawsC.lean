@@ -463,7 +463,7 @@ theorem sb_lapSampler {C : PolyCtx} (h : C.PalgSamplers prim) :
 
 /-- The coefficients of `f_{c̃}` (`c = c̄ + 3c̃`, `c̄ᵢ = h̄ᵢ < 3` for `i < d`, `c̄_d = M + 3W + 1`)
 are at most `2M` in absolute value when `|c̃ᵢ| ≤ W + 1` and `9W + 4 ≤ M` (as in Lemma 4.2(1),
-PDF p. 42: `|cᵢ| ≤ 2M`). -/
+PDF p. 29: `|cᵢ| ≤ 2M`). -/
 theorem coeff_le_of {C : PolyCtx} {c : C.Vec} (hhb : ∀ i, C.hbar i < 3)
     (hc : ∀ i, |c i| ≤ (C.P.W : ℤ) + 1) (hWM : 9 * C.P.W + 4 ≤ C.P.M) :
     ∀ i, |C.coeff c i| ≤ 2 * (C.P.M : ℤ) := by

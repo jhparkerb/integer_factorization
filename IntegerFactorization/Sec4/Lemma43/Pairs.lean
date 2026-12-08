@@ -647,8 +647,8 @@ open Classical in
 /-- **Interior fibre, one line** (the per-point input of `far_pair`): for `(a,b), (a',b') ∈ B*` on
 one lattice with `D = |ab' − a'b|/q₀ ≥ D_min`, and a valid `g ∈ I`, the `w̃`-sum of `z_{a,b}` along
 `T = 2⌊T_min/2⌋+1` points `g − t σ (a', b')` is `≤ (1 + 4e^{−27(ln ln N)²}) T ν_{a,b}`
-(`ap_window_sharp` with modulus `D`; here `H = 2D⌊T_min/2⌋ ∈ [X₀ L_N(1/3,−1/5), X₀ e^{−29(ln ln
-N)²}]`
+(`ap_window_sharp` with modulus `D`; here
+`H = 2D⌊T_min/2⌋ ∈ [X₀ L_N(1/3,−1/5), X₀ e^{−29(ln ln N)²}]`
 since `D_min T_min ≫ X₀ L_N(1/3,−0.2)` and `D T_min ≪ X₀ e^{−29(ln ln N)²}`). -/
 theorem pair_AP (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSetting q s →
     ∀ w ∈ P.Bstar q s, ∀ w' ∈ P.Bstar q s, (q : ℤ) ∣ w.1 * w'.2 - w.2 * w'.1 →

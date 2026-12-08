@@ -279,7 +279,7 @@ theorem meas_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp �
     exact MeasurableSet.biUnion hc.1 fun v _ =>
       (measurable_evens (hc.2 {v})).inter (measurable_odds ((meas_seqRest k hf v).2 s))
 
-/-- Sequencing a computation that returns a value into continuations that do returns a value, under
+/-- Sequencing a computation that returns a value into continuations that each return a value, under
 any cost rule. -/
 theorem returns_seqWith {β : Type} (k : α → Cost → Cost → Cost) {c : Comp α} {f : α → Comp β}
     (hc : c.Returns) (hf : ∀ x, (f x).Returns) : (seqWith k c f).Returns := by
@@ -664,7 +664,7 @@ structure DetPrimitives where
   additions alone cost `Θ(m · d · C · B²_bit)` with `m = M_fac`, above `O(d³B²_bit)` whenever
   `m ≫ d²` — the same failure `mul`'s unbalanced charge removed from the products.
   `divmod` and `xgcd` keep the quadratic charge: no count of the paper this development
-  reproduces needs them tighter (`docs/DEVIATIONS.md` (t), fix list F13). -/
+  reproduces needs them tighter (`docs/DEVIATIONS.md` (u)). -/
   add : (a b : ℤ) → DetCost (a + b)
       (C * max (ilg a) (ilg b)) (C * max (ilg a) (ilg b))
   /-- Multiplication: `C · ilg a · ilg b` bit operations, `O(n)` space. The time is the

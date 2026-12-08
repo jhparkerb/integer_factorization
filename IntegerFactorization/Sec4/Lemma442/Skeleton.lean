@@ -158,7 +158,9 @@ theorem X0a_le_one_of_mem_Rq0 : EvParams fun P => ∀ C : PolyCtx, C.P = P → �
 /-- **L4.4(2) step (`μ_root`)** (PDF p. 37): "`|R_{q₀}| ≥ L_N(1/3,3.80)` and
 `ν₂(a) ≥ L_N(1/3,−0.47)` (Lemmas 2.8(4) and 3.5(3)) give `μ_root(q₀) ≥ L_N(1/3,3.30) >
 L_N(1/3,2.80)`,
-with `(ln N)^5` comparability across `B_{q₀}`." -/
+with `(ln N)^5` comparability across `B_{q₀}`." The Lean proof uses the weaker
+`ν₂(a) ≥ L_N(1/3,−0.97)` (`hν`, from `nu_bounds_ZP_pow_and_lower`), which still gives
+`μ_root(q₀) ≥ L_N(1/3,3.80 − 0.97) ≥ L_N(1/3,2.80)`, the stated bound. -/
 theorem L13_le_μroot_and_ν0_comparable (hC : ClassicalInputs) : EvParams fun P => ∀ C : PolyCtx,
     C.P = P →
     ∀ q₀, C.RootSetting q₀ →
@@ -327,7 +329,9 @@ theorem slopeBin_lt_Mbins : EvParams fun P => ∀ C : PolyCtx, C.P = P → ∀ q
   nlinarith
 
 
-/-! ### Depth 2: shift bridges and the proved derivations of the four moment steps -/
+/-! ### Depth 2: real-arithmetic and numeric lemmas for the four moment steps
+
+(The shift bridges themselves are in `Lemma442/ShiftBridge.lean`.) -/
 
 /-- Pure real arithmetic: `e^{−30x} ≤ e^{−27x}/100` once `e^{−x} ≤ 1/100`. -/
 theorem exp_30_le {x : ℝ} (hx : 0 ≤ x) (h : exp (-1 * x) ≤ 1 / 100) :

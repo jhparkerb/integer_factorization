@@ -169,7 +169,7 @@ theorem outProb_drawU_bind {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
         ∑ k ∈ Finset.range K, (g (some k)).outProb Q *
           ((1 - failProb (prim.uniformCapped K T hK hT).1) / K) := by
   rw [drawU_eq prim K T hK hT, Comp.outProb_bind_out (prim.uniformCapped K T hK hT).2.1.1 hg,
-    prim.lintegral_uniform K T hK hT]
+    prim.lintegral_uniformCapped K T hK hT]
 
 /-- Expected time across the capped uniform draw: the draw's `C lg K` plus a bound `B` on the
 continuation at a timeout and at every value `k < K`. -/
@@ -180,7 +180,7 @@ theorem expTime_drawU_bind_le {β : Type} (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤
   obtain ⟨⟨hm, he, -⟩, -, -⟩ := (prim.uniformCapped K T hK hT).2
   rw [drawU_eq prim K T hK hT, Comp.expTime_bind hm hg]
   refine add_le_add he ?_
-  rw [Comp.lintegral_elim_fst _ (fun o => (g o).expTime), prim.lintegral_uniform K T hK hT]
+  rw [Comp.lintegral_elim_fst _ (fun o => (g o).expTime), prim.lintegral_uniformCapped K T hK hT]
   set f := failProb (prim.uniformCapped K T hK hT).1
   have hK0 : (K : ℝ≥0∞) ≠ 0 := by exact_mod_cast (show K ≠ 0 by omega)
   calc (g none).expTime * f + ∑ k ∈ Finset.range K, (g (some k)).expTime * ((1 - f) / K)

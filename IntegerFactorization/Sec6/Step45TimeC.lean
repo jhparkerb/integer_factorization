@@ -828,9 +828,9 @@ def tYZ (C d mm nB R E Eb : ℕ) : ℕ :=
   6 * d * (C * Eb ^ 2) + (45 + 20 * mm + 10 * d + 2 * nB * mm + 6 * nB + 5 * R) * uYZ C E
 
 /-- **Expected time of Steps 4–5** for given sizes, `yzComp` at its primitives' time:
-Gaussian elimination by XORs (`gaussTime`, `detB_gaussC`) `+` the seven `x = ∑_s λ_s x⁽ˢ⁾` of the
-`λ` loop (`3 C R` each, `detB_xvecC`) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF
-p. 49). -/
+a leading `C (Lr + 2)²` term (the `R − 3` subtraction) `+` Gaussian elimination by XORs
+(`gaussTime`, `detB_gaussC`) `+` the seven `x = ∑_s λ_s x⁽ˢ⁾` of the `λ` loop (`3 C R` each,
+`detB_xvecC`) `+ 14` invocations of Lemma 5.2 `+ tYZ` (`Y, Z, gcd`, PDF p. 49). -/
 theorem tb_step45C_gen (prim : Primitives) {K : ℝ}
     (hK : SqrtCostBound prim K)
     (D : SetupData P) (hpl : D.2.2.1 = primesB (P := P)) {Lr : ℕ} (hLr : lg D.2.1.1 ≤ Lr)

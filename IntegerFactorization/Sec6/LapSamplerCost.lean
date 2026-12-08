@@ -861,13 +861,14 @@ theorem space_bitPass_le (x : Unit) (r : ℕ) (ω : ℕ → Bool) : (bitPass x r
   refine space_bind_le (c := coin) (fun _ => by simp [space, coin]) (fun _ b _ _ => ?_) ω
   simp [space, pure, Sized.bits]
 
-/-- **`n` fair bits** (`bitsDraw`): time `n` (Def. 2.1: unit cost per bit read), space `≤ n + 2`
-(the integer read so far, `< 2ᵏ` after `k` bits, is the overwritten state). -/
+/-- **`n` fair bits** (`bitsDraw`): time `n` (Def. 2.1: unit cost per bit read). -/
 theorem time_bitsDraw_le (n : ℕ) (ω : ℕ → Bool) : (bitsDraw n).time ω ≤ n := by
   have := time_iterate_le bitPass (fun _ => True) (fun _ => 1) (fun _ _ _ _ _ _ => trivial)
     (fun x s _ ω => time_bitPass_le x s ω) (List.replicate n ()) 0 trivial ω
   unfold bitsDraw; simpa using this
 
+/-- **`bitsDraw` space** `≤ n + 2` (the integer read so far, `< 2ᵏ` after `k` bits, is the
+overwritten state). -/
 theorem space_bitsDraw_le (n : ℕ) (ω : ℕ → Bool) : (bitsDraw n).space ω ≤ (n + 2 : ℕ) := by
   refine space_iterate_le_idx bitPass (fun k r => r < 2 ^ k) n _ (fun k x r hk hr ω s hs => ?_)
     (fun k x r hk hr ω => ?_) (List.replicate n ()) 0 0 (by simp) (by simp) ω
@@ -2547,7 +2548,8 @@ theorem expTime_vecPass_le (T : ℕ) {n : ℕ} (K : Fin n → ℕ) {Lk : ℕ} (h
     exact (prim.expTime_drawU_le _ _).trans (by exact_mod_cast Nat.mul_le_mul_left _ (hK i))
 
 /-- **The `d + 1` capped coordinate draws** (`drawVec`, an overwrite loop): expected time
-`≤ n C Lk`, space `≤ 1 + n (C Lk + 1) + C Lk + 1` for `lg Kᵢ ≤ Lk`. -/
+`≤ n C Lk` for `lg Kᵢ ≤ Lk`. (The space bound `≤ 1 + n (C Lk + 1) + C Lk + 1` is
+`space_drawVec_le`.) -/
 theorem expTime_drawVec_le (T n : ℕ) (K : Fin n → ℕ) {Lk : ℕ} (hK : ∀ i, lg (K i) ≤ Lk) :
     (prim.drawVec T n K).expTime ≤ ((n * (prim.C * Lk) : ℕ) : ℝ≥0∞) := by
   have := Comp.expTime_iterate_le (prim.vecPass T K) (prim.meas_vecPass T K) (fun _ => True)

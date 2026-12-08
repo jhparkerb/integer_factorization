@@ -254,9 +254,9 @@ theorem condII_fail_card_le : EvParams fun P =>
 open Classical in
 /-- **L3.6(4) step (condition (ii))** (PDF p. 27): for `Y ∈ {y*_t, R_anc}`, large
 prime factors and high prime powers delete `≤ e^{−150(ln ln N)²}|A₀|` points each; on the
-remaining points obeying (iii′), the `m`-th moment of `S(a) = ∑_{p ∈ P_Y, p ∣ Δ_t(a)} ln p` and
-Markov's inequality delete `≤ e^{−39(ln ln N)²}|A₀|` more. Summed over the `2r` choices of
-`(t, Y)`. -/
+remaining points obeying (iii′), Rankin's trick (in place of the paper's `m`-th moment of
+`S(a) = ∑_{p ∈ P_Y, p ∣ Δ_t(a)} ln p`) bounds the product of small primes dividing `Δ_t(a)`
+and deletes `≤ e^{−39(ln ln N)²}|A₀|` more. Summed over the `2r` choices of `(t, Y)`. -/
 theorem card_not_CondII_le : EvParams fun P => ∀ g₀ g₁ D, P.AncestorHyp g₀ g₁ D →
     (((P.latBoxPrim D.q D.rq).filter fun w =>
         (∀ t, P.CondIII D t w) ∧ ∃ t, ¬ P.CondII D t w).card : ℝ) ≤

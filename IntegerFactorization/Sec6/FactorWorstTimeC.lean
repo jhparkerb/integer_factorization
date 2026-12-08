@@ -437,7 +437,7 @@ theorem exists_factorC_time_le (prim : Primitives) :
   have hT := prim.factorC_time_le (by omega : 1 ≤ N) ω
   set E := lg N + 1
   have hE : 1 ≤ E := by omega
-  -- the polynomial part: `fQ E ≤ 16 C E^{C+12} ≤ 16 C c 2^E ≤ 64 C c N`
+  -- the polynomial part: `fQ E ≤ 2^71 C E^{C+12} ≤ 2^71 C c 2^E ≤ 2^73 C c N`
   have hQ : prim.fQ E ≤ 2 ^ 73 * prim.C * c * N := by
     have h1 := prim.fQ_le hE
     have h2 := Nat.mul_le_mul_left (2 ^ 71 * prim.C) (hc E)

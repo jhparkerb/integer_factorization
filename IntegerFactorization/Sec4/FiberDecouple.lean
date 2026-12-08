@@ -10,7 +10,8 @@ public import IntegerFactorization.Sec4.FiberTail
 
 The mod-`N` class of the lattice parameter `u` is moved around by short vectors of `L_q`
 (`short_rep_sub`), which change `G_Lap` by a factor `e^{±ε}` only; points near the boundary of
-`B̃` carry weight `≤ e^{-15Λ₀/16}` and are few (`card_class_le`).
+`B̃` carry weight `≤ e^{-15Λ₀/16}`; their number in the class is taken as a hypothesis `cX`
+(the count itself is `card_classBox_le` in `FiberLattice.lean`).
 -/
 
 namespace IntegerFactorization

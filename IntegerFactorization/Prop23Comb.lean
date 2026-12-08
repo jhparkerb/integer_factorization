@@ -18,7 +18,7 @@ public import Mathlib.Tactic.ReduceModChar
 /-!
 # Proposition 2.3(2), combinatorial half: `e_{2r}(w) ≥ -M^r e^{3r+1}` for `w ∈ {±1}^M`
 
-For `w : ι → ℤ` with values `±1` on a finset `Q` of size `M ≥ 16` and `8r ≤ M`, the elementary
+For `w : ι → ℤ` with values `±1` on a finset `Q` of size `M ≥ 16`, the elementary
 symmetric sum `e_{2r}(w) = ∑_{U ⊆ Q, |U| = 2r} ∏_{i ∈ U} wᵢ` satisfies
 `e_{2r}(w) ≥ -M^r e^{3r+1}` (`esymm_lower_bound`).
 

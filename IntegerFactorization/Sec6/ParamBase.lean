@@ -15,7 +15,10 @@ that the stated-cost field `params` of v1 used to assert (`L̂₁`, `Λ̂_{2/3}`
 `κ̂₀`), each
 as a `Comp` that takes `R₁` and `R₂` as arguments (so a caller shares the one evaluation of
 each), and proves that the integer it returns is the numerator of the field of `Params.ofN N₂`
-on the grid `2^{-30}ℤ` (`2^{-P_log}ℤ` for `κ̂₀`).
+on the grid `2^{-30}ℤ` (`2^{-P_log}ℤ` for `κ̂₀`). It then computes the remaining fields `Mpre`
+(`paramMpreC`), `W`, `Mcf` and `Wcut` (`paramWC`, `paramMcfC`, `paramWcutC`), and assembles the
+whole parameter computation `paramsCoreC N : Comp (Params × Bool)` — the record `Params.ofN N`
+with its validity verdict — whose cost is bounded in `Sec6/ParamsCostC.lean`.
 -/
 
 namespace IntegerFactorization
@@ -158,7 +161,7 @@ theorem rootInput23_lt {N E : ℕ} (h : BOK N E) :
   rw [← Int.toNat_of_nonneg hq0]
   exact_mod_cast hnat
 
-/-- `R₁² R₂ < 2^{10 E + 252}`. -/
+/-- `R₁² R₂ < 2^{Xc E} = 2^{11 E + 255}`. -/
 theorem Anum23_lt {N E : ℕ} (h : BOK N E) : Anum23 N < 2 ^ Xc E := by
   have h1 := mul_lt_pow_add (R1_nonneg N) (R1_nonneg N) (R1_lt_83 h) (R1_lt_83 h)
   have h2 := mul_lt_pow_add (mul_nonneg (R1_nonneg N) (R1_nonneg N)) (R2_nonneg N) h1

@@ -39,7 +39,8 @@ of the trial-division and minimum-divisor branches, where it cannot fail. Both a
 (`allOut_procC`).
 
 Step 1 (PDF p. 46): `factorC_returns_meas_out_eq` — on every coin sequence `Factor(N)` returns a
-value, and it returns exactly the sorted prime factorization `facList N`; `Factor(N)` is measurable.
+value, and for `N ≥ 2` it returns exactly the sorted prime factorization `facList N`; `Factor(N)`
+is measurable.
 -/
 
 namespace IntegerFactorization
@@ -842,7 +843,8 @@ and trial-divide `N₂` by all odd `3 ≤ t ≤ min(B, N₂ − 2)`. If a diviso
 … Otherwise invoke `d* ← SingleSplit(N₂)`." `B` is computed from the §2.1 primitives
 (`paramBCore`, Sec6/ParamBComp.lean; its cost `detB_paramBCore`), as the proof of Lemma 2.8
 computes it. Inside `SingleSplit(N₂)` the recursive `Factor` is `Factor(m)` for `m < N₂` (every
-call of Definition 6.1 Step 3 and of `DescentTree` is on `m ≤ ⌊½√N₂⌋`, Lemma 4.6(1), PDF p. 40);
+call of Definition 6.1 Step 3 and of `DescentTree` is on `m ≤ ⌊½√N₂⌋` — the bound of the Step
+3(b) check, which the finer `DescentTree` readiness of Lemma 4.6(1) (PDF p. 40) stays within);
 the restriction is how Lean sees that the recursion terminates, and it makes the cost of
 `SingleSplit(N₂)` a function of `N₂` alone. -/
 @[glue_allow HSub.hSub@Nat rLin,

@@ -6,6 +6,11 @@ public import IntegerFactorization.Sec4.Lemma441.ApData
 
 /-!
 # Lemma 4.4(1), part 5: one-parameter shift and the box average to P0 expectations.
+
+The tail of the file covers the close-pair and `E_sk` algebra: `E2_mem_Icc01`,
+`L13_neg_five_le_hundredth`, the pure-algebra lemmas `close_prod_alg`, `close_lap_alg`,
+`esk_lap_alg_add`, `close_asm_alg` (the `P₀` bound, its Lap transfer, and the mixture assembly),
+and `tn_good` (tuned parameters at an algebraic node satisfy Lemma 2.8(4)).
 -/
 
 namespace IntegerFactorization

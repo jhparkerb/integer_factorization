@@ -23,8 +23,8 @@ bound `n` of the polynomials (`deg f̃ + 2`) and the Cantor–Zassenhaus cap `T_
   returns a value in space `≤ s` with a result satisfying `Q`; `EBnd.bind`, `Comp.ebnd_iterate`.
 * `ebnd_czRootsC`: Cantor–Zassenhaus root finding, `T_cz` passes of one capped uniform draw and
   one split, then the check by multiplication.
-* `ebnd_chProp`: one proposal, expected time `≤ C Λ¹¹ + 1400 (T_cz + 1) n³ C³ Λ³ + 3 C Λ²` (AKS
-  and the rest) and space `≤ C Λ⁷ + 140 n C² Λ + 8 C Λ`.
+* `ebnd_chProp`: one proposal, expected time `≤ C Λ¹¹ + (n + 7) C Λ² + (T_cz + 1)(C Λ +
+  1320 n³ C³ Λ³)` (AKS and the rest) and space `≤ C Λ⁷ + 14 C Λ + 320 n C² Λ`.
 -/
 
 namespace IntegerFactorization

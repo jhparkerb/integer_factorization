@@ -7,15 +7,16 @@ public import IntegerFactorization.Sec6.TreeLocalCBase
 @[expose] public section
 
 /-!
-# Witnesses for the samplers `uniform` and `bernoulli` of `Primitives`
+# Witnesses for the samplers `uniformCapped`, `uniformUncapped` and `bernoulli` of `Primitives`
 
 `Witness.uniformC K T` is the paper's capped uniform draw (§2.1, PDF p. 8): draw
 `m = ⌈log₂ K⌉` fair bits as `u < 2ᵐ` (`Comp.bitsDraw`), accept `u` if `u < K`, and repeat up to
 `T` times (`Comp.capLoop`). `Witness.bernoulliC` is one such draw on `{0, …, Q−1}` read as
 `u < P` (PDF p. 8). Both are built from `coin` (inside `bitsDraw`), `capLoop`, `bind` and `pure`
-only; neither reads the coin sequence directly. `uniformWitness C hC` and
-`bernoulliWitness C hC` meet the fields `Primitives.uniformCapped` and `Primitives.bernoulli` as
-declared, for every `C ≥ 7`.
+only; neither reads the coin sequence directly. `Witness.uniformUncappedC` is the uncapped draw
+(§2.1, no cap). `uniformWitness C hC`, `uniformUncappedWitness C hC` and `bernoulliWitness C hC`
+meet the fields `Primitives.uniformCapped`, `Primitives.uniformUncapped` and
+`Primitives.bernoulli` as declared, for every `C ≥ 7`.
 
 * `Comp.capLoop_law`: a proposal that never times out, accepts each `a ∈ S` with the same
   probability `p` and rejects with probability `r`, `r + |S| p = 1`, gives a capped loop that
@@ -297,7 +298,7 @@ def UniformSpec (C K T : ℕ) (c : Comp (Option ℕ)) : Prop :=
     ∀ ω, c.time ω ≤ ((T * (C * lg K) : ℕ) : ℕ∞)
 
 /-- A draw meeting `UniformSpec` returns `none` or some `k < K` almost surely: these
-probabilities sum to `1` (as `Primitives.uniform_sum`). -/
+probabilities sum to `1` (as `Primitives.uniformCapped_sum`). -/
 theorem UniformSpec.sum_eq_one {C K T : ℕ} {c : Comp (Option ℕ)} (hK : 1 ≤ K)
     (h : UniformSpec C K T c) :
     ∑ v ∈ insert none ((Finset.range K).image some), c.outProb (· = v) = 1 := by

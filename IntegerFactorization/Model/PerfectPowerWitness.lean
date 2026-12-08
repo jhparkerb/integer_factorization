@@ -10,8 +10,9 @@ public import IntegerFactorization.PrimSteps
 `DetPrimitives.perfectPower` (the perfect-power check, §2.1) is a field of `DetPrimitives`, and
 the witness `detPrimitives` realizes it by a `Classical.choice` oracle. This file shows that the
 field is not an independent assumption: `DetPrimitives.perfectPowerC` computes a value meeting the
-field's spec from `mul`, `add` and `divmod` only (comparisons, `min`, `/ 2` of a loop counter and
-the counters themselves are free control), and `DetPrimitives.detB_perfectPowerC` proves its cost,
+field's spec from `mul`, `add` and `divmod` only (comparisons, `min` and the loop counters
+themselves are free control; the binary-search midpoint `(lo+hi)/2` is a charged `add` then a
+charged `divmod _ 2`), and `DetPrimitives.detB_perfectPowerC` proves its cost,
 `O((lg n)⁵)` time and `O(lg n)` space. The field's time `O((lg n)⁴)` is tighter by one factor
 `lg n`; the derivation does not reach it (see the theorem).
 

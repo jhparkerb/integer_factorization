@@ -77,6 +77,10 @@ reason (each pass divides by `q ≥ 2`).
 ## Statements
 * `ok_descentTreeC`: the capped `DescentTree` is measurable and returns a value on every coin
   sequence (given that `Factor` does on every input it is called on).
+* `QgoodC`: `Q_good` of Lemma 4.6(2) (PDF p. 39) for the capped `DescentTree` — the good root
+  primes `q₀ ∤ c_{1,d} c_{2,d}` with `Pr[DescentTree(q₀) ≠ FAIL] ≥ 1 − (ln N)⁻²`.
+* `DescentReadyC`: the conclusion of Lemma 4.6(2) for a pair `(c̃⁽¹⁾, c̃⁽²⁾)` — the leading- and
+  derivative-coefficient gcd coprimalities and `|Q_good| ≥ ¾|P₀(g₀, g₁)|`.
 -/
 
 namespace IntegerFactorization

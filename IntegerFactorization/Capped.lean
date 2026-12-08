@@ -25,6 +25,11 @@ After `T` rejections the loop returns `none` (timeout).
   success is uniform on it (the paper's "conditional output law given acceptance").
 * `capLoop_none`: `Pr[out = none] = t · ∑_{k<T} rᵏ + r^T` with `t = Pr[prop times out]`; hence
   `≤ T t + r^T` (`capLoop_none_le`).
+
+The file also provides the two loop primitives the samplers are built from: `iterate step xs s`
+folds a `Comp` step over a fixed list `xs` (a bounded loop of `xs.length` passes), and `untilLoop
+prop` is the uncapped companion of `capLoop` that retries until acceptance (used by the uncapped
+uniform draw), with `untilLoop_of_capLoop` relating the two.
 -/
 
 namespace IntegerFactorization
@@ -888,7 +893,7 @@ open _root_.IntegerFactorization.Comp
 
 /-- The capped uniform sampler of §2.1 (PDF p. 8): its output is `none` (timeout) or `some k`,
 `k < K`, almost surely, with `Pr[none] = f` and `Pr[some k] = (1 − f)/K`. -/
-theorem Primitives.uniform_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
+theorem Primitives.uniformCapped_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T) :
     ∑ v ∈ insert none ((Finset.range K).image some),
       (prim.uniformCapped K T hK hT).1.outProb (· = v) = 1 := by
   obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniformCapped K T hK hT).2
@@ -904,14 +909,14 @@ theorem Primitives.uniform_sum (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (h
   rw [ENNReal.mul_div_cancel hK0 (ENNReal.natCast_ne_top K), add_tsub_cancel_of_le hf1]
 
 /-- Integrating against the capped uniform sampler's output. -/
-theorem Primitives.lintegral_uniform (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
+theorem Primitives.lintegral_uniformCapped (prim : Primitives) (K T : ℕ) (hK : 1 ≤ K) (hT : 1 ≤ T)
     (h : Option ℕ → ℝ≥0∞) :
     ∫⁻ ω, ((prim.uniformCapped K T hK hT).1.out ω).elim 0 h ∂coinMeasure =
       h none * failProb (prim.uniformCapped K T hK hT).1 +
         ∑ k ∈ Finset.range K,
           h (some k) * ((1 - failProb (prim.uniformCapped K T hK hT).1) / K) := by
   obtain ⟨⟨hm, -, -⟩, hf, hs, -⟩ := (prim.uniformCapped K T hK hT).2
-  rw [lintegral_out_eq_sum hm _ (ae_mem_of_sum hm _ (prim.uniform_sum K T hK hT)),
+  rw [lintegral_out_eq_sum hm _ (ae_mem_of_sum hm _ (prim.uniformCapped_sum K T hK hT)),
     Finset.sum_insert (by simp), Finset.sum_image (fun _ _ _ _ h => Option.some.inj h),
     outProb_eq_failProb]
   congr 1

@@ -70,10 +70,10 @@ theorem DescHyp.box {X : DescCtx} (h : X.DescHyp) (hG : 2 * X.C.P.G ≤ X.C.N) :
 time uses (Step 4, PDF p. 49): they need the polynomials' coefficient box `c̃ ∈ B̃`, which holds
 almost surely. -/
 structure Tenth (X : DescCtx) : Prop where
-  /-- `1 ≤ f_ι(a) ≤ … ≤ N^{1/10}` (PDF p. 40). -/
+  /-- `f_ι(a) ≤ N^{1/10}` (PDF p. 40). -/
   f_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q, ∀ ι,
     (X.fs ι w : ℝ) ≤ (X.C.N : ℝ) ^ ((1 : ℝ) / 10)
-  /-- `1 ≤ n_rat ≤ 4 E_{Q₀} G / Q₀ ≤ N^{1/10}` (PDF p. 40). -/
+  /-- `n_rat ≤ 4 E_{Q₀} G / Q₀ ≤ N^{1/10}` (PDF p. 40). -/
   nrat_le : ∀ q, X.C.P.B < q → q ≤ X.C.P.Q0 → ∀ w ∈ X.C.P.Bq q,
     (((w.1 * (X.C.g₁ : ℤ) - w.2 * (X.C.g₀ : ℤ)) / (q : ℤ) : ℤ) : ℝ) ≤
       (X.C.N : ℝ) ^ ((1 : ℝ) / 10)

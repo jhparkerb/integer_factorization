@@ -6,9 +6,10 @@ public import IntegerFactorization.Params.Ladder
 @[expose] public section
 
 /-!
-# Lemma 2.8(2) and `ParamsValid(N)`
+# Lemma 2.8(2): parameter bounds
 
-Bounds for `G`, `M`, `K_ξ`, `W`, `W_cut`, `K_ch`, under `LargeN`.
+Bounds for `G`, `M`, `K_ξ`, `W`, `W_cut`, `K_ch`, under `LargeN`. (The `ParamsValid(N)`
+"Moreover" clause of Lemma 2.8 is assembled from these in `Params.lean`.)
 -/
 
 namespace IntegerFactorization
