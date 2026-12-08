@@ -8,9 +8,9 @@ A declaration is needed if it is reachable from a root through the constants tha
 values use. The roots are:
 
 * `Theorem_1_1`, the stronger facts stated after it (`factor_halts`, `factor_halts_within`),
-  `nonempty_primitives` and `primitivesWitness`;
-* the names in the `example`s of the project (`PrimitivesInhabited.lean`,
-  the smoke tests), read from the source;
+  `nonempty_primitives`, `primitivesWitness` and `Theorem_1_1_realized` (Theorem 1.1 with
+  `Primitives` discharged by the concrete witness);
+* the names in the `example`s of the project (the smoke tests), read from the source;
 * the names the scripts in `scripts/` use in their code, outside comments and strings — quoted
   (``` ``X ```, `` `X ``) or written plainly, as the audit scripts write
   `AuditAttr.allowRecords` — and the names of `docs/factor-vs-paper.md`, whose anchors
@@ -90,7 +90,7 @@ def keep : List Keep := [
 def fixedRoots : List Name :=
   [`IntegerFactorization.Theorem_1_1, `IntegerFactorization.factor_halts,
    `IntegerFactorization.factor_halts_within, `IntegerFactorization.nonempty_primitives,
-   `IntegerFactorization.primitivesWitness]
+   `IntegerFactorization.primitivesWitness, `IntegerFactorization.Theorem_1_1_realized]
 
 /-! ### The walk -/
 
