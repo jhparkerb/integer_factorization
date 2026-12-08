@@ -45,6 +45,9 @@ rTest -- a definition of scripts/GlueAudit.lean, which this check does not impor
 rStored -- a definition of scripts/GlueAudit.lean, which this check does not import
 rSetupStored -- a definition of scripts/GlueAudit.lean, which this check does not import
 witnessDefs -- a definition of scripts/WitnessCoinCheck.lean, which this check does not import
+markerPhrases -- a definition of scripts/StatusLint.lean, which this check does not import
+markerWords -- a definition of scripts/StatusLint.lean, which this check does not import
+wordChar -- a definition of scripts/StatusLint.lean, which this check does not import
 knownDefect -- an entry kind of scripts/GlueAudit.lean, which this check does not import
 setupStored -- an entry kind of scripts/GlueAudit.lean, which this check does not import
 Unif -- the paper's notation Unif(S) for the uniform law on S, in formulas

@@ -11,8 +11,8 @@ import IntegerFactorization.AuditAttr
 
 The step `tunedC` of the capped descent tree (`Sec6/DescentTreeComp.lean`) is computed from the §2.1
 primitives. This file computes `(u₀(X*, Y_k), y*(X*, Y_k))`
-(`Params.tuned`) from the stored parameter record `P` and the §2.1 primitives, so the field can be
-removed (as `EqTtryComp.lean` did for `E_q` / `T_try`).
+(`Params.tuned`) from the stored parameter record `P` and the §2.1 primitives, replacing the
+stored field (as `EqTtryComp.lean` did for `E_q` / `T_try`).
 
 Everything is computed at scale `2^{P_log}` on integer numerators, as in `EqTtryComp.lean`:
 
@@ -24,8 +24,9 @@ Everything is computed at scale `2^{P_log}` on integer numerators, as in `EqTtry
 * `u₀`, `ℓ*` (`P.u0raw`, `P.ℓstar`) by dyadic ceil/floor-division.
 
 Built bottom-up; the operand-size bundle `Tuned.Coarse` discharges each evaluator's cost
-hypothesis from `Params.Spec`. Cost bounds, `Coarse`, the rewiring of `DescCtx.tunedC`, and the
-removal of the field remain to be done (`docs/plans/tuned-params-v2.md`).
+hypothesis from `Params.Spec`. The deterministic cost bounds are `detB_tunedC` and its coarse form
+`detB_tunedC_coarse`; the step is rewired as `DescCtx.tunedC` (`Sec6/DescentTreeComp.lean`); and
+the stored field is gone (`Params.tuned` is now a derived `def`).
 -/
 
 namespace IntegerFactorization

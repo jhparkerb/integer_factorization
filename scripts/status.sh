@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build the project, report sorry / axiom status, check the names the documentation cites, the
-# work Factor does outside its charges (the glue audit), the map of Factor against the paper
-# (docs/factor-vs-paper.md) and the coin use of the sampler witnesses; exits nonzero if the build,
-# the audit, the glue audit, the doc-reference check, the map check or the coin check fails. Last,
-# it prints the report of unused declarations (scripts/Unused.lean), which never fails the run.
+# Build the project, report sorry / axiom status, check the names the documentation cites, that no
+# comment or doc carries stale "work outstanding" wording (the status lint), the work Factor does
+# outside its charges (the glue audit), the map of Factor against the paper (docs/factor-vs-paper.md)
+# and the coin use of the sampler witnesses; exits nonzero if the build, the audit, the glue audit,
+# the doc-reference check, the status lint, the map check or the coin check fails. Last, it prints
+# the report of unused declarations (scripts/Unused.lean), which never fails the run.
 # Usage: scripts/status.sh
 set -eo pipefail
 cd "$(dirname "$0")/.."
@@ -13,7 +14,7 @@ lake build 2>&1 | { grep -E "^(error|✖)|Build completed" || true; }
 # nonzero iff the build or a gating checker failed (Unused.lean never gates).
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-gating=(Audit GlueAudit DocRefs FactorMap WitnessCoinCheck)
+gating=(Audit GlueAudit DocRefs StatusLint FactorMap WitnessCoinCheck)
 for c in "${gating[@]}" Unused; do
   ( rc=0; lake env lean "scripts/$c.lean" > "$out/$c.out" 2>&1 || rc=$?; echo $rc > "$out/$c.rc" ) &
 done

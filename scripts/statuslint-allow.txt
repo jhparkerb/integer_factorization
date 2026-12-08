@@ -1,0 +1,4 @@
+-- Allow-list for scripts/StatusLint.lean: comment/doc lines that legitimately carry a
+-- stale-status marker. One entry per line: a distinctive substring of the allowed line,
+-- lower-cased comparison, followed by a reason after "--". An entry no line needs is an error.
+-- Empty of entries by design: the formalization carries no legitimate stale-status wording.

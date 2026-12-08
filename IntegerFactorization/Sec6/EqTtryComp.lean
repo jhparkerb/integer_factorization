@@ -19,8 +19,9 @@ record `P` and the §2.1 primitives:
   `powC`, the exponent reduced to lowest terms by `reduce2C`, and the scaled exponential by
   `expScaleCeilC`.
 
-The value lemmas identify the results with `P.Efun` and `P.TtryQ`. The cost bounds against the
-descent unit `V` and the rewiring of `DescCtx.eqTtryC` remain to be done.
+The value lemmas identify the results with `P.Efun` and `P.TtryQ`. The deterministic cost bound is
+`detB_eqTtryC`, and the step is wired into the descent context as `DescCtx.eqTtryC`, which
+`Sec6/DescentTreeComp.lean` uses.
 -/
 
 namespace IntegerFactorization

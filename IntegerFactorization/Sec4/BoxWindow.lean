@@ -5,7 +5,7 @@ public import IntegerFactorization.Prop24
 @[expose] public section
 
 /-!
-# Box averages and window averages (generic layer of Proposition 2.4)  [unbuilt draft]
+# Box averages and window averages (generic layer of Proposition 2.4)
 
 `boxEf n W₀ F` is the expectation of `F(w)` over `w ∼ Unif([−W₀,W₀]^{n+1} ∩ ℤ^{n+1})`. For
 `F(w) = f(S_n(w))` (`boxS`), Proposition 2.4 turns it into a convex combination of window
