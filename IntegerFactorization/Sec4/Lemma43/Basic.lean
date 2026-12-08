@@ -432,7 +432,7 @@ theorem nG_pos : 0 < P.nG := by
 
 open Classical in
 /-- Residue-class count in a set of small diameter. -/
-theorem card_class_le {A : Finset ℕ} {D q : ℕ} (hq : 0 < q)
+theorem card_class_diam_le {A : Finset ℕ} {D q : ℕ} (hq : 0 < q)
     (hD : ∀ x ∈ A, ∀ y ∈ A, y ≤ x → x - y ≤ D) (c : ZMod q) :
     (A.filter fun x : ℕ => (x : ZMod q) = c).card ≤ D / q + 1 := by
   rcases (A.filter fun x : ℕ => (x : ZMod q) = c).eq_empty_or_nonempty with h | hne
@@ -465,7 +465,7 @@ theorem card_class_le {A : Finset ℕ} {D q : ℕ} (hq : 0 < q)
     subst hxy
     omega
 
-theorem blockIdx_eq {g s : ℕ} (_hg : g ∈ Finset.Icc P.G (2 * P.G)) (hs : P.blockIdx g = s) :
+theorem blockIdx_bounds {g s : ℕ} (_hg : g ∈ Finset.Icc P.G (2 * P.G)) (hs : P.blockIdx g = s) :
     s * (P.G + 1) ≤ (g - P.G) * P.nG ∧ (g - P.G) * P.nG < (s + 1) * (P.G + 1) := by
   have hs' : (g - P.G) * P.nG / (P.G + 1) = s := hs
   constructor
@@ -477,8 +477,8 @@ theorem block_diam {s g g' : ℕ} (hg : g ∈ P.block s) (hg' : g' ∈ P.block s
     g - g' ≤ (P.G + 1) / P.nG := by
   unfold block at hg hg'
   rw [Finset.mem_filter] at hg hg'
-  obtain ⟨h1, h2⟩ := blockIdx_eq hg.1 hg.2
-  obtain ⟨h3, h4⟩ := blockIdx_eq hg'.1 hg'.2
+  obtain ⟨h1, h2⟩ := blockIdx_bounds hg.1 hg.2
+  obtain ⟨h3, h4⟩ := blockIdx_bounds hg'.1 hg'.2
   have hG := (Finset.mem_Icc.1 hg'.1).1
   have e : (g - P.G) * P.nG = (g - g') * P.nG + (g' - P.G) * P.nG := by
     rw [← add_mul]; congr 1; omega
@@ -707,9 +707,9 @@ theorem eskew_card_le {q : ℕ} (hq : q.Prime) (hS : 1 ≤ P.Sskew) {s : ℕ × 
   have haD : D ≤ a := block_card_ge hs1
   have hbD : D ≤ b := block_card_ge hs2
   have cls0 : ∀ c : ZMod q, ((P.block s.1).filter fun x : ℕ => (x : ZMod q) = c).card ≤ D / q + 1 :=
-    fun c => card_class_le hq0 (fun x hx y hy hxy => block_diam hx hy hxy) c
+    fun c => card_class_diam_le hq0 (fun x hx y hy hxy => block_diam hx hy hxy) c
   have cls1 : ∀ c : ZMod q, ((P.block s.2).filter fun x : ℕ => (x : ZMod q) = c).card ≤ D / q + 1 :=
-    fun c => card_class_le hq0 (fun x hx y hy hxy => block_diam hx hy hxy) c
+    fun c => card_class_diam_le hq0 (fun x hx y hy hxy => block_diam hx hy hxy) c
   have dvd_iff : ∀ x : ℕ, (x : ZMod q) = 0 ↔ q ∣ x := fun x => ZMod.natCast_eq_zero_iff x q
   have qr : (0 : ℝ) < q := by exact_mod_cast hq0
   have hDq : ((D / q + 1 : ℕ) : ℝ) ≤ 2 * (a : ℝ) / q ∨ True := Or.inr trivial
@@ -1627,7 +1627,7 @@ theorem blockStart_le_of_mem {s g : ℕ} (hg : g ∈ P.block s) :
   have hn := P.nG_pos
   unfold block at hg
   rw [Finset.mem_filter] at hg
-  obtain ⟨h1, h2⟩ := blockIdx_eq hg.1 hg.2
+  obtain ⟨h1, h2⟩ := blockIdx_bounds hg.1 hg.2
   have hG := (Finset.mem_Icc.1 hg.1).1
   set k0 := (s * (P.G + 1) + P.nG - 1) / P.nG with hk0
   have hdm := Nat.div_add_mod (s * (P.G + 1) + P.nG - 1) P.nG

@@ -871,7 +871,7 @@ theorem nubar_div_two_R_add_one_le (hC : ClassicalInputs) : EvParams fun P =>
 /-- **L3.5(4a) step (principal term, restoring tuples)** (PDF p. 22): `2R/(2R+1) =
 1 − O(y₁^{-20})` and the restored tuples. Proved from `nubar_sub_nubarRed_le` (restored tuples) and
 `nubar_div_two_R_add_one_le` (the factor `2R/(2R+1)`). -/
-theorem abs_nubarRed_sub_nubar_le (hC : ClassicalInputs) : EvParams fun P =>
+theorem abs_nubarRed_scaled_sub_nubar_le (hC : ClassicalInputs) : EvParams fun P =>
     ∀ y₁ u₀ z₀ R mAP : ℕ, APAsympHyp P y₁ u₀ z₀ R mAP →
       |(2 * (R : ℝ) / (2 * R + 1)) * nubarRed (X0 z₀ R mAP) (H mAP R) y₁ u₀ (m' z₀ mAP) -
           nubar (X0 z₀ R mAP) (H mAP R) y₁ u₀| ≤ exp (-34 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
@@ -1303,7 +1303,7 @@ theorem abs_Mψ_div_D_sub_nu_le (hC : ClassicalInputs) : EvParams fun P =>
         |Mψ y₁ u₀ z₀ R mAP ψ / D u₀ z₀ R mAP - nu z₀ y₁ u₀| ≤
           (1 / 4) * exp (-27 * P.llN ^ 2) * nu z₀ y₁ u₀ := by
   refine ((mAP_X0_pos_and_cutoff_params.and (abs_nu_nubar_sub_nu_le hC.pnt hC.brunTitchmarsh)).and
-    (((abs_Mψ_indicator_sub_nubarRed_le hC).and (abs_nubarRed_sub_nubar_le hC)).and
+    (((abs_Mψ_indicator_sub_nubarRed_le hC).and (abs_nubarRed_scaled_sub_nubar_le hC)).and
       ((abs_Mψ_sub_Mψ_indicator_le hC).and principal_err_numeric))).mono
     fun P _ h y₁ u₀ z₀ R mAP hA ψm ψp hψ ψ hψψ => ?_
   obtain ⟨⟨hpar, hcont⟩, ⟨hbrun, hrest⟩, hedge, hnum⟩ := h

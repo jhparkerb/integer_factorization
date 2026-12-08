@@ -3,7 +3,7 @@ module
 public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 public import IntegerFactorization.Sec3.APAsymptotic
 public import IntegerFactorization.Sec3.APTailSum
-public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Prop23Lattice
 public import IntegerFactorization.Sec6.LagrangeGaussComp
 public import IntegerFactorization.Prop22Box
 public import IntegerFactorization.Sec4.BoxCount
@@ -43,7 +43,8 @@ open Classical in
 noncomputable def Qexc : Finset ℕ :=
   (Finset.Ioc P.B P.Q0).filter fun q => q.Prime ∧ (q ∣ P.N ∨ ∃ f ∈ P.Sbad, q ∣ f)
 
-/-- `Λ_{q, r_q} = {(a, b) : a ≡ b r_q (mod q)}` is `L_{r_q}` of `Lattice2.lean` with modulus `q`. -/
+/-- `Λ_{q, r_q} = {(a, b) : a ≡ b r_q (mod q)}` is `L_{r_q}` of `Prop23Lattice.lean` with
+modulus `q`. -/
 abbrev InLam (q rq : ℕ) (w : ℤ × ℤ) : Prop := InLz q rq w
 
 /-- `(q, r_q)` is non-skewed: `λ₁(Λ_{q,r_q}) ≥ √q / S_skew`. -/

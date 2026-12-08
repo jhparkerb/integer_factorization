@@ -985,9 +985,9 @@ theorem cand_pair_interior (hC : ClassicalInputs) : EvParams fun P => ∀ q s,
   set C : ℝ := 2 * (20 * Real.sqrt (c₁.1 : ℝ) * 3 * (9 * Real.log (c₁.2 : ℝ)) ^ 2) with hC'
   have hC0 : 0 ≤ C := by rw [hC']; positivity
   set ν : ℝ := P.nuCand q s w c₁ with hν
-  have hν0 : 0 ≤ ν := P.nuC_nonneg q s w c₁
+  have hν0 : 0 ≤ ν := P.nuCand_nonneg q s w c₁
   set ν' : ℝ := P.nuCand q s w' c₂ with hν'
-  have hν'0 : 0 ≤ ν' := P.nuC_nonneg q s w' c₂
+  have hν'0 : 0 ≤ ν' := P.nuCand_nonneg q s w' c₂
   set Lg := Real.log (P.N : ℝ) with hLg
   have hSfin := cp_pair_of_AP hP hL hs hw hw' hcr c₁ c₂ ν
     (Lg ^ 4 * (P.subBlock s).card * (ν' / q)) C hν0 hC0

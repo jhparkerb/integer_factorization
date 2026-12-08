@@ -36,7 +36,7 @@ noncomputable def candSet (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) : Finset (
 noncomputable def nuCand (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (c : ℕ × ℕ) : ℝ :=
   nu ((P.zbar q s w : ℚ) : ℝ) c.2 c.1
 
-theorem nuC_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (c : ℕ × ℕ) : 0 ≤ P.nuCand q s w c :=
+theorem nuCand_nonneg (q : ℕ) (s : ℕ × ℕ) (w : ℤ × ℤ) (c : ℕ × ℕ) : 0 ≤ P.nuCand q s w c :=
   nu_nonneg _ _ _
 
 end Params

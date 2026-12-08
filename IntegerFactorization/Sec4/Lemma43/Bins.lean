@@ -1753,8 +1753,8 @@ theorem cnt2_round_le (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s : ℕ × ℕ}
     intro c₁ hc₁ c₂ hc₂
     have hν1 := hY₁ c₁ hc₁
     have hν2 := hY₂ c₂ hc₂
-    have hν10 := P.nuC_nonneg q s w₁ c₁
-    have hν20 := P.nuC_nonneg q s w₂ c₂
+    have hν10 := P.nuCand_nonneg q s w₁ c₁
+    have hν20 := P.nuCand_nonneg q s w₂ c₂
     have hsplit : ∑ g ∈ P.subBlock s, Rc q w₁ c₁ g * Rc q w₂ c₂ g =
         ∑ g ∈ P.Ibdry q s, Rc q w₁ c₁ g * Rc q w₂ c₂ g +
           ∑ g ∈ P.subBlock s \ P.Ibdry q s, Rc q w₁ c₁ g * Rc q w₂ c₂ g := by

@@ -107,7 +107,7 @@ theorem rep_lower {y n : ℕ} {x : ℕ × (Fin (4 * u₀ - 1) → ℕ)} (hx : x 
 end Weight
 
 /-- Integers of `[−R, R]` that are pairwise congruent mod `c` number at most `2R/c + 1`. -/
-theorem card_class_le {R c : ℕ} (hc : 0 < c) (S : Finset ℤ)
+theorem card_pairwise_congr_le {R c : ℕ} (hc : 0 < c) (S : Finset ℤ)
     (hS : ∀ t ∈ S, -(R : ℤ) ≤ t ∧ t ≤ R) (hcl : ∀ a ∈ S, ∀ b ∈ S, (c : ℤ) ∣ a - b) :
     (S.card : ℝ) ≤ 2 * R / c + 1 := by
   have hc' : (0 : ℤ) < c := by exact_mod_cast hc
@@ -323,7 +323,7 @@ theorem pair_count {y u₀ z₀ mAP R u' d : ℕ} {T : Finset (Fin (4 * u₀ - 1
         _ ≤ 3 * z₀ := by linarith
         _ ≤ _ := hw'
     exact le_of_mul_le_mul_right key (pow_pos hy2 _)
-  have hcard := card_class_le (R := R) hc0 Ts (by
+  have hcard := card_pairwise_congr_le (R := R) hc0 Ts (by
     intro t ht
     rw [hTs, Finset.mem_filter, Finset.mem_Icc] at ht
     exact ht.1) hcl

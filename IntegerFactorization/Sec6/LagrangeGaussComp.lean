@@ -1,6 +1,6 @@
 module
 
-public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Prop23Lattice
 public import IntegerFactorization.Elementary
 public import IntegerFactorization.PrimSteps
 import IntegerFactorization.AuditAttr
@@ -30,7 +30,7 @@ integer of the form `max 2 (⌊√·⌋ + 1)`). The initial ordering "Order the 
 tests, the swap and the sign normalisation `x₁ > 0` of Step 3(b) are not charged: the paper
 charges them nowhere (PDF pp. 45, 50; `docs/costs.md` §A).
 
-The loop's values are the repository's `lagrangeGauss` (`Lattice2.lean`, correctness
+The loop's values are the repository's `lagrangeGauss` (`Prop23Lattice.lean`, correctness
 `lagrangeGauss_spec`): `out_lgAuxC`, `out_lgOutC`. Proposition 2.3(1) in the paper's form, the
 algorithm with its cost and the properties of every reduced basis, is `prop_2_3_1`.
 

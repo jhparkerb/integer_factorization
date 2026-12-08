@@ -540,7 +540,7 @@ theorem col_trivial_Bq {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s
     have hdiam : ∀ x ∈ P.block s.2, ∀ y ∈ P.block s.2, y ≤ x → x - y ≤ (P.G + 1) / P.nG :=
       fun x hx y hy hxy => Params.block_diam hx hy hxy
     have hVc : V.card ≤ (P.G + 1) / P.nG / q + 1 :=
-      (Finset.card_le_card hVcls).trans (Params.card_class_le hqp.pos hdiam _)
+      (Finset.card_le_card hVcls).trans (Params.card_class_diam_le hqp.pos hdiam _)
     have h1 : ∑ g1 ∈ V, F g1 ≤ (V.card : ℝ) := by
       have := Finset.sum_le_card_nsmul V F 1 (fun g1 _ => hF1 g1)
       simpa using this
@@ -1424,7 +1424,7 @@ theorem col_upper_sharp (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Lo
   have hdiam : ∀ x ∈ P.block s.2, ∀ y ∈ P.block s.2, y ≤ x → x - y ≤ (P.G + 1) / P.nG :=
     fun x hx y hy hxy => Params.block_diam hx hy hxy
   have hVc : V.card ≤ (P.G + 1) / P.nG / q + 1 :=
-    (Finset.card_le_card hVcls).trans (Params.card_class_le hqp.pos hdiam _)
+    (Finset.card_le_card hVcls).trans (Params.card_class_diam_le hqp.pos hdiam _)
   have hDq : (P.G + 1) / P.nG / q ≤ 2 * R + 3 := by
     refine Nat.div_le_of_le_mul ?_
     have := hcardD.trans hcardle
@@ -1733,7 +1733,7 @@ theorem block_lt_of_mem {s x : ℕ} (hx : x ∈ P.block s) : x < P.blockStart (s
   have hn := P.nG_pos
   unfold block at hx
   rw [Finset.mem_filter] at hx
-  obtain ⟨h1, h2⟩ := blockIdx_eq hx.1 hx.2
+  obtain ⟨h1, h2⟩ := blockIdx_bounds hx.1 hx.2
   have hG := (Finset.mem_Icc.1 hx.1).1
   unfold blockStart
   set k1 := ((s + 1) * (P.G + 1) + P.nG - 1) / P.nG with hk1

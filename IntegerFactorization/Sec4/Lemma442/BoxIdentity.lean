@@ -162,7 +162,7 @@ theorem PolyCtx.core_z0 (C : PolyCtx) (hP : C.P.Spec) (hL : LargeN C.P.N) (hHyp 
   classical
   have hc4 : 4 * C.l1 c ≤ C.P.W := (Finset.mem_filter.1 hc).2
   have hdev := C.f_dev_le hHyp hb h3 hc4
-  have hKg := Params.Kxi_ge hP hL
+  have hKg := Params.Kξ_ge_four_exp hP hL
   have hll := hL.loglog
   have hllN : C.P.llN = log (log (C.P.N : ℝ)) := rfl
   have hWK : C.P.W * (6 * C.P.Kξ) ≤ C.P.M := by unfold Params.W; exact Nat.div_mul_le_self _ _

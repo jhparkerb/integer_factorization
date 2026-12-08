@@ -48,7 +48,7 @@ theorem card_tuple_prod_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (k n : �
       _ = k.factorial := by rw [List.length_permutations, hlen]
 
 /-- Integers in `[1, X]` in a residue class mod `m`: at most `X/m + 1`. -/
-theorem card_class_le (m X a : ℕ) (_hm : 0 < m) :
+theorem card_residue_Icc_le (m X a : ℕ) (_hm : 0 < m) :
     (((Finset.Icc 1 X).filter fun n => n ≡ a [MOD m]).card) ≤ X / m + 1 := by
   classical
   calc _ ≤ (Finset.range (X / m + 1)).card := by
@@ -101,7 +101,7 @@ theorem card_pairs_le (m : ℕ) (hm : 0 < m) (S : Finset ℕ) (Y : ℕ)
     calc s.card ≤ k.factorial * C.card :=
           Finset.card_le_mul_card_image_of_maps_to hmaps k.factorial hfib
       _ ≤ k.factorial * (Y ^ k / m + 1) :=
-          Nat.mul_le_mul_left _ (card_class_le m (Y ^ k) _ hm)
+          Nat.mul_le_mul_left _ (card_residue_Icc_le m (Y ^ k) _ hm)
   rw [hsplit]
   calc _ ≤ ∑ _f ∈ T, k.factorial * (Y ^ k / m + 1) := Finset.sum_le_sum hper
     _ = S.card ^ k * (k.factorial * (Y ^ k / m + 1)) := by

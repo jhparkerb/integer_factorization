@@ -7,7 +7,7 @@ public import IntegerFactorization.Statement
 public import IntegerFactorization.Elementary
 public import IntegerFactorization.Dixon
 public import IntegerFactorization.Asymptotics
-public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Prop23Lattice
 public import IntegerFactorization.Prop22
 public import IntegerFactorization.Prop23Comb
 public import IntegerFactorization.Prop23

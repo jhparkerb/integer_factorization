@@ -46,8 +46,10 @@ worth its false-positive rate:
    every copy.** `scripts/docnumerics.py` is the aid — see below.
 
 3. **A short name reused with different statements in different namespaces.** Lean keeps these
-   apart; a reader may not. Convention: prefer a name that states what it proves; where two
-   namespaced `card_class_le`-style names coexist, the docstrings must each be exact.
+   apart; a reader may not. Convention: prefer a name that states what it proves. (The three
+   lemmas that once shared the name card_class_le were disambiguated this way —
+   `card_pairwise_congr_le`, `card_residue_Icc_le`, `card_class_diam_le`.) Where a short name
+   must stay shared across namespaces, the docstrings must each be exact.
 
 4. **Paper-page citations.** A `(PDF p. N)` or `§/Lemma` reference points into `paper.pdf`;
    `docs/paper-pages.md` pins the printed page of each stated result. Convention: a citation

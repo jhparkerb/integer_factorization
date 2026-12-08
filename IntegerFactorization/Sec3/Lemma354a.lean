@@ -28,7 +28,7 @@ counts the representations `n′ = m′₁ p₁ ⋯ p_{4u₀−1}` with `m′₁
 Depth 2 (`abs_Mψ_div_D_sub_nu_le`, `norm_Sχ_div_D_le`, `norm_charSum_X2_div_D_le` are proved from
 sub-steps):
 * `abs_Mψ_div_D_sub_nu_le` from `abs_Mψ_indicator_sub_nubarRed_le` (Lemma 3.3(1) on `J_P`),
-  `abs_nubarRed_sub_nubar_le`, `abs_Mψ_sub_Mψ_indicator_le`
+  `abs_nubarRed_scaled_sub_nubar_le`, `abs_Mψ_sub_Mψ_indicator_le`
   (Lemma 3.1(1)), `abs_nu_nubar_sub_nu_le` and `principal_err_numeric` (proved).
 * `norm_Sχ_div_D_le` from `Sχ_eq_tuples` (proved), `norm_inner_sum_le_heavyBound` (partial summation
   + Lemma 3.3(2))

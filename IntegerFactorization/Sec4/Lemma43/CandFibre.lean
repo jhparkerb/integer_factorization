@@ -702,7 +702,7 @@ theorem col_split {P : Params} {q : ℕ} (hqp : q.Prime) {s : ℕ × ℕ} {w : �
   have hdiam : ∀ x ∈ P.block s.2, ∀ y ∈ P.block s.2, y ≤ x → x - y ≤ (P.G + 1) / P.nG :=
     fun x hx y hy hxy => Params.block_diam hx hy hxy
   have hVc : V.card ≤ (P.G + 1) / P.nG / q + 1 :=
-    (Finset.card_le_card hVcls).trans (Params.card_class_le hqp.pos hdiam _)
+    (Finset.card_le_card hVcls).trans (Params.card_class_diam_le hqp.pos hdiam _)
   have hDq : (P.G + 1) / P.nG / q ≤ 2 * R + 3 := by
     refine Nat.div_le_of_le_mul ?_
     have := hcardD.trans hcardle
@@ -1071,7 +1071,7 @@ theorem cand_rho_total (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.Loc
   rintro q s hs w hw hwgcd hwS ⟨u, y⟩ hc
   refine (h q s hs w hw hwgcd hwS u y hc).trans ?_
   have hnn : 0 ≤ ((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q) :=
-    mul_nonneg (Nat.cast_nonneg _) (div_nonneg (P.nuC_nonneg _ _ _ _) (Nat.cast_nonneg _))
+    mul_nonneg (Nat.cast_nonneg _) (div_nonneg (P.nuCand_nonneg _ _ _ _) (Nat.cast_nonneg _))
   have e1 : (1 + 8 * exp (-27 * P.llN ^ 2)) * ((P.subBlock s).card : ℝ) *
       (nu ((P.zbar q s w : ℚ) : ℝ) y u / q) = (1 + 8 * exp (-27 * P.llN ^ 2)) *
       (((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q)) := by
@@ -1095,7 +1095,7 @@ theorem cand_bdry (hC : ClassicalInputs) : EvParams fun P => ∀ q s, P.LocalSet
   have hL190 : 0 ≤ L13 P.N (-0.19) := by unfold L13; positivity
   have hnn : 0 ≤ 3 * L13 P.N (-0.19) * ((P.subBlock s).card : ℝ) * (P.nuCand q s w (u, y) / q) :=
     mul_nonneg (mul_nonneg (by positivity) (Nat.cast_nonneg _))
-      (div_nonneg (P.nuC_nonneg _ _ _ _) (Nat.cast_nonneg _))
+      (div_nonneg (P.nuCand_nonneg _ _ _ _) (Nat.cast_nonneg _))
   have h1 : (1 : ℝ) ≤ (log (P.N : ℝ)) ^ 4 :=
     le_trans (by linarith [exp_pos (-27 * P.llN ^ 2)]) (logN_pow4_ge hL)
   have e1 : (log (P.N : ℝ)) ^ 4 * (3 * L13 P.N (-0.19)) * (P.subBlock s).card *

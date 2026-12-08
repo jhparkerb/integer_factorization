@@ -60,7 +60,7 @@ theorem col_class_gen {P : Params} (hP : P.Spec) (hL : LargeN P.N) {q : ℕ} {s 
         push_cast at h2
         exact sub_eq_zero.1 h2
     have hVc : V.card ≤ Dd / q + 1 :=
-      (Finset.card_le_card hVcls).trans (Params.card_class_le hqp.pos hdiam _)
+      (Finset.card_le_card hVcls).trans (Params.card_class_diam_le hqp.pos hdiam _)
     have h1 : ∑ g1 ∈ V, F g1 ≤ (V.card : ℝ) := by
       have := Finset.sum_le_card_nsmul V F 1 (fun g1 _ => hF1 g1)
       simpa using this

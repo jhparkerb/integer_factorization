@@ -17,7 +17,7 @@ public import Mathlib.Tactic.ENatToNat
 public import Mathlib.Tactic.Monotonicity.Lemmas
 public import Mathlib.Tactic.Polynomial.Basic
 public import Mathlib.Tactic.ReduceModChar
-public import IntegerFactorization.Lattice2
+public import IntegerFactorization.Prop23Lattice
 public import IntegerFactorization.Sec6.LagrangeGaussComp
 public import IntegerFactorization.Prop23Comb
 public import IntegerFactorization.Dixon

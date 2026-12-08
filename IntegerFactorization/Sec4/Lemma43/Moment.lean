@@ -1104,7 +1104,7 @@ theorem good_g0_Bq : EvParams fun P => ∀ q s, P.LocalSetting q s →
   -- (1) multiples of `q`
   set B1 := (P.block s.1).filter (fun g => q ∣ g) with hB1def
   have hB1c : B1.card ≤ D / q + 1 := by
-    have := Params.card_class_le hq0nat hdiam (0 : ZMod q)
+    have := Params.card_class_diam_le hq0nat hdiam (0 : ZMod q)
     refine le_trans (le_of_eq ?_) this
     congr 1
     exact Finset.filter_congr fun x _ => (ZMod.natCast_eq_zero_iff x q).symm
@@ -1175,7 +1175,7 @@ theorem good_g0_Bq : EvParams fun P => ∀ q s, P.LocalSetting q s →
   have hcls : ∀ d ∈ F, ((P.block s.1).filter (fun g => d ∣ g)).card ≤ D / d + 1 := by
     intro d hd
     have hdpos : 0 < d := Nat.pos_of_mem_divisors (Finset.mem_filter.1 hd).1
-    have := Params.card_class_le hdpos hdiam (0 : ZMod d)
+    have := Params.card_class_diam_le hdpos hdiam (0 : ZMod d)
     refine le_trans (le_of_eq ?_) this
     congr 1
     exact Finset.filter_congr fun x _ => (ZMod.natCast_eq_zero_iff x d).symm
@@ -1640,7 +1640,7 @@ theorem card_le_of_dvd {A F : Finset ℕ} {D M : ℕ} (hM : 0 < M)
   classical
   rcases F.eq_empty_or_nonempty with h | ⟨x0, hx0⟩
   · rw [h]; simp
-  have key := Params.card_class_le hM hD (x0 : ZMod M)
+  have key := Params.card_class_diam_le hM hD (x0 : ZMod M)
   refine le_trans (Finset.card_le_card ?_) key
   intro x hx
   refine Finset.mem_filter.2 ⟨hF hx, ?_⟩

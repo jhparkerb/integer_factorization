@@ -553,7 +553,7 @@ theorem three_le_rpow_of_ten_le_log {y : ℕ} (hy0 : (0 : ℝ) < y) (hy : (10 : 
 namespace Params
 
 /-- `K_ξ ≥ 4 e^{29 (ln ln N)²}`. -/
-theorem Kxi_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
+theorem Kξ_ge_four_exp {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     4 * exp (29 * (log (log (P.N : ℝ))) ^ 2) ≤ (P.Kξ : ℝ) := by
   have hw := (expWin_bounds hP.Kξ_win).1
   obtain ⟨hL2a, hL2b⟩ := abs_le.1 hP.L2h_near
@@ -576,7 +576,7 @@ theorem Kxi_ge {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
 theorem M_le_W {P : Params} (hP : P.Spec) (hL : LargeN P.N) :
     (P.M : ℝ) ≤ 36 * exp (30 * (log (log (P.N : ℝ)) + 1) ^ 2) * P.W := by
   have hK := Kξ_le hP hL
-  have hKg := Kxi_ge hP hL
+  have hKg := Kξ_ge_four_exp hP hL
   have hW1 := W_ge hP hL
   have hE1 : (1 : ℝ) ≤ exp (29 * (log (log (P.N : ℝ))) ^ 2) := one_le_exp (by positivity)
   have hKpos : (0 : ℝ) < P.Kξ := by linarith
