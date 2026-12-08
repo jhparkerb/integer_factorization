@@ -87,7 +87,7 @@ theorem count_square_products {ι : Type*} [DecidableEq ι] (Q : Finset ι) (pr 
   have hw : ∀ ψ i, ((w ψ i : ℤ) : ℂ) = ψ (x i) := by
     intro ψ i
     simp only [w]
-    rcases hψ ψ (x i) with h | h <;> simp [h] <;> norm_num
+    rcases hψ ψ (x i) with h | h <;> simp [h]; norm_num
   have hw1 : ∀ ψ, ∀ i ∈ Q, w ψ i = 1 ∨ w ψ i = -1 := by
     intro ψ i _; simp only [w]; split_ifs <;> simp
   -- indicator via orthogonality
@@ -152,7 +152,7 @@ theorem inSpan_Lz (N z : ℤ) (_hN : N ≠ 0) (w : ℤ × ℤ) :
     exact ⟨a, by simp; ring⟩
   · rintro ⟨a, ha⟩
     refine ⟨a, w.2, ?_⟩
-    ext <;> simp <;> linarith
+    ext <;> simp; linarith
 
 theorem lgOut_eq (N z u v : ℤ) (hN : 0 < N) (hz : InLz N z (u, v)) (hcop : IsCoprime u v)
     (hu : 0 < u) (hsize : 2 * (u ^ 2 + v ^ 2) ≤ N) : lgOut N z = (u, v) := by

@@ -160,7 +160,7 @@ theorem not_dvd_b_of_dvd_fs (ι : Side) {p : ℕ} (hp : p.Prime) (w : ℤ × ℤ
   · have ha := hpZ.dvd_of_dvd_pow h
     have : (p : ℤ) ∣ (Int.gcd w.1 w.2 : ℤ) := Int.dvd_coe_gcd ha hb
     rw [hw, Nat.cast_one] at this
-    exact hpZ.not_unit (isUnit_of_dvd_one this)
+    exact hpZ.not_isUnit (isUnit_of_dvd_one this)
 
 /-- `lvalC` computes `l_{𝔭,A_ι}(γ_ι(a, b))` (`Phase.lval`) for `𝔭 = (p, θ − s)` with `p` prime,
 `s < p`, `p ∤ c_{ι,d}` (a factor-base entry) and `gcd(a, b) = 1`. -/
