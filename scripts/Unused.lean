@@ -232,7 +232,9 @@ def leanCode (src : String) : String := Id.run do
       else if c == '-' && d == '/' then depth := depth - 1; out := out ++ #[' ', ' ']; i := i + 2
       else out := out.push (if c == '\n' then c else ' '); i := i + 1
     else if inStr then
-      if c == '\\' then out := out ++ #[' ', ' ']; i := i + 2
+      -- an escape consumes two source characters; keep a `\<newline>` continuation's newline so
+      -- the stripped source has the same line count (declaration ranges are physical line numbers)
+      if c == '\\' then out := out.push ' ' |>.push (if d == '\n' then '\n' else ' '); i := i + 2
       else
         if c == '"' then inStr := false
         out := out.push (if c == '\n' then c else ' '); i := i + 1
