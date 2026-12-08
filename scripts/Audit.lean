@@ -18,7 +18,9 @@ statement (an alias or a duplicate), and on a theorem of the proof that takes `C
 or one of its fields as a hypothesis its proof does not use.
 `#audit_hypotheses` fails if the hypotheses of `Theorem_1_1` are anything but `Primitives` and
 `ClassicalInputs` (in that order), or if a declaration named `StatedStepCosts` exists (the
-hypothesis class of v1, which no step may bring back). Run with
+hypothesis class of v1, which no step may bring back); it also fails unless `Theorem_1_1_realized`
+(Theorem 1.1 with `Primitives` discharged by the concrete witness `realizedPrimitives`) takes
+exactly `ClassicalInputs`. Run with
 `scripts/status.sh` (or `lake env lean scripts/Audit.lean`).
 -/
 
@@ -259,26 +261,40 @@ def hypothesisHeads (root : Name) : CommandElabM (List Name) := do
       hs := hs ++ [(← Meta.inferType x).getAppFn.constName?.getD `_]
     return hs
 
-/-- Fails unless the hypotheses of the theorem `root` are exactly `Primitives` and
-`ClassicalInputs`, in that order (no cost, step or parameter is assumed beyond the §2.1
-primitives and the paper's cited classical results), and unless no declaration named
-`IntegerFactorization.StatedStepCosts` exists (that class assumed the cost of a step). -/
-def auditHypotheses (root : Name) : CommandElabM Unit := do
+/-- Fails unless the theorem `root` exists and its hypotheses are exactly `expected`, in that
+order (no cost, step or parameter is assumed beyond them). With `noStatedStepCosts`, also fails
+unless no declaration named `IntegerFactorization.StatedStepCosts` exists (that class assumed the
+cost of a step). -/
+def auditHypotheses (root : Name) (expected : List Name) (noStatedStepCosts : Bool := false) :
+    CommandElabM Unit := do
   let env ← getEnv
-  let heads ← hypothesisHeads root
-  let expected := [`IntegerFactorization.Primitives, `IntegerFactorization.ClassicalInputs]
   let mut ok := true
-  unless heads == expected do
+  if let some ci := env.find? root then
+    if ci matches .thmInfo _ then
+      let heads ← hypothesisHeads root
+      unless heads == expected do
+        ok := false
+        logError m!"{root} takes the hypotheses {heads}, expected exactly {expected}"
+    else
+      ok := false
+      logError m!"{root} is not a theorem"
+  else
     ok := false
-    logError m!"{root} takes the hypotheses {heads}, expected exactly {expected}"
-  if env.contains `IntegerFactorization.StatedStepCosts then
+    logError m!"{root} not found"
+  if noStatedStepCosts && env.contains `IntegerFactorization.StatedStepCosts then
     ok := false
     logError m!"`StatedStepCosts` exists: a step's cost may not be a hypothesis"
   if ok then
-    logInfo m!"hypotheses: {root} takes exactly Primitives and ClassicalInputs; no stated-cost \
-      class"
+    logInfo m!"hypotheses: {root} takes exactly {expected}"
 
-/-- `auditHypotheses` on `Theorem_1_1`. -/
-elab "#audit_hypotheses" : command => auditHypotheses `IntegerFactorization.Theorem_1_1
+/-- `auditHypotheses` on `Theorem_1_1` (exactly `Primitives` and `ClassicalInputs`, and no
+stated-cost class) and on `Theorem_1_1_realized` (exactly `ClassicalInputs`: `Primitives`
+discharged by the concrete witness `realizedPrimitives`). -/
+elab "#audit_hypotheses" : command => do
+  auditHypotheses `IntegerFactorization.Theorem_1_1
+    [`IntegerFactorization.Primitives, `IntegerFactorization.ClassicalInputs]
+    (noStatedStepCosts := true)
+  auditHypotheses `IntegerFactorization.Theorem_1_1_realized
+    [`IntegerFactorization.ClassicalInputs]
 
 #audit_hypotheses

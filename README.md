@@ -22,9 +22,13 @@ The proof follows the paper's structure and stands on two explicit hypotheses:
 the classical number-theory results the paper cites (`ClassicalInputs`) and the
 model's basic operations with their stated costs (`Primitives`).
 
-The primitives are shown to be realizable, so what the proof ultimately rests
-on are the cited classical results — all of which were checked against their
-sources.
+The primitives are realized by a concrete witness (`realizedPrimitives`), so
+`Primitives` is discharged: `Theorem_1_1_realized`
+(`IntegerFactorization/PrimitivesInhabited.lean`) is Theorem 1.1 for that
+witness, leaving `ClassicalInputs` as its only hypothesis — and the cited
+classical results were all checked against their sources. The primitives'
+*costs* stay the paper's declared §2.1 oracle costs, not derived from a bit/RAM
+machine model; this is the paper's own stance.
 
 There is no `sorry` anywhere in the repository, and `Theorem_1_1` depends only
 on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
