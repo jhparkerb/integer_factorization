@@ -72,12 +72,13 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.ArtinSymbolEq.unique,
     "classical-inputs.md C7: `ArtinSymbolEq` has only one class per unramified prime"⟩,
   ⟨`IntegerFactorization.DescCtx.algNodeC_fuel_add,
-    "DEVIATIONS (loop-bounds), D3: extra fuel gives the same computation: fuel branches \
+    "DEVIATIONS (loop-bounds): extra fuel gives the same computation: fuel branches \
      unreachable"⟩,
   ⟨`IntegerFactorization.DescCtx.depth_le_J,
-    "DEVIATIONS (loop-bounds), D3: the root's fuel J covers every depth"⟩,
+    "DEVIATIONS (loop-bounds): the root's fuel J covers every depth"⟩,
   ⟨`IntegerFactorization.Primitives.det2_sizeReduce_swap,
-    "DEVIATIONS D3: the swapped pair is again a basis: lgPassC zero branches never taken"⟩,
+    "DEVIATIONS (loop-bounds): the swapped pair is again a basis: lgPassC zero branches \
+     never taken"⟩,
   ⟨`IntegerFactorization.DescCtx.wtC_range_node,
     "costs.md §C, w̃ row: every wtC call at a node is in Lemma 3.5(1)'s range"⟩,
   ⟨`IntegerFactorization.DescCtx.wtC_range_root,
