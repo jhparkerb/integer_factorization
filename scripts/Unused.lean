@@ -59,6 +59,8 @@ structure Keep where
 /-- The keep-list: declarations a document (`docs/costs.md`, `docs/classical-inputs.md`,
 `docs/DEVIATIONS.md`) cites as supporting evidence. -/
 def keep : List Keep := [
+  ⟨`IntegerFactorization.DetPrimitives.detB_modpowSqC,
+    "modpow is derivable from the core ops mul, divmod with proven O(lg e · lg²m) cost"⟩,
   ⟨`IntegerFactorization.nonempty_detPrimitives,
     "costs.md §B: each deterministic primitive charged exactly its stated bound is satisfiable"⟩,
   ⟨`IntegerFactorization.PolyCtx.space_lapSampler_le,

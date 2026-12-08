@@ -196,6 +196,7 @@ public import IntegerFactorization.Lattice.LLLTerm
 public import IntegerFactorization.Lattice.LLLBound
 public import IntegerFactorization.Model.PrimitivesWitness
 public import IntegerFactorization.Model.SamplerWitness
+public import IntegerFactorization.Model.ModpowWitness
 public import IntegerFactorization.Model.IrredF3Witness
 public import IntegerFactorization.PrimitivesInhabited
 public import IntegerFactorization.AuditAttr
