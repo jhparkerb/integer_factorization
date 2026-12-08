@@ -24,6 +24,10 @@ A location claim, a backticked name followed by " (" or " in " and a path ending
 (`locClaims`), must hold: the file exists, and the name is declared in it (if the name is no
 project declaration, a local or a script definition, the file's text must contain it).
 
+A backticked path ending in ".md" (a span made only of path characters) must name a file that
+exists: at that path, under `docs/`, or by its basename. A path token of that form still resolves
+for the name check; this existence check is separate.
+
 It fails (an error, so `lean` exits with a nonzero status) on any other token or claim, listing
 each with `file:line`, if the allowlist has an entry no document needs, and if it read no file.
 Run with `scripts/status.sh` (or `lake env lean scripts/DocRefs.lean`, from the repository root).
@@ -296,6 +300,15 @@ elab "#docrefs" : command => do
         if identLike tok && !resolves tok then
           if allow.contains tok then used := used.insert tok
           else bad := bad.push s!"{f}:{i+1}: `{tok}`"
+      -- a backticked .md path (a span of path characters ending in ".md") must name a file that
+      -- exists: at that path, under docs/, or by its basename
+      let s := sp.trimAscii.toString
+      if s.endsWith ".md" &&
+          s.all (fun c => c.isAlphanum || c == '_' || c == '.' || c == '/' || c == '-') then
+        let base := (s.splitOn "/").getLast!
+        let ok ← (([s, "docs/" ++ base, base].anyM
+          fun p => (System.FilePath.mk p).pathExists) : IO Bool)
+        unless ok do bad := bad.push s!"{f}:{i+1}: `{s}` is not a file of the project"
     -- location claims: each name is declared in the file (or, if it names no project
     -- declaration, occurs in the file's text)
     for h : i in [0:lines.size] do
