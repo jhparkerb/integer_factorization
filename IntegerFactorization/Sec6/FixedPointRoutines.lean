@@ -36,8 +36,8 @@ the precision and the operand bit bound:
   for a rational `a = an/ad ≥ 0` and **either sign of `t`**, the reciprocal branch
   `2^W / expSum` of `expDy` included (the flag `neg`); the series, then two `mul` on the
   numerator and the denominator and one `divmod`. `FixedPoint.scaleCeil_nonneg`,
-  `FixedPoint.scaleCeil_neg`, `FixedPoint.scaleFloor_nonneg`, `FixedPoint.scaleFloor_neg` are
-  their values, and `detB_expScaleCeilC`, `detB_expScaleFloorC` their cost.
+  `FixedPoint.scaleCeil_neg`, `FixedPoint.scaleFloor_neg` are the values of the branches a live
+  computation exercises, and `detB_expScaleCeilC`, `detB_expScaleFloorC` their cost.
 * `FixedPoint.rootFloor_two`: `Nat.sqrt` is the same binary search at `k = 2`, so `sqrtDy`
   (`FixedPoint.sqrtDy_eq_rootFloor`) is `rootFloorC`, not a search of its own.
 
@@ -588,14 +588,6 @@ theorem scaleCeil_neg (P : ℕ) {t : ℚ} (ht : ¬ 0 ≤ t) (an ad : ℕ) :
     ⌈((an : ℚ) / ad) * expDy P t⌉₊
       = (-((-((an : ℤ) * 2 ^ expW P t)) / ((ad : ℤ) * ((expSumAt P t : ℕ) : ℤ)))).toNat := by
   rw [scale_eq_div_neg P ht, natCeil_natDiv]
-  push_cast
-  ring_nf
-
-/-- **`⌊a · expDy P t⌋₊` for `t ≥ 0`**: the integer `expScaleFloorC` returns at `neg = false`. -/
-theorem scaleFloor_nonneg (P : ℕ) {t : ℚ} (ht : 0 ≤ t) (an ad : ℕ) :
-    ⌊((an : ℚ) / ad) * expDy P t⌋₊
-      = (((an : ℤ) * ((expSumAt P t : ℕ) : ℤ)) / ((ad : ℤ) * 2 ^ expW P t)).toNat := by
-  rw [scale_eq_div_nonneg P ht, natFloor_natDiv]
   push_cast
   ring_nf
 

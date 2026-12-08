@@ -551,28 +551,6 @@ theorem detB_ygridC {yk ℓ E : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
   simp only [ite_true]
   rw [hgrid, Int.toNat_of_nonneg (by apply Int.ediv_nonneg (by positivity); positivity)]
 
-/-- **`ygridC` at a coarse `E`** (the `ℓ > 0` branch): packages `scaleBound_gen` into `detB_ygridC`.
-Derives `1 ≤ den`, `1 ≤ n`, and the `ad = 1` data internally; the scale bit-bounds on `expW`,
-the reduced `num.toNat`/`den` of `ygT`, `n` and `max 1 yk` are the caller's obligations (discharged
-by `Coarse` from `ℓ`, `u_cap`, `P_log`). -/
-theorem detB_ygridC_coarse {yk ℓ E nB kc kd kn ka : ℕ} (hℓ : 0 < ℓ) (huc : 0 < P.ucap)
-    (hc : (-(ygT P ℓ)).num.toNat + 1 ≤ 2 ^ kc) (hd : (-(ygT P ℓ)).den + 1 ≤ 2 ^ kd)
-    (hn : expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2 ≤ nB)
-    (hn1 : expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2 + 1 ≤ 2 ^ kn)
-    (han : max 1 yk + 1 ≤ 2 ^ ka) (hWE : expW P.Plog (ygT P ℓ) + 2 ≤ E)
-    (hcE : kc ≤ E) (hdE : kd ≤ E) (hanE : ka ≤ E) (h1E : 1 ≤ E)
-    (hnumE : expW P.Plog (ygT P ℓ) + kc * nB + kn < E)
-    (hdenE : kd * nB + kn * nB + kn < E)
-    (hsnumE : ka + 1 + (expW P.Plog (ygT P ℓ) + kc * nB + kn) < E)
-    (hsdenE : 1 + 1 + (expW P.Plog (ygT P ℓ) + kc * nB + kn) < E) :
-    DetB (Tuned.ygridC prim P yk ℓ) ((ygridVal P yk ℓ : ℕ) : ℤ)
-      ((2 * expW P.Plog (ygT P ℓ) + 6 * (expM (ygT P ℓ) + expW P.Plog (ygT P ℓ) + 2) + 3)
-        * (prim.C * E ^ 2)) (12 * (E + 1) + prim.C * E) :=
-  detB_ygridC prim P hℓ huc
-    (scaleBound_gen (d := (-(ygT P ℓ)).den) (ad := 1) (kad := 1)
-      (Nat.one_le_iff_ne_zero.mpr (-(ygT P ℓ)).den_nz) (by omega) le_rfl hWE
-      hc hd hn hn1 han (by norm_num) hcE hdE hanE h1E hnumE hdenE hsnumE hsdenE)
-
 /-- The exponential series at `t = 0` is just its constant term: `expSum W 0 1 n = 2^W`
 (`n ≥ 1`). -/
 theorem expSum_zero_one {W n : ℕ} (hn : 1 ≤ n) : FixedPoint.expSum W 0 1 n = 2 ^ W := by
@@ -585,7 +563,7 @@ theorem expSum_zero_one {W n : ℕ} (hn : 1 ≤ n) : FixedPoint.expSum W 0 1 n =
     exact absurd (Finset.mem_range.2 hn) h
 
 /-- **`ygridC` at `ℓ = 0`**: `ygT P 0 = 0`, so the series collapses to `2^W` and the value is
-`max 1 yk` (both scaleFloor branches coincide). Companion to `detB_ygridC_coarse` for the guard's
+`max 1 yk` (both scaleFloor branches coincide). Handles the guard's
 `ℓ* = 0` case. -/
 theorem detB_ygridC_zero {yk E : ℕ}
     (hsc : ScaleBound (expW P.Plog (ygT P 0)) (-(ygT P 0)).num.toNat (-(ygT P 0)).den
@@ -689,22 +667,11 @@ theorem detB_kappa0C {E : ℕ} (hE : 2 ≤ E) (hP : P.Plog + 2 ≤ E)
   · ring_nf; nlinarith [Nat.zero_le (prim.C * E ^ 2)]
   · omega
 
-/-- The `.out` value of `lnhC` under the operand bounds (extracted from `detB_lnhC`). -/
-theorem out_lnhC {x : ℚ} (hx : 0 ≤ x.num) {L E : ℕ}
-    (huL : x.num.toNat < 2 ^ L) (hvL : x.den < 2 ^ L) (hLE : L + 2 ≤ E)
-    (hlf : LnFixBound (lnPrec P.Plog x.num.toNat x.den) x.num.toNat x.den E)
-    (hRh : (((lnFix (lnPrec P.Plog x.num.toNat x.den) x.num.toNat x.den : ℕ) : ℤ) +
-      2 ^ (lnPrec P.Plog x.num.toNat x.den - P.Plog - 1)).natAbs < 2 ^ E) (ω : ℕ → Bool) :
-    (Tuned.lnhC prim P x L).out ω = some (FixedPoint.lnDyNum P.Plog x.num.toNat x.den) :=
-  (detB_lnhC prim P hx huL hvL hLE hlf hRh).out ω
-
 /-! ### `u₀(X, Y_k) = ⌈ln̂ X / (4(ln̂ Y_k − ½))⌉` as a dyadic ceil-division -/
 
 /-- The raw `u₀` value for an explicit `Y_k = yk`; `= P.u0raw X k` when `yk = P.Y k`. -/
 noncomputable def u0rawVal (X : ℚ) (yk : ℕ) : ℤ :=
   ⌈P.lnh X / (4 * (P.lnh (yk : ℚ) - 1 / 2))⌉
-
-theorem u0rawVal_eq (X : ℚ) (k : ℕ) : u0rawVal P X (P.Y k) = P.u0raw X k := rfl
 
 /-- `u₀` from the primitives: `ln̂ X` and `ln̂ Y_k` as numerators (scale `2^{Plog}`), the charged
 subtraction `b − 2^{Plog−1}` (the `−½` becomes `−2^{Plog−1}` at scale), then the ceil-division

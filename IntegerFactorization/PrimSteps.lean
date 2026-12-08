@@ -390,9 +390,6 @@ theorem DetB.of_out {c : Comp α} {v w : α} {t s : ℕ} (h : DetB c v t s)
 theorem detB_pure (a : α) : DetB (pure a) a 0 0 :=
   ⟨fun _ => rfl, fun _ => by simp [time, pure], fun _ => by simp [space, pure]⟩
 
-theorem detB_charge (t s : ℕ) (a : α) : DetB (charge t s a) a t s :=
-  ⟨fun _ => rfl, fun _ => by simp [time, charge], fun _ => by simp [space, charge]⟩
-
 theorem DetB.bind [Sized α] {c : Comp α} {f : α → Comp β} {v : α} {w : β} {t₁ s₁ t₂ s₂ : ℕ}
     (hc : DetB c v t₁ s₁) (hf : DetB (f v) w t₂ s₂) :
     DetB (c >>=ᶜ f) w (t₁ + t₂) (max s₁ (Sized.bits v + s₂)) := by

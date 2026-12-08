@@ -12,10 +12,6 @@ namespace IntegerFactorization
 
 open Real
 
-/-- Local notation "boxRn₀" for the root `boxRn` (`PolyCtx.boxRn` of Lemma 4.4(1) would shadow it
-inside `PolyCtx.*` declarations); it is not currently used in this file. -/
-local notation "boxRn₀" => IntegerFactorization.boxRn
-
 /-! ### Assembly -/
 
 /-- Summing a function of the bin over a set whose bins lie in `[0, M)`. -/

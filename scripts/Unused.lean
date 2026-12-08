@@ -57,7 +57,7 @@ structure Keep where
   reason : String
 
 /-- The keep-list: declarations a document (`docs/costs.md`, `docs/classical-inputs.md`,
-`docs/DEVIATIONS.md`) cites as supporting evidence. -/
+`docs/DEVIATIONS.md`, `docs/known-defects.md`) cites as supporting evidence. -/
 def keep : List Keep := [
   ⟨`IntegerFactorization.DetPrimitives.detB_perfectPowerC,
     "perfectPower is derivable from the core ops mul, add, divmod with proven O(lg⁵ n) cost"⟩,
@@ -86,7 +86,17 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.Params.TunedGood.wtCostRange,
     "costs.md §C, w̃ row: a good tuned pair is in Lemma 3.5(1)'s range"⟩,
   ⟨`IntegerFactorization.Primitives.detB_aadjC_of_lllV,
-    "costs.md §C, A_adj row; DEVIATIONS (w): the step runs in the stated O(d³ ln N) space"⟩]
+    "costs.md §C, A_adj row; DEVIATIONS (w): the step runs in the stated O(d³ ln N) space"⟩,
+  ⟨`IntegerFactorization.EqTtry.coarse_of_spec,
+    "known-defects.md (Fixed in v2, eqTtry): the coarse operand-chain E-bound from Params.Spec"⟩,
+  ⟨`IntegerFactorization.Tuned.ok_Q0C,
+    "known-defects.md (Fixed in v2, tuned): Q₀ = Tuned.Q0C is a well-formed computation"⟩,
+  ⟨`IntegerFactorization.Tuned.out_Q0C,
+    "known-defects.md (Fixed in v2, tuned): Q₀ = Tuned.Q0C computes P.Q0, the binary-search root"⟩,
+  ⟨`IntegerFactorization.Primitives.detB_expFloorC,
+    "known-defects.md (Fixed in v2, scalar routines): ⌊expDy⌋ = Primitives.expFloorC, proven cost"⟩,
+  ⟨`IntegerFactorization.FixedPoint.expFloor_eq_num,
+    "known-defects.md (Fixed in v2, scalar routines): the value Primitives.expFloorC returns"⟩]
 
 /-- The fixed roots. -/
 def fixedRoots : List Name :=

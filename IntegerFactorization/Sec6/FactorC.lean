@@ -95,9 +95,6 @@ def TimeBdd (c : Comp α) : Prop := ∃ T : ℕ, ∀ ω, c.time ω ≤ T
 theorem detFin_pure (a : α) : (Comp.pure a).DetFin :=
   ⟨a, 0, fun _ => ⟨rfl, by simp [Comp.time, Comp.pure]⟩⟩
 
-theorem detFin_charge (t s : ℕ) (a : α) : (Comp.charge t s a).DetFin :=
-  ⟨a, t, fun _ => ⟨rfl, by simp [Comp.time, Comp.charge]⟩⟩
-
 /-- A step with a proved value and time bound returns that value in that time on every coin
 sequence, so it reads no coin in effect. -/
 theorem DetB.detFin {c : Comp α} {v : α} {t s : ℕ} (h : DetB c v t s) : c.DetFin :=

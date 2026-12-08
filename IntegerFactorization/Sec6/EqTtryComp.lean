@@ -28,29 +28,6 @@ namespace IntegerFactorization
 
 open scoped _root_.IntegerFactorization.Comp
 
-theorem IsDyadic.den_eq_two_pow {k : ℕ} {q : ℚ} (h : IsDyadic k q) :
-    ∃ e : ℕ, q.den = 2 ^ e := by
-  have hqa : ((q * 2 ^ k).num : ℚ) = q * 2 ^ k := Rat.intCast_num_of_den_eq_one h
-  have hb0 : ((2 : ℤ) ^ k) ≠ 0 := by positivity
-  have hq : q = Rat.divInt (q * 2 ^ k).num ((2 : ℤ) ^ k) := by
-    rw [Rat.divInt_eq_div]; push_cast; rw [hqa]; field_simp
-  have hdInt : ((q.den : ℤ) ∣ ((2 : ℤ) ^ k)) := by
-    have h := Rat.den_dvd (q * 2 ^ k).num ((2 : ℤ) ^ k)
-    rwa [← hq] at h
-  have hdNat : q.den ∣ 2 ^ k := by exact_mod_cast hdInt
-  obtain ⟨e, he⟩ | ⟨p, hp, hpdvd, hodd⟩ := Nat.eq_two_pow_or_exists_odd_prime_and_dvd q.den
-  · exact ⟨e, he⟩
-  · have hp2 : p ∣ 2 ^ k := hpdvd.trans hdNat
-    have hp2' : p ∣ 2 := hp.dvd_of_dvd_pow hp2
-    have hp_eq : p = 2 := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1 hp2'
-    obtain ⟨m, hm⟩ := hodd
-    omega
-
-theorem two_pow_log_den {k : ℕ} {q : ℚ} (h : IsDyadic k q) :
-    2 ^ Nat.log 2 q.den = q.den := by
-  obtain ⟨e, he⟩ := h.den_eq_two_pow
-  rw [he, Nat.log_pow (by norm_num)]
-
 namespace Primitives
 
 variable (prim : Primitives)
@@ -174,23 +151,6 @@ noncomputable def eqTtryC (P : Params) (q : ℕ) (κ : ℚ) : Comp (ℕ × ℕ) 
 
 namespace FixedPoint
 
-theorem out_r2Pass (u : Unit) (s : ℤ × ℤ) (ω : ℕ → Bool) :
-    (Primitives.r2Pass (prim := prim) u s).out ω = some (r2Step s) := by
-  unfold Primitives.r2Pass
-  by_cases hz : s.2 = 0
-  · rw [dite_eq_left hz]
-    simp [r2Step, hz, Comp.out, Comp.pure]
-  · rw [dite_eq_right hz]
-    rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
-    by_cases h2 : (s.1 / 2, s.1 % 2).2 = 0
-    · rw [ite_eq_left h2]
-      rw [Comp.out_bind, Primitives.out_subC prim, Option.bind_some]
-      have hmod : s.1 % 2 = 0 := h2
-      simp [r2Step, hz, hmod, Comp.out, Comp.pure]
-    · rw [ite_eq_right h2]
-      have hmod : s.1 % 2 ≠ 0 := h2
-      simp [r2Step, hz, hmod, Comp.out, Comp.pure]
-
 theorem out_rfPass (k : ℕ) (A : ℤ) (u : Unit) (s : ℤ × ℤ) (ω : ℕ → Bool) :
     (Primitives.rfPass (prim := prim) k A u s).out ω = some (rfStep k A s) := by
   unfold Primitives.rfPass rfStep
@@ -198,13 +158,6 @@ theorem out_rfPass (k : ℕ) (A : ℤ) (u : Unit) (s : ℤ × ℤ) (ω : ℕ →
   rw [Comp.out_bind, DetCost.out_run, Option.bind_some]
   rw [Comp.out_bind, Primitives.out_powC prim, Option.bind_some]
   rfl
-
-theorem out_reduce2C (R : ℤ) (P : ℕ) (ω : ℕ → Bool) :
-    (Primitives.reduce2C (prim := prim) R P).out ω =
-      some ((strip2 R P).1, (((strip2 R P).2 : ℕ) : ℤ)) := by
-  unfold Primitives.reduce2C
-  rw [Comp.out_iterate_foldl _ (fun _ s => r2Step s) (fun _ s ω => out_r2Pass prim _ s ω)]
-  exact congrArg some (foldl_r2Step P R)
 
 theorem out_rootFloorC {k : ℕ} (hk : 1 ≤ k) {A : ℤ} (hA : 0 ≤ A) {L : ℕ}
     (hAL : A < 2 ^ (L * k)) (ω : ℕ → Bool) :
@@ -255,44 +208,6 @@ theorem out_expSumC (W c d n : ℕ) (hd : 1 ≤ d) (ω : ℕ → Bool) :
 
 end FixedPoint
 
-
-/-- The reduction of `2Λ` by `reduce2C` at the exponent of `Λ`'s denominator. -/
-theorem strip2_two_lam {lam : ℚ} (hdy : IsDyadic 30 lam) (h0 : 0 ≤ lam) :
-    let e := Nat.log 2 lam.den
-    let nj := strip2 (2 * lam.num) e
-    ((nj.1 : ℚ) / 2 ^ nj.2) = 2 * lam ∧ nj.1 = (2 * lam).num ∧
-      (2 : ℕ) ^ nj.2 = (2 * lam).den := by
-  let e := Nat.log 2 lam.den
-  let nj := strip2 (2 * lam.num) e
-  have hden : (2 : ℚ) ^ e = lam.den := by
-    have h := two_pow_log_den hdy
-    have he : e = Nat.log 2 lam.den := rfl
-    rw [he]
-    exact_mod_cast h
-  have hspec := strip2_spec e (2 * lam.num)
-  have hle := strip2_le e (2 * lam.num)
-  have hle' : nj.2 ≤ e := hle
-  have hodd := strip2_odd e (2 * lam.num)
-  have hnumden := FixedPoint.num_den_of_strip (R := nj.1) (j := nj.2) hodd
-  have hratio : ((nj.1 : ℚ) / 2 ^ nj.2) = 2 * lam := by
-    have hpow : (2 : ℚ) ^ e = (2 : ℚ) ^ (e - nj.2) * 2 ^ nj.2 := by
-      rw [← pow_add]; congr 1; omega
-    have hspecQ : ((nj.1 : ℚ) * 2 ^ (e - nj.2)) = ((2 * lam.num : ℤ) : ℚ) := by
-      exact_mod_cast hspec
-    calc ((nj.1 : ℚ) / 2 ^ nj.2)
-        = ((nj.1 : ℚ) * 2 ^ (e - nj.2)) / ((2 : ℚ) ^ (e - nj.2) * 2 ^ nj.2) := by
-          field_simp
-      _ = ((2 * lam.num : ℤ) : ℚ) / (2 : ℚ) ^ e := by rw [hspecQ, hpow]
-      _ = ((2 * lam.num : ℤ) : ℚ) / lam.den := by rw [hden]
-      _ = 2 * (((lam.num : ℤ) : ℚ) / lam.den) := by
-          push_cast
-          field_simp
-      _ = 2 * lam := by rw [Rat.num_div_den]
-  refine ⟨hratio, ?_, ?_⟩
-  · rw [hratio] at hnumden
-    exact hnumden.1.symm
-  · rw [hratio] at hnumden
-    exact hnumden.2.symm
 
 /-- The scaled ceiling `expScaleCeilC` at `neg = false`, for a reduced nonnegative exponent:
 it returns `⌈(an/ad)·expDy P t⌉` when `c`, `d`, `W`, `n` are the reduced numerator, denominator,
@@ -751,27 +666,6 @@ theorem den_mul_le {a b : ℚ} : (a * b).den ≤ a.den * b.den := by
   calc (a * b).den ≤ (a * b).den * ((a.num * b.num).natAbs.gcd (a.den * b.den)) :=
         Nat.le_mul_of_pos_right ((a * b).den) hg
     _ = a.den * b.den := h.symm
-
-/-- The numerator of a nonnegative product is at most the product of the numerators. -/
-theorem num_mul_le {a b : ℚ} (h : 0 ≤ a * b) : (a * b).num ≤ a.num * b.num := by
-  by_cases hz : a * b = 0
-  · rw [hz]
-    rcases mul_eq_zero.mp hz with ha | hb
-    · rw [ha]
-      simp
-    · rw [hb]
-      simp
-  · have hnum0 : 0 < (a * b).num := Rat.num_pos.2 (lt_of_le_of_ne h (Ne.symm hz))
-    have h1 := Rat.num_mul_num_eq_num_mul_gcd a b
-    have hg : 0 < ((a.num * b.num).natAbs.gcd (a.den * b.den)) :=
-      Nat.gcd_pos_of_pos_right (a.num * b.num).natAbs (mul_pos a.den_pos b.den_pos)
-    calc (a * b).num ≤ (a * b).num * ↑((a.num * b.num).natAbs.gcd (a.den * b.den)) := by
-          have hg1 : (1 : ℤ) ≤ ((a.num * b.num).natAbs.gcd (a.den * b.den) : ℤ) := by
-            exact_mod_cast (Nat.succ_le_of_lt hg)
-          calc (a * b).num = (a * b).num * 1 := by rw [mul_one]
-            _ ≤ (a * b).num * ↑((a.num * b.num).natAbs.gcd (a.den * b.den)) :=
-                mul_le_mul_of_nonneg_left hg1 (le_of_lt hnum0)
-      _ = a.num * b.num := h1.symm
 
 /-- A dyadic of scale `2^{-k}` has denominator at most `2^k`. -/
 theorem dyadic_den_le {k : ℕ} {q : ℚ} (h : IsDyadic k q) : q.den ≤ 2 ^ k := by
@@ -1696,15 +1590,6 @@ noncomputable def eqEighthRaw (P : Params) (q : ℕ) : ℤ :=
         (FixedPoint.expM (2 * P.Λ13h) + FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h) + 2) : ℕ) : ℤ) ))
             /
     (((8 * 2 ^ (P.Plog + 4) : ℕ) : ℤ) * ((2 : ℤ) ^ FixedPoint.expW (P.Plog + 2) (2 * P.Λ13h))))
-
-lemma coeff_id5L {c K L : ℕ} (h : K + 2 + 5 * L ≤ c) :
-    c - (K + 2 + 5 * L) + 5 * L = c - (K + 2) := by omega
-
-lemma coeff_id1a {c K : ℕ} (h : K + 2 ≤ c) : c - (K + 2) + 1 = c - (K + 1) := by omega
-
-lemma coeff_id1b {c K : ℕ} (h : K + 1 ≤ c) : c - (K + 1) + 1 = c - K := by omega
-
-lemma coeff_idK {c K : ℕ} (h : K ≤ c) : c - K + K = c := by omega
 
 /-- `⌈X/Y⌉` for `0 ≤ X < 2^E`, `0 < Y` stays below `2^E`. -/
 lemma natAbs_negceil_lt {X Y : ℤ} {E : ℕ} (hX : 0 ≤ X) (hY : 0 < Y) (h : X < 2 ^ E) :

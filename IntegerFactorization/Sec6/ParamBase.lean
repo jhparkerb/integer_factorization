@@ -1207,10 +1207,6 @@ theorem out_paramWcutC {N : ℕ} (hN : Nalg < N) (ω : ℕ → Bool) :
   rw [paramWcutC_eq hN, paramWcutC, Comp.out_bind, Primitives.out_pow2C prim, Option.bind_some,
     prim.out_paramExpNegKC _ _ _ _ (by positivity) (by positivity) (by positivity)]
 
-/-- The field `W` of `Params.ofN N` is the natural quotient `⌊3 M_pre/(6 K_ξ)⌋`. -/
-theorem paramWC_eq (N : ℕ) :
-    (Params.ofN N).W = (3 * (Params.ofN N).Mpre) / (6 * (Params.ofN N).Kξ) := rfl
-
 theorem out_paramWC_ofN (N : ℕ) (ω : ℕ → Bool) :
     (prim.paramWC ((Params.ofN N).Mpre : ℤ) ((Params.ofN N).Kξ : ℤ)).out ω =
       some (Params.ofN N).W := prim.out_paramWC _ _ ω

@@ -32,42 +32,6 @@ theorem big_E {N E : ℕ} (h : BOK N E) : 10000 < E := by
   have h1 : (2 : ℕ) ^ 10000 < 2 ^ E := lt_trans h.hN h.hNE
   exact (Nat.pow_lt_pow_iff_right (by norm_num)).1 h1
 
-/-- A polynomial of degree `≤ 3` in `E ≥ 10^4` with small coefficients is below `BE E`. -/
-theorem lt_BE_big {E X a b c d : ℕ} (hE : 10000 ≤ E)
-    (hX : X ≤ a * E ^ 3 + b * E ^ 2 + c * E + d)
-    (hs : 10 ^ 12 * a + 10 ^ 8 * b + 10 ^ 4 * c + d < 10 ^ 12 * 2 ^ 22) : X < BE E := by
-  have h2 : 10 ^ 4 * E ^ 2 ≤ E ^ 3 := by
-    calc 10 ^ 4 * E ^ 2 ≤ E * E ^ 2 := Nat.mul_le_mul_right _ (by omega)
-      _ = E ^ 3 := by ring
-  have h1 : 10 ^ 8 * E ≤ E ^ 3 := by
-    have : 10 ^ 8 ≤ E ^ 2 := by nlinarith
-    calc 10 ^ 8 * E ≤ E ^ 2 * E := Nat.mul_le_mul_right _ this
-      _ = E ^ 3 := by ring
-  have h0 : 10 ^ 12 ≤ E ^ 3 := by
-    have : 10 ^ 12 ≤ E ^ 2 * E ^ 2 := by nlinarith
-    nlinarith
-  have hb : 10 ^ 8 * b * E ^ 2 * 10 ^ 4 ≤ 10 ^ 8 * b * E ^ 3 := by
-    have := Nat.mul_le_mul_left (10 ^ 8 * b) h2
-    nlinarith
-  have hc : 10 ^ 4 * c * E * 10 ^ 8 ≤ 10 ^ 4 * c * E ^ 3 := by
-    have := Nat.mul_le_mul_left (10 ^ 4 * c) h1
-    nlinarith
-  have hd : d * 10 ^ 12 ≤ d * E ^ 3 := Nat.mul_le_mul_left d h0
-  have hlt : (10 ^ 12 * a + 10 ^ 8 * b + 10 ^ 4 * c + d) * E ^ 3
-      < 10 ^ 12 * 2 ^ 22 * E ^ 3 := mul_lt_mul_of_pos_right hs (by positivity)
-  have hX12 : 10 ^ 12 * X ≤ (10 ^ 12 * a + 10 ^ 8 * b + 10 ^ 4 * c + d) * E ^ 3 := by
-    calc 10 ^ 12 * X ≤ 10 ^ 12 * (a * E ^ 3 + b * E ^ 2 + c * E + d) :=
-          Nat.mul_le_mul_left _ hX
-      _ = 10 ^ 12 * a * E ^ 3 + 10 ^ 8 * b * E ^ 2 * 10 ^ 4 + 10 ^ 4 * c * E * 10 ^ 8
-          + d * 10 ^ 12 := by ring
-      _ ≤ 10 ^ 12 * a * E ^ 3 + 10 ^ 8 * b * E ^ 3 + 10 ^ 4 * c * E ^ 3 + d * E ^ 3 := by omega
-      _ = _ := by ring
-  have : 10 ^ 12 * X < 10 ^ 12 * BE E := by
-    unfold BE
-    calc 10 ^ 12 * X < 10 ^ 12 * 2 ^ 22 * E ^ 3 := lt_of_le_of_lt hX12 hlt
-      _ = 10 ^ 12 * (2 ^ 22 * E ^ 3) := by ring
-  exact lt_of_mul_lt_mul_left this (by positivity)
-
 end ParamB
 
 namespace Primitives
@@ -105,17 +69,6 @@ theorem PB.bind {α β : Type} [Sized α] {E : ℕ} {c : Comp α} {f : α → Co
     DetB (c >>=ᶜ f) w (prim.Tp E + t) (max (prim.Sp E) (Bp E + s)) :=
   hc.1.bind_bits hc.2 hf
 
-/-- The value of a piece is determined by its output. -/
-theorem PB.of_out {α : Type} [Sized α] {E : ℕ} {c : Comp α} {v w : α} (h : prim.PB E c v)
-    (hw : ∀ ω, c.out ω = some w) : prim.PB E c w := by
-  have hvw : v = w :=
-    Option.some.inj ((h.1.out fun _ => false).symm.trans (hw fun _ => false))
-  subst hvw; exact h
-
-theorem PB.of_ex {α : Type} [Sized α] {E : ℕ} {c : Comp α} {w : α}
-    (h : ∃ v, prim.PB E c v) (hw : ∀ ω, c.out ω = some w) : prim.PB E c w :=
-  h.elim fun _ hv => hv.of_out prim hw
-
 theorem BE_sq (E : ℕ) : BE E ^ 2 = 2 ^ 44 * E ^ 6 := by unfold BE; ring
 
 /-- `x` primitive charges of `C (BE E)²` fit the series budget when `x ≤ 2^{18} E²`. -/
@@ -132,12 +85,6 @@ theorem unitT {x E : ℕ} (hE : 1 ≤ E) (hx : x ≤ 2 ^ 18 * E ^ 2) :
   have := prim.unitTq hE hx
   have := prim.Tq_le_Tp E
   omega
-
-/-- The same for charges at a smaller exponent `X ≤ BE E`. -/
-theorem unitT' {x X E : ℕ} (hE : 1 ≤ E) (hX : X ≤ BE E) (hx : x ≤ 2 ^ 18 * E ^ 2) :
-    x * (prim.C * X ^ 2) ≤ prim.Tp E :=
-  le_trans (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hX 2)))
-    (prim.unitT hE hx)
 
 /-- `a (X + 1) + C X` cells fit the series space budget for `a ≤ 2^6`, `X ≤ BE E`. -/
 theorem unitSq {a X E : ℕ} (hE : 1 ≤ E) (hX : X ≤ BE E) (ha : a ≤ 2 ^ 6) :
@@ -163,49 +110,6 @@ theorem bits_le_Bp {z : ℤ} {E : ℕ} (hE : 1 ≤ E) (h : z.natAbs < 2 ^ BE E) 
   have h3 : 1 ≤ E ^ 3 := Nat.one_le_pow _ _ hE
   unfold Bp BE at *
   omega
-
-/-- A multiplication of two operands below `2^{BE E}` with product below `2^{BE E}`. -/
-theorem pb_mul {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ BE E)
-    (hb : b.natAbs < 2 ^ BE E) (hab : (a * b).natAbs < 2 ^ BE E) :
-    prim.PB E (prim.mul a b).run (a * b) := by
-  have hX1 : 1 ≤ BE E := by unfold BE; have := Nat.one_le_pow 3 E hE; omega
-  refine ⟨(prim.detB_mul hX1 ha hb).mono ?_ ?_, bits_le_Bp hE hab⟩
-  · simpa using prim.unitT (x := 1) hE (by nlinarith [Nat.one_le_pow 2 E hE])
-  · simpa using prim.unitS (a := 0) (X := BE E) hE le_rfl (by norm_num)
-
-theorem pb_add {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ BE E)
-    (hb : b.natAbs < 2 ^ BE E) (hab : (a + b).natAbs < 2 ^ BE E) :
-    prim.PB E (prim.add a b).run (a + b) := by
-  have hX1 : 1 ≤ BE E := by unfold BE; have := Nat.one_le_pow 3 E hE; omega
-  refine ⟨(prim.detB_add hX1 ha hb).mono ?_ ?_, bits_le_Bp hE hab⟩
-  · simpa using prim.unitT (x := 1) hE (by nlinarith [Nat.one_le_pow 2 E hE])
-  · simpa using prim.unitS (a := 0) (X := BE E) hE le_rfl (by norm_num)
-
-/-- `divmod` of `a` by `b ≠ 0`, both below `2^{BE E}`. -/
-theorem pb_divmod {a b : ℤ} (hb0 : b ≠ 0) {E : ℕ} (hE : 1 ≤ E) (ha : a.natAbs < 2 ^ BE E)
-    (hb : b.natAbs < 2 ^ BE E) :
-    prim.PB E (prim.divmod a b hb0).run (a / b, a % b) := by
-  have hX1 : 1 ≤ BE E := by unfold BE; have := Nat.one_le_pow 3 E hE; omega
-  refine ⟨(prim.detB_divmod hb0 hX1 ha hb).mono ?_ ?_, ?_⟩
-  · simpa using prim.unitT (x := 1) hE (by nlinarith [Nat.one_le_pow 2 E hE])
-  · simpa using prim.unitS (a := 0) (X := BE E) hE le_rfl (by norm_num)
-  · have := LapCost.bits_ediv_emod_le ha hb
-    have h3 : 1 ≤ E ^ 3 := Nat.one_le_pow _ _ hE
-    unfold Bp BE at *
-    omega
-
-theorem pb_pow2C {k E : ℕ} (hE : 1 ≤ E) (hk : k ≤ 2 ^ 14 * E ^ 2) :
-    prim.PB E (prim.pow2C k) ((2 : ℤ) ^ k) := by
-  have h2 : E ^ 2 ≤ E ^ 3 := Nat.pow_le_pow_right hE (by norm_num)
-  have h3 : 1 ≤ E ^ 3 := Nat.one_le_pow _ _ hE
-  have hkB : k + 2 ≤ BE E := by unfold BE; nlinarith
-  refine ⟨(prim.detB_pow2C k (E := BE E) hkB).mono ?_ ?_, ?_⟩
-  · exact prim.unitT (x := k) hE (by nlinarith)
-  · exact prim.unitS (a := 1) (X := BE E) hE le_rfl (by norm_num) |> fun h => by
-      have := h; omega
-  · have : ((2 : ℤ) ^ k).natAbs < 2 ^ BE E := by
-      rw [two_pow_natAbs]; exact Nat.pow_lt_pow_right (by norm_num) (by omega)
-    exact bits_le_Bp hE this
 
 end Primitives
 
@@ -419,10 +323,6 @@ open ParamB
 theorem natAbs_lt_BE_of_lt {z : ℤ} {k E : ℕ} (hE : 1 ≤ E) (h0 : 0 ≤ z) (hz : z < 2 ^ k)
     (hk : k ≤ BE E) : z.natAbs < 2 ^ BE E :=
   natAbs_lt_of_nonneg h0 (lt_of_lt_of_le hz (two_pow_le hk))
-
-theorem unitS_le {a X E : ℕ} (hE : 1 ≤ E) (hX : X ≤ BE E) (ha : a ≤ 2 ^ 6) {s : ℕ}
-    (hs : s ≤ a * (X + 1) + prim.C * X) : s ≤ prim.Sp E :=
-  le_trans hs (prim.unitS hE hX ha)
 
 /-- `⌈S/2^W⌉` of a natural `S < 2^k` is a natural below `2^k`. -/
 theorem ceilDiv_nonneg (S W : ℕ) : 0 ≤ -((-(S : ℤ)) / 2 ^ W) := by
@@ -739,12 +639,6 @@ theorem ceilDivZ_toNat_lt {p D : ℤ} {k : ℕ} (hp : 0 ≤ p) (hD : 0 < D) (h :
   obtain ⟨h1, h2⟩ := negDiv_bounds hp hD
   have : -((-p) / D) < ((2 ^ k : ℕ) : ℤ) := by push_cast; omega
   exact (Int.toNat_lt (by omega)).2 this
-
-theorem ceilDivZ_natAbs_lt {p D : ℤ} {k : ℕ} (hp : 0 ≤ p) (hD : 0 < D) (h : p < 2 ^ k) :
-    (-((-p) / D)).natAbs < 2 ^ k := by
-  obtain ⟨h1, h2⟩ := negDiv_bounds hp hD
-  have h3 : p < ((2 ^ k : ℕ) : ℤ) := by push_cast; exact h
-  omega
 
 theorem bits_nat_le_Bp_of_lt {v E : ℕ} (hE : 1 ≤ E) (h : v < 2 ^ BE E) : Sized.bits v ≤ Bp E := by
   have h1 : v.size ≤ BE E := Nat.size_le.2 h
@@ -1544,9 +1438,6 @@ theorem pb_paramPlogC {N E : ℕ} (h : BOK N E) :
   exact hch.of_eq (pq_Plog N)
 
 /-! ### The root pieces and `κ̂₀` within budget -/
-
-theorem nat_fits_BE {v E : ℕ} (hE : 1 ≤ E) (hv : v < 2 ^ BE E) :
-    (((v : ℕ) : ℤ)).natAbs < 2 ^ BE E := by simpa using hv
 
 theorem pb_paramLam13C {N E : ℕ} (h : BOK N E) :
     prim.PB E (prim.paramLam13C N (R1 N) (R2 N)) ((rt N : ℕ) : ℤ) := by
