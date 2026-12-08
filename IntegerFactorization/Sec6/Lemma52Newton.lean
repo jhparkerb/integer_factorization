@@ -994,8 +994,8 @@ are at most `Q²` and each of the `m` updates multiplies the bound by `2V(1+V) �
 
 The paper prices this step at time `O(d³ B²_bit)` and space `O(d² B_bit)`; the space here is
 `Θ(d B_bit)`, inside the paper's bound but not of the form `C d² B_bit` for the one constant
-`C ≥ 1` of §2.1 — `docs/DEVIATIONS.md` (v) records this, and both counts are absorbed by the
-bounds of `detB_sqrtC`. -/
+`C ≥ 1` of §2.1 — `docs/DEVIATIONS.md` (gamma-space) records this, and both counts are absorbed
+by the bounds of `detB_sqrtC`. -/
 theorem detB_gamListC (F : FormField) (hF : F.Hyp) (N M : ℕ) (hM : 1 ≤ M)
     (hc : ∀ i ≤ F.d, |F.c i| ≤ 2 * (M : ℤ)) (m : ℕ) (ab : Fin m → ℤ × ℤ)
     (hab : ∀ ν, 1 ≤ (ab ν).1 ∧ (ab ν).1 ≤ N ∧ 1 ≤ (ab ν).2 ∧ (ab ν).2 ≤ N) :

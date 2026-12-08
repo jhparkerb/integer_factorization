@@ -10,11 +10,11 @@ with a nonzero status) if
   `factorC` then `Sec6/FactorC.lean:971`. The name may be a suffix of the full name
   (`Comp.anyC` for `IntegerFactorization.Comp.anyC`);
 * the named declaration is not in the module of the cited file (the declaration moved);
-* a cell of a table column headed `Tag` holds anything but `=`, `§A`, `§B`, `§C`, `CM` or `D(x)`
-  for an entry `(x)` of `docs/DEVIATIONS.md` (tags are separated by commas). In particular an open
-  `NEW` tag fails;
-* an entry `(x)` of `docs/DEVIATIONS.md` is never mentioned as `D(x)` in the document (each entry
-  is cited by a row or excluded with a reason);
+* a cell of a table column headed `Tag` holds anything but `=`, `§A`, `§B`, `§C`, `CM` or
+  `D(slug)` for an entry `(slug)` of `docs/DEVIATIONS.md` (tags are separated by commas; a slug is
+  letters, digits and `-`). In particular an open `NEW` tag fails;
+* an entry `(slug)` of `docs/DEVIATIONS.md` is never mentioned as `D(slug)` in the document (each
+  entry is cited by a row or excluded with a reason);
 * it found no anchor or no tagged row (the format changed under the parser).
 
 Line numbers are pinned to the commit the document names; a cited line that no longer matches the
@@ -29,7 +29,7 @@ namespace FactorMap
 /-- The audit document. -/
 def mapFile : String := "docs/factor-vs-paper.md"
 
-/-- The deviations list whose entries the tags `D(x)` cite. -/
+/-- The deviations list whose entries the tags `D(slug)` cite. -/
 def devFile : String := "docs/DEVIATIONS.md"
 
 /-- The source root: paths in anchors are relative to it, and it is the module prefix. -/
@@ -79,22 +79,30 @@ def cells (line : String) : List String :=
 def isSep (line : String) : Bool :=
   line.startsWith "|" && line.all fun c => c == '|' || c == '-' || c == ':' || c == ' '
 
-/-- The entry letters `(x)` of the deviations list: lines `- **(x) …`. -/
-def devLetters (src : String) : List String :=
+/-- A slug character: an ASCII letter, a digit, or `-`. -/
+def slugChar (c : Char) : Bool := c.isAlpha || c.isDigit || c == '-'
+
+/-- A valid entry slug: nonempty and all kebab-case characters. -/
+def isSlug (s : String) : Bool := !s.isEmpty && s.all slugChar
+
+/-- The entry slugs `(slug)` of the deviations list: lines `- **(slug) …`. -/
+def devSlugs (src : String) : List String :=
   (src.splitOn "\n").filterMap fun l =>
     if l.startsWith "- **(" then
       match ((l.drop 5).toString.splitOn ")") with
-      | x :: _ :: _ => if x.length == 1 then some x else none
+      | x :: _ :: _ => if isSlug x then some x else none
       | _ => none
     else none
 
 /-- The problem with one tag, if any. -/
-def tagProblem (letters : List String) (t : String) : Option String :=
+def tagProblem (slugs : List String) (t : String) : Option String :=
   if t == "=" || t == "§A" || t == "§B" || t == "§C" || t == "CM" then none
   else if t.startsWith "NEW" then some s!"open NEW tag `{t}`"
-  else if t.startsWith "D(" && t.endsWith ")" && t.length == 4 then
-    let x := ((t.drop 2).take 1).toString
-    if letters.contains x then none else some s!"`{t}`: no entry ({x}) in {devFile}"
+  else if t.startsWith "D(" && t.endsWith ")" then
+    let inner := (t.drop 2)
+    let x := (inner.take (inner.length - 1)).toString
+    if !isSlug x then some s!"`{t}`: `{x}` is not a kebab-case slug"
+    else if slugs.contains x then none else some s!"`{t}`: no entry ({x}) in {devFile}"
   else some s!"unknown tag `{t}`"
 
 end FactorMap
@@ -112,8 +120,8 @@ elab "#factormap" : command => do
     let some last := n.components.getLast? | continue
     byLast := byLast.insert last.toString ((byLast.getD last.toString #[]).push n)
   let src ← IO.FS.readFile mapFile
-  let letters := devLetters (← IO.FS.readFile devFile)
-  if letters.isEmpty then logError m!"{devFile}: no entry `- **(x)` found"
+  let slugs := devSlugs (← IO.FS.readFile devFile)
+  if slugs.isEmpty then logError m!"{devFile}: no entry `- **(slug)` found"
   let lines := (src.splitOn "\n").toArray
   let mut bad : Array String := #[]
   let mut drift : Array String := #[]
@@ -157,19 +165,19 @@ elab "#factormap" : command => do
           nRows := nRows + 1
           let cell := (cells l).getD c ""
           for t in cell.splitOn "," do
-            if let some e := tagProblem letters t.trimAscii.toString then
+            if let some e := tagProblem slugs t.trimAscii.toString then
               bad := bad.push s!"{loc}: {e}"
     else
       tagCol := none
   -- every deviation entry is cited or excluded
-  for x in letters do
+  for x in slugs do
     unless (src.splitOn s!"D({x})").length > 1 do
       bad := bad.push
         s!"{devFile}: entry ({x}) is cited by no row of {mapFile} (cite or exclude it)"
   if nAnchors == 0 then logError m!"{mapFile}: no anchor `name` `Path.lean:N` found"
   if nRows == 0 then logError m!"{mapFile}: no table row with a `Tag` column found"
   logInfo m!"anchors checked: {nAnchors}; tagged rows checked: {nRows}; \
-    deviation entries: {letters}"
+    deviation entries: {slugs}"
   unless drift.isEmpty do
     logInfo m!"{drift.size} anchors cite a line that is no longer the declaration's (lines are \
       pinned to the commit the document names):\n{"\n".intercalate drift.toList}"

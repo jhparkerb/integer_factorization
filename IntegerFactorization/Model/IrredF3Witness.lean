@@ -28,7 +28,8 @@ public import IntegerFactorization.IrredCount
   expected time is `≤ 3(M + Ci d⁴) · 2d ≤ (6 Ci + 12) d⁵`, and its space is
   `≤ (2d + 5) + (2d + 4) + (M + 2 + Ci d²) ≤ (Ci + 4) d²`.
 
-**The proposal is up to 3 raw attempts, where the paper's is one** (`docs/DEVIATIONS.md` (p)).
+**The proposal is up to 3 raw attempts, where the paper's is one**
+(`docs/DEVIATIONS.md` (irredf3-draws)).
 The paper draws `h₀` "uniformly from the `3ᵈ` monic degree-`d` polynomials" and counts
 `≥ 3ᵈ/(2d)` irreducibles, "so each proposal succeeds with probability `≥ 1/(2d)`" (PDF p. 8).
 From fair coins, a draw uniform on `3ᵈ` values that halts on every coin sequence must fail with

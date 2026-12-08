@@ -38,7 +38,7 @@ If fewer than `R_tot` trials are accepted after `m = M_cap`, restart the outer p
 
 (PDF p. 46 for the part of (c) after "assign sign".)
 
-`M_cap` is `R_tot · M_cf` (`Phase.Mcap`, deviation (c) of `docs/DEVIATIONS.md`;
+`M_cap` is `R_tot · M_cf` (`Phase.Mcap`, deviation (mcap-factor) of `docs/DEVIATIONS.md`;
 `≥ ⌈8R_tot exp(3.1Λ̂_{1/3})⌉`, `Phase.Mcap_ge`).
 
 ## Charges

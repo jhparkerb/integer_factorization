@@ -38,7 +38,8 @@ What is proved is `Primitives.detB_gamC`, instantiated in `Primitives.detB_gamLi
 `O(d³B²_bit)` and `O(d²B_bit)` the paper states for this step. The space is the honest cost of
 holding `d` coefficients of `O(B_bit)` bits plus the two working lists; it is inside the paper's
 asymptotic class — `Θ(d B_bit)`, below `O(d² B_bit)` — but above the single-constant reading
-`C · d² · B_bit` of `O(d²B_bit)` at `C = 1, d = 3` (`docs/DEVIATIONS.md` (v)). Both sit far inside
+`C · d² · B_bit` of `O(d²B_bit)` at `C = 1, d = 3` (`docs/DEVIATIONS.md` (gamma-space)). Both sit
+far inside
 the bounds of `Primitives.detB_sqrtC`, which do not change.
 -/
 

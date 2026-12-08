@@ -281,7 +281,7 @@ theorem detB_prim2_subC_of_natAbs_le {a b : ℤ} {E A : ℕ} (hE : 1 ≤ E) (hA 
   (prim.detB_prim2_of_natAbs_le hE hA ha (by rwa [Int.natAbs_neg] : (-b).natAbs ≤ A)
     (prim.addSq a (-b))).of_out (prim.out_subC a b)
 
-/-- **`mul` on operands of different sizes** (`docs/DEVIATIONS.md` (t)): `|a| < 2^E`,
+/-- **`mul` on operands of different sizes** (`docs/DEVIATIONS.md` (mul-charge)): `|a| < 2^E`,
 `|b| < 2^e` with `e ≤ E`, charged the field's unbalanced bound, so time `C E e` and space `C E`.
 This is the form the sequential `Γ̃` schedule of PDF p. 44 needs (`Primitives.detB_gamC`), where
 each product is a `B_bit`-sized coefficient by a short `O(ln N + d ln M)`-bit integer: charged the
@@ -294,14 +294,14 @@ theorem detB_mul_unbal {a b : ℤ} {E e : ℕ} (hE : 1 ≤ E) (he : 1 ≤ e)
     (Nat.mul_le_mul (Nat.mul_le_mul_left _ (ilg_le_of_fits hE ha)) (ilg_le_of_fits he hb))
     (Nat.mul_le_mul_left _ (max_le_max (ilg_le_of_fits hE ha) (ilg_le_of_fits he hb)))
 
-/-- **`add` charged its linear bound** (`docs/DEVIATIONS.md` (u)): `|a|, |b| < 2^E`, so time and
-space `C E`. -/
+/-- **`add` charged its linear bound** (`docs/DEVIATIONS.md` (add-charge)): `|a|, |b| < 2^E`,
+so time and space `C E`. -/
 theorem detB_add_lin {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : Fits E a) (hb : Fits E b) :
     DetB (prim.add a b).run (a + b) (prim.C * E) (prim.C * E) :=
   have hm : max (ilg a) (ilg b) ≤ E := max_le (ilg_le_of_fits hE ha) (ilg_le_of_fits hE hb)
   (prim.add a b).detB.mono (Nat.mul_le_mul_left _ hm) (Nat.mul_le_mul_left _ hm)
 
-/-- **`subC` charged `add`'s linear bound** (`docs/DEVIATIONS.md` (u)), stated for
+/-- **`subC` charged `add`'s linear bound** (`docs/DEVIATIONS.md` (add-charge)), stated for
 `prim.subC a b` itself so that composing it needs no unfolding. -/
 theorem detB_subC_lin {a b : ℤ} {E : ℕ} (hE : 1 ≤ E) (ha : Fits E a) (hb : Fits E b) :
     DetB (prim.subC a b) (a - b) (prim.C * E) (prim.C * E) :=

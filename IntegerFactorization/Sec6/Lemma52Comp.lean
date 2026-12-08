@@ -18,8 +18,8 @@ the §2.1 integer primitives (PDF p. 7) alone:
    of `O(B_bit)` bits by `O(ln N + d ln M)`-bit integers, taking total time `O(d³ B²_bit)` and
    space `O(d² B_bit)`" — `f̃′`, `f̃′² mod f̃`, then one update per pair `(a_ν, b_ν)`, each update
    opening with the product `c_d a_ν`. Its cost is
-   `Primitives.detB_gamListC`; `docs/DEVIATIONS.md` (v) records how its space compares with the
-   paper's `O(d² B_bit)`.
+   `Primitives.detB_gamListC`; `docs/DEVIATIONS.md` (gamma-space) records how its space compares
+   with the paper's `O(d² B_bit)`.
 2. **`B_bit`** (`bbitC`; paper silent on computing it): `Q = (2dM)^{4d³}(2N)^{M_fac}(2M)^{dM_fac}`
    by §2.1 multiplications (square-and-multiply, `powSqC`), then `B_bit = ⌈log₂ Q⌉`, the bit
    length of `Q − 1` (one §2.1 subtraction; the bit length is read, not charged).

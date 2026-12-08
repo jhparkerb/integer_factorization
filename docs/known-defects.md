@@ -146,17 +146,17 @@ that price. The paper's algorithm returns some value in each window, which is al
 use. The same class appeared outside Lemma 2.8 at `sTil` (Sec6/RadiusDraw.lean), the exact
 nearest rounding of `Ŝ(a)/Ẑ₁` (the paper rounds the value "evaluated to error `2^{−5P}`",
 p. 30); that one is fixed: `sTil` is computed in fixed point by `radiusSearchC`
-(`docs/DEVIATIONS.md` (q)).
+(`docs/DEVIATIONS.md` (radius-fixedpoint)).
 
 Fixed so far:
 - `e_{H₀}(p)` (field `eH0`, removed). Its value `Params.eH0` was already exact integer arithmetic;
   the charge is replaced by the computation `DescCtx.eH0C` (§2.1 `mul` in an overwrite loop,
-  `out_eH0C`, `cst_eH0C`: `≤ lg N` units; `docs/costs.md` §B, `docs/DEVIATIONS.md` (r)).
+  `out_eH0C`, `cst_eH0C`: `≤ lg N` units; `docs/costs.md` §B, `docs/DEVIATIONS.md` (eh0-repeated-mul)).
 - The values. `Params.ofN N` (Params/Exists.lean) is now the record the paper's fixed-point
   algorithm returns: `ln N`, `ln ln N` at `P₀ = 2⌈log₂ b⌉ + 80` and the roots on the `2^{−30}`
   grid (Params/Computed.lean), `ln̂ = FixedPoint.lnDy P_log`, `κ̂₀ = halfLn2Dy P_log`, and every
   integer rounding of an exponential, `E_q` and `T_try` from `FixedPoint.expDy`
-  (Params/FixedPoint.lean, `docs/DEVIATIONS.md` (d), (s)). `Params.ofN_spec` is proved from
+  (Params/FixedPoint.lean, `docs/DEVIATIONS.md` (ln-precision), (fixedpoint-precision)). `Params.ofN_spec` is proved from
   their error analysis (`lnDy_err`, `expDy_err`, `rootDy_err`, …).
 
 - The two series. `Primitives.expSumC` and `Primitives.atanhSumC` (Sec6/FixedPointComp.lean)
@@ -176,7 +176,7 @@ Fixed so far:
   Lemma 2.8, and `Primitives.findDivC` runs it in place of the charge: value
   `(Params.ofN N₂).B` (`ParamB.BVal_eq`), cost `Primitives.detB_paramBCore` — time
   `2^64 (C E⁸)`, space `2^32 ((C+1) E³)` for `N_alg < N₂ < 2^E` (`docs/costs.md` §C,
-  `docs/DEVIATIONS.md` (x); the bound is polylogarithmic, and not of the departed field's
+  `docs/DEVIATIONS.md` (paramB-cost); the bound is polylogarithmic, and not of the departed field's
   `C (lg N₂)^C` shape, which at `C = 1` no computation of `B` can meet).
 - `E_q` and `T_try` are no longer record fields that may hold any function in their windows:
   `Params.Efun` and `Params.Tfun` are derived from `P_log`, `L̂₁`, `Λ̂_{1/3}` by `eqEighth` and

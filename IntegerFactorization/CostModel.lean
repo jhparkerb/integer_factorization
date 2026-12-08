@@ -664,7 +664,7 @@ structure DetPrimitives where
   additions alone cost `Θ(m · d · C · B²_bit)` with `m = M_fac`, above `O(d³B²_bit)` whenever
   `m ≫ d²` — the same failure `mul`'s unbalanced charge removed from the products.
   `divmod` and `xgcd` keep the quadratic charge: no count of the paper this development
-  reproduces needs them tighter (`docs/DEVIATIONS.md` (u)). -/
+  reproduces needs them tighter (`docs/DEVIATIONS.md` (add-charge)). -/
   add : (a b : ℤ) → DetCost (a + b)
       (C * max (ilg a) (ilg b)) (C * max (ilg a) (ilg b))
   /-- Multiplication: `C · ilg a · ilg b` bit operations, `O(n)` space. The time is the
@@ -807,7 +807,7 @@ structure Primitives extends DetPrimitives where
 §2.1 (PDF p. 7): "Addition, multiplication, division with remainder, and extended Euclidean gcd
 on `n`-bit integers run deterministically in `O(n²)` bit operations and `O(n)` space". A
 subtraction `a − b` is the addition primitive on `a` and `−b` (`ilg (−b) = ilg b`), so it is
-charged `add`'s linear time `C · max (ilg a) (ilg b)` (`docs/DEVIATIONS.md` (u)); through
+charged `add`'s linear time `C · max (ilg a) (ilg b)` (`docs/DEVIATIONS.md` (add-charge)); through
 `DetPrimitives.addSq` it is charged the quadratic bound where that is what a step needs.
 
 The paper charges no comparison, equality or zero test, negation, loop counter, Boolean

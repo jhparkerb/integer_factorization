@@ -132,8 +132,8 @@ noncomputable def bucket (q : ℕ) : ℕ :=
 
 /-- `T_try(q, κ)` (`κ = 2.75` at the root, `2.00` at algebraic nodes): the computed trial-loop
 length `Params.Tfun` (`ttryVal`), in the window `[TtryLo, 2·TtryLo]` (`Params.Spec.Ttry_win`;
-deviation (g) of `docs/DEVIATIONS.md`: the exact ceiling of a real involving `exp` of a rational
-is not computable). -/
+deviation (ttry-window) of `docs/DEVIATIONS.md`: the exact ceiling of a real involving `exp`
+of a rational is not computable). -/
 noncomputable def Ttry (q : ℕ) (κ : ℝ) : ℕ := P.Tfun q κ
 
 /-- `T_try(q, κ)` at the **rational** `κ` the algorithm passes: `ttryVal` with no `kappaQ`, so

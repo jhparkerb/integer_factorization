@@ -27,7 +27,7 @@ rounding `L̂₂` to `2^{−30}ℤ`, `P_log = ⌈60 L̂₂² + 40⌉`, `Λ̂_{1/
   time `2^64 (C E⁸)`, space `2^32 ((C+1) E³)`.
 
 The bound is honest and explicit, and it is not of the shape `C (lg N)^C` that the departed
-stated-cost field of v1 asserted (`docs/DEVIATIONS.md` (x)).
+stated-cost field of v1 asserted (`docs/DEVIATIONS.md` (paramB-cost)).
 -/
 
 namespace IntegerFactorization
@@ -1324,7 +1324,7 @@ space `2^32 ((C+1) E³)`, for `N₂` above the threshold of Lemma 2.8 and below 
 count is at most `206585 E²` primitive charges on operands below `2 ^ BE E`, `BE E = 2^22 E³`.
 The bound is not of the shape `C (lg N₂)^C` that the departed stated-cost field of v1 for this
 step asserted; it is polylogarithmic in `N₂`, which is what Lemma 2.8's `(ln N)^{O(1)}` asks
-(`docs/DEVIATIONS.md` (x)). -/
+(`docs/DEVIATIONS.md` (paramB-cost)). -/
 theorem detB_paramBCore {N E : ℕ} (h : BOK N E) :
     DetB (prim.paramBCore N) ((Params.ofN N).B) (2 ^ 64 * (prim.C * E ^ 8))
       (2 ^ 32 * ((prim.C + 1) * E ^ 3)) := by

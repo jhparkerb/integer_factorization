@@ -211,7 +211,8 @@ noncomputable def Drow : ℕ :=
 noncomputable def Rtot : ℕ := Drow σ + 3
 
 /-- `M_cap = R_tot · Mcf`, `Mcf ≈ 16 exp(3.1 Λ̂_{1/3})` computed to the window `Spec.Mcf_win`
-(deviation (c) of `docs/DEVIATIONS.md`); this is `≥ ⌈8 R_tot exp(3.1 Λ̂_{1/3})⌉` (`Mcap_ge`). -/
+(deviation (mcap-factor) of `docs/DEVIATIONS.md`); this is `≥ ⌈8 R_tot exp(3.1 Λ̂_{1/3})⌉`
+(`Mcap_ge`). -/
 noncomputable def Mcap : ℕ := Rtot σ * P.Mcf
 
 /-- The window lower bound: `8 R_tot exp(3.1 Λ̂_{1/3}) ≤ M_cap` (for `Λ̂_{1/3} ≥ 0`). -/

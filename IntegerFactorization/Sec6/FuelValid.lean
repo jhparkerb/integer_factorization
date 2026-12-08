@@ -12,7 +12,7 @@ Definition 4.5(2) (PDF pp. 38–39) recurses with no bound: a node in bucket `j`
 only for `j ≤ J − 3`, on primes `p ∈ (B, y(j)]`, `y(j) = Y_{min(j+2, J)}`, and those lie at least
 two buckets deeper. The code bounds the recursion by a fuel (`algNodeC`, starting at `J` in
 `descentTreeC`) and the bucket search by `J` passes (`bucketC`), because a Lean recursion needs a
-bound (deviation (l) of `docs/DEVIATIONS.md`).
+bound (deviation (loop-bounds) of `docs/DEVIATIONS.md`).
 
 `SingleSplit(N)` runs its phases only when `ParamsValid(N)` holds (`singleSplitC`, Definition 6.1,
 PDF p. 45), and `ParamsValid` (Definition 2.7(4), p. 12) contains the ladder

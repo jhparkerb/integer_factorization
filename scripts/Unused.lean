@@ -72,9 +72,10 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.ArtinSymbolEq.unique,
     "classical-inputs.md C7: `ArtinSymbolEq` has only one class per unramified prime"⟩,
   ⟨`IntegerFactorization.DescCtx.algNodeC_fuel_add,
-    "DEVIATIONS (l), D3: extra fuel gives the same computation: fuel branches unreachable"⟩,
+    "DEVIATIONS (loop-bounds), D3: extra fuel gives the same computation: fuel branches \
+     unreachable"⟩,
   ⟨`IntegerFactorization.DescCtx.depth_le_J,
-    "DEVIATIONS (l), D3: the root's fuel J covers every depth"⟩,
+    "DEVIATIONS (loop-bounds), D3: the root's fuel J covers every depth"⟩,
   ⟨`IntegerFactorization.Primitives.det2_sizeReduce_swap,
     "DEVIATIONS D3: the swapped pair is again a basis: lgPassC zero branches never taken"⟩,
   ⟨`IntegerFactorization.DescCtx.wtC_range_node,
@@ -86,7 +87,8 @@ def keep : List Keep := [
   ⟨`IntegerFactorization.Params.TunedGood.wtCostRange,
     "costs.md §C, w̃ row: a good tuned pair is in Lemma 3.5(1)'s range"⟩,
   ⟨`IntegerFactorization.Primitives.detB_aadjC_of_lllV,
-    "costs.md §C, A_adj row; DEVIATIONS (w): the step runs in the stated O(d³ ln N) space"⟩,
+    "costs.md §C, A_adj row; DEVIATIONS (lll-postcondition): the step runs in the stated \
+     O(d³ ln N) space"⟩,
   ⟨`IntegerFactorization.EqTtry.coarse_of_spec,
     "known-defects.md (Fixed in v2, eqTtry): the coarse operand-chain E-bound from Params.Spec"⟩,
   ⟨`IntegerFactorization.Tuned.ok_Q0C,
