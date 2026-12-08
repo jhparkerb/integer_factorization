@@ -113,7 +113,7 @@ the generic instances of CostModel.lean). Nothing uncounted was found.
 
 | Type held | Instance | Fields read later | Check |
 |---|---|---|---|
-| `Params` (the record, Steps 0–5) | `Params.storedBits` | the stored numbers; the function fields `lnh`, `Yfun`, `ygrid`, `Efun`, `Tfun` only inside charges (§B rows) | glue audit, `uncounted` |
+| `Params` (the record, Steps 0–5) | `Params.storedBits` | the stored numbers; the derived functions `lnh`, `Yfun`, `ygrid`, `Efun`, `Tfun` (defs, not stored fields) only inside charges (§B rows) | glue audit, `uncounted` |
 | `Setup` (Steps 1–5) | `Setup.storedBits` | `C`, `c₁`, `c₂`, `ch₁`, `ch₂`, and through `C` the `PolyCtx` fields `g₀`, `g₁`, `hbar` (`PolyCtx.P` is the record above) | glue audit, `uncounted` |
 | `DescCtx` (`Setup.X`, descent trees) | none of its own: `Setup.X` builds it from the counted `C`, `c₁`, `c₂` | `C`, `c₁`, `c₂` | by hand |
 | `NodeOut`, `TreeOut` (descent outputs) | all fields (the side of a node is the leading `1` bit) | all | glue audit for projections; by hand for reads by `match` |
@@ -193,10 +193,10 @@ Fixed in v2 — the remaining charges `E_q`/`T_try`, `params` and `tuned`:
   4.5's `T_try`). The operand-size chain is a bit bound `E` for every operand, derived from
   `Params.Spec` via `EqTtry.Coarse`/`EqTtry.coarse_of_spec`; the step is charged
   `DescCtx.cst_eqTtryC` (time, from `EqTtry.detB_eqTtryC`) and `DescCtx.finB_eqTtryC` (space).
-- `params`. `Primitives.paramsCoreC N` (Sec6/ParamBase.lean) computes the finite fields of the
+- `params`. `Primitives.paramsCoreC N` (Sec6/ParamBase.lean) computes the stored fields of the
   record `Params.ofN N` from the §2.1 primitives, with the polylogarithmic cost `detB_paramsCoreC`
   (Sec6/ParamsCostC.lean): time `2^69 (C E⁸)`, space `2^32 ((C+1) E³)` for `N < 2^E`. The three
-  function fields — `lnh : ℚ → ℚ`, `Yfun : ℕ → ℕ`, `ygrid : ℕ → ℕ → ℕ` — are not returned (a bit
+  derived functions — `lnh : ℚ → ℚ`, `Yfun : ℕ → ℕ`, `ygrid : ℕ → ℕ → ℕ` — are not returned (a bit
   computation cannot return a function); each use site evaluates them on demand under its own
   charge, by `Tuned.lnhC` and `Tuned.ygridC` (Sec6/TunedComp.lean), with the space bounds
   `finB_lnhC`, `finB_ygridC` (Sec6/SpaceFinDesc.lean). The classical `decide (Params.ofN N).Valid`
@@ -205,8 +205,8 @@ Fixed in v2 — the remaining charges `E_q`/`T_try`, `params` and `tuned`:
 - `tuned`. `Tuned.tunedC` (Sec6/TunedComp.lean) computes `Params.tuned` — the pair `(u₀, ygrid)`
   — from the §2.1 primitives (`Tuned.u0C`, `Tuned.lstarC`, `Tuned.ygridC`) inside its range
   guards, with cost `detB_tunedC`. `Q₀` is `Tuned.Q0C` (the binary-search root `rootFloorC` at
-  `k = 2 r₀`, in place of the `Nat.findGreatest`), `J` is a finite field of the `paramsCoreC`
-  record, and the `ygrid` reciprocal branch (`expDy` at a negative argument) is covered by
+  `k = 2 r₀`, in place of the `Nat.findGreatest`), `J` is a derived parameter computed by
+  `paramsCoreC`, and the `ygrid` reciprocal branch (`expDy` at a negative argument) is covered by
   `Primitives.expScaleFloorC`.
 
 With `params` and `tuned` discharged, the `StatedStepCosts` structure was removed, so
